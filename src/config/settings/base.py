@@ -21,6 +21,9 @@ AUTH_USER_MODEL = "users.User"
 
 INSTALLED_APPS = [
     "django_prometheus",
+    # Ahead of django.contrib.admin: modeltranslation swaps the admin's forms and media
+    # for its own, and the admin only picks that up if modeltranslation loaded first.
+    "modeltranslation",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -130,6 +133,10 @@ AXES_USERNAME_CALLABLE = "users.auth.username_from_credentials"
 LANGUAGE_CODE = "uk"
 LANGUAGES = [("uk", "Ukrainian"), ("ru", "Russian"), ("en", "English")]
 LOCALE_PATHS = [BASE_DIR / "src" / "locale"]
+# What an unfilled translated column falls back to (ADR 0005). A product card in the
+# wrong language is readable, one with no name is not, so the fallback chain that
+# MODELTRANSLATION_FALLBACK_LANGUAGES derives from this must never be empty.
+MODELTRANSLATION_DEFAULT_LANGUAGE = "uk"
 TIME_ZONE = "Europe/Kyiv"
 USE_I18N = True
 USE_TZ = True

@@ -16,7 +16,10 @@ dependencies = [
     "django-celery-beat>=2.8",
     "django-environ>=0.12",
     "django-treebeard>=4.7",
-    "django-modeltranslation>=0.19",
+    # Upper bound on purpose: catalog.models overrides MultilingualQuerySet._rewrite_f,
+    # a private method, to keep treebeard's tree repair working. A minor upgrade may
+    # move it. test_repairing_the_tree_still_works_on_a_translated_model is the alarm.
+    "django-modeltranslation>=0.19,<0.21",
     "django-fsm-2>=4.0",
     "django-storages[s3]>=1.14",
     "easy-thumbnails>=2.10",
@@ -91,6 +94,14 @@ ignore_missing_imports = true
 module = ["treebeard.*"]
 follow_untyped_imports = true
 
+# django-modeltranslation replaces the manager class of every registered model with one
+# it builds at import time, and the django-stubs plugin has no importable name to map
+# that back to. Only this cross-check fails; the manager and related manager types
+# themselves still resolve, so Product.objects.active() is still checked.
+[[tool.mypy.overrides]]
+module = ["catalog.models"]
+disable_error_code = ["django-manager-missing"]
+
 [tool.django-stubs]
 django_settings_module = "config.settings.test"
 
@@ -103,4 +114,6 @@ addopts = "--strict-markers --cov=src --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["src"]
-omit = ["*/migrations/*", "*/settings/*", "*/wsgi.py", "*/asgi.py"]
+# Coverage of the test suite by itself is not a number that means anything: it only
+# dilutes the figure that does. Only production code is measured.
+omit = ["*/migrations/*", "*/settings/*", "*/wsgi.py", "*/asgi.py", "*/tests/*"]

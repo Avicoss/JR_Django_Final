@@ -1,9 +1,10 @@
 """The catalogue. A product is the card a customer reads, a variant is what they buy."""
 
-from typing import ClassVar, Self, TypeVar
+from typing import Any, ClassVar, Self, TypeVar
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Transform
 from treebeard.mp_tree import MP_Node, MP_NodeManager, MP_NodeQuerySet
 
 from core.models import TimestampedModel
@@ -19,11 +20,42 @@ class ActiveQuerySet(models.QuerySet[_ActiveModelT]):
         return self.filter(is_active=True)
 
 
+class ActiveManager(models.Manager[_ActiveModelT]):
+    """The manager half of ActiveQuerySet, written out rather than built by as_manager().
+
+    modeltranslation replaces the manager class of a registered model with one it builds
+    at import time, and django-stubs cannot map a class with no importable name back to
+    a type. A named class and a declared attribute give it one; Category already carries
+    a written-out manager, for a different reason.
+    """
+
+    def get_queryset(self) -> ActiveQuerySet[_ActiveModelT]:
+        return ActiveQuerySet(self.model, using=self._db)
+
+    def active(self) -> ActiveQuerySet[_ActiveModelT]:
+        return self.get_queryset().active()
+
+
 # Category cannot reuse ActiveQuerySet: it has to descend from treebeard's queryset,
 # which brings the cascading delete that keeps the tree free of orphans.
 class CategoryQuerySet(MP_NodeQuerySet):
     def active(self) -> Self:
         return self.filter(is_active=True)
+
+    def _rewrite_f(self, expression: Any) -> Any:
+        """Stop modeltranslation from walking into an expression it cannot rewrite.
+
+        modeltranslation looks for F() inside a filter or update value by descending
+        through lhs and rhs and assigning to them. treebeard writes depth as
+        Length("path") / steplen when it moves or repairs a branch, and Transform.lhs is
+        a read-only property, so the descent raises AttributeError and the move fails.
+        Nothing in a tree maintenance expression names a translated column.
+        """
+        if isinstance(expression, Transform):
+            return expression
+        # The method arrives with the multilingual queryset class modeltranslation
+        # builds around this one at registration time.
+        return super()._rewrite_f(expression)  # type: ignore[misc]
 
 
 class CategoryManager(MP_NodeManager):
@@ -63,7 +95,7 @@ class Brand(models.Model):
     slug = models.SlugField(max_length=100, unique=True)
     is_active = models.BooleanField(default=True)
 
-    objects = ActiveQuerySet.as_manager()
+    objects = ActiveManager["Brand"]()
 
     class Meta:
         ordering = ["name"]
@@ -86,7 +118,7 @@ class Product(TimestampedModel):
     )
     is_active = models.BooleanField(default=True)
 
-    objects = ActiveQuerySet.as_manager()
+    objects = ActiveManager["Product"]()
 
     def __str__(self) -> str:
         return self.name
@@ -104,7 +136,7 @@ class ProductVariant(models.Model):
     attributes = models.JSONField(default=dict, blank=True)
     is_active = models.BooleanField(default=True)
 
-    objects = ActiveQuerySet.as_manager()
+    objects = ActiveManager["ProductVariant"]()
 
     class Meta:
         # A total order, for the same reason ProductImage has one: the card, the admin
