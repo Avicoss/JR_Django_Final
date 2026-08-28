@@ -1,0 +1,210 @@
+"""An order is a historical document: it copies what it needs and points at nothing else."""
+
+import secrets
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import models
+from django_fsm import ConcurrentTransitionMixin, FSMField, transition
+
+from catalog.models import ProductVariant
+from core.models import TimestampedModel
+from core.money import Money
+
+# Crockford's base32: the digits and the letters that survive being read out over the
+# phone. I, L, O and U are absent, so there is no O against 0 and no 1 against I.
+_NUMBER_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+def generate_order_number() -> str:
+    """A number the customer quotes to support, carrying no count of orders so far.
+
+    A sequential counter would publish the shop's turnover to anyone who places two
+    orders a week apart, so the number is drawn at random. Ten characters of this
+    alphabet are fifty bits; the unique constraint on the column is what actually
+    decides, and a collision it refuses is a retry, not a corrupted order.
+    """
+    body = "".join(secrets.choice(_NUMBER_ALPHABET) for _ in range(10))
+    return f"{body[:5]}-{body[5:]}"
+
+
+class OrderStatus(models.TextChoices):
+    PENDING = "pending"
+    PAID = "paid"
+    SHIPPED = "shipped"
+    DELIVERED = "delivered"
+    CANCELLED = "cancelled"
+
+
+# ConcurrentTransitionMixin adds optimistic locking on the state field: a save whose
+# status has moved in the database since this instance was read is refused with
+# ConcurrentTransition instead of overwriting it. Outbox delivery is at-least-once by
+# ADR 0004, so a payment provider's webhook arriving twice is the designed behaviour of
+# the system rather than an unlikely race, and two mark_paid calls landing together must
+# end in a loud refusal the caller has to answer for, not in a silent lost update.
+#
+# The mixin subclasses FSMModelMixin, so it also brings the refresh_from_db that a
+# protected FSM field needs; naming both bases would list the same class twice.
+class Order(ConcurrentTransitionMixin, TimestampedModel):
+    """What was bought, by whom, for how much and where it goes, all copied at checkout.
+
+    Nothing here follows a foreign key to read a name, a price, an address or a phone
+    number. A product renamed, a variant withdrawn, a price raised or a customer who
+    moved house must all leave this document reading exactly as it did on the day it
+    was placed. The only foreign keys are the ones that identify, and both are PROTECT.
+    """
+
+    number = models.CharField(max_length=11, unique=True, default=generate_order_number)
+    # PROTECT: a customer with orders is a customer with an accounting history, and
+    # deleting them would take the shop's own record of the sale with them.
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders"
+    )
+    # protected=True is the other half of "no free assignment to order.status": the
+    # descriptor refuses order.status = ... on a loaded instance, so the only way from
+    # one state to another is one of the transition methods below.
+    #
+    # The graph of allowed transitions lives here and nowhere else. Unlike the stock
+    # ledger's append-only rule, it is not restated as a database trigger: that rule is
+    # four words of SQL that will never change, while this graph grows a state every
+    # time the shop learns to do something new, and a second copy of it in plpgsql would
+    # be a second definition to keep in step by hand (ADR 0010).
+    status = FSMField(
+        max_length=20, choices=OrderStatus.choices, default=OrderStatus.PENDING, protected=True
+    )
+
+    items_subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    shipping_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    total_price = models.DecimalField(max_digits=12, decimal_places=2)
+    # Stored on the row, unlike a variant's price, which takes its currency from the
+    # settings. A settings value is what the shop sells in today; an order has to keep
+    # saying what it was actually paid in on the day a second currency appears.
+    currency = models.CharField(max_length=3, default=settings.SHOP_CURRENCY)
+
+    # The account's address book can be edited or emptied after the order is placed, so
+    # the confirmation and the courier both read these copies instead (ADR 0009's
+    # reasoning applied to people rather than to products).
+    contact_email = models.EmailField()
+    contact_phone = models.CharField(max_length=32)
+    # Separate columns rather than one blob: the delivery note prints from them, and the
+    # warehouse sorts a day's orders by city and postal code.
+    recipient_name = models.CharField(max_length=150)
+    recipient_phone = models.CharField(max_length=32)
+    country = models.CharField(max_length=2, default="UA")
+    region = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+    street = models.CharField(max_length=150)
+    building = models.CharField(max_length=32)
+    apartment = models.CharField(max_length=32, blank=True)
+    postal_code = models.CharField(max_length=10)
+
+    class Meta:
+        # The account's order history and the admin list are both paginated. Without a
+        # total order two orders of the same second can trade places between pages, so
+        # one is repeated and another never shown.
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(items_subtotal__gte=0), name="order_items_subtotal_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(shipping_cost__gte=0), name="order_shipping_cost_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(discount_amount__gte=0), name="order_discount_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(total_price__gte=0), name="order_total_price_not_negative"
+            ),
+            # The arithmetic of the money snapshot, checked inside the row where the
+            # database can see all four numbers at once. That the subtotal also equals
+            # the sum of the order's lines is a statement about other rows and cannot be
+            # written here; a test holds that half.
+            models.CheckConstraint(
+                condition=models.Q(
+                    total_price=models.F("items_subtotal")
+                    + models.F("shipping_cost")
+                    - models.F("discount_amount")
+                ),
+                name="order_total_matches_its_parts",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.number
+
+    # None of the transitions has a body. What has to happen around a state change -
+    # releasing a stock reservation, writing a confirmation to the outbox, asking a
+    # payment provider anything - belongs to the services of stage 3, which call these
+    # inside their own transaction. What lives here is only which change is legal.
+
+    @transition(field=status, source=OrderStatus.PENDING, target=OrderStatus.PAID)
+    def mark_paid(self) -> None:
+        pass
+
+    @transition(field=status, source=OrderStatus.PAID, target=OrderStatus.SHIPPED)
+    def mark_shipped(self) -> None:
+        pass
+
+    @transition(field=status, source=OrderStatus.SHIPPED, target=OrderStatus.DELIVERED)
+    def mark_delivered(self) -> None:
+        pass
+
+    # Shipped is deliberately not a source. Goods that have left the warehouse come
+    # back as a return, which is a different process with its own stock movements and
+    # its own refund; calling that a cancellation would lose the fact that something
+    # was shipped and has to travel back.
+    @transition(
+        field=status,
+        source=[OrderStatus.PENDING, OrderStatus.PAID],
+        target=OrderStatus.CANCELLED,
+    )
+    def cancel(self) -> None:
+        pass
+
+
+class OrderItem(models.Model):
+    """One line of the order, with enough of the catalogue copied into it to be read alone."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    # PROTECT, and the catalogue left this to the order side on purpose: a variant
+    # somebody has bought is part of an accounting record and cannot be deleted. It is
+    # deactivated instead, which the order does not care about.
+    variant = models.ForeignKey(
+        ProductVariant, on_delete=models.PROTECT, related_name="order_items"
+    )
+    # An IntegerField rather than a positive one, for the reason the stock ledger gives:
+    # the rule then has a name a test can point at, and zero is refused with the
+    # negatives instead of being the one invalid quantity the column allows.
+    quantity = models.IntegerField()
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    # The snapshot. Without it a renamed product or a withdrawn variant turns a stored
+    # order into a list of identifiers nobody in support can read out to a customer.
+    product_name = models.CharField(max_length=200)
+    variant_name = models.CharField(max_length=100)
+    variant_sku = models.CharField(max_length=64)
+
+    class Meta:
+        # The delivery note and the confirmation email both print the lines in this
+        # order, and a customer comparing the two must not find them shuffled.
+        ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0), name="order_item_quantity_positive"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unit_price__gte=0), name="order_item_unit_price_not_negative"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.variant_sku} x {self.quantity}"
+
+    @property
+    def line_total(self) -> Money:
+        # Derived, never stored: a third number next to the quantity and the price is a
+        # third number that can disagree with them. Reading it costs no query on the
+        # path that matters, order.items.all(), because the related manager hands each
+        # line the order it came from.
+        return Money(self.unit_price, self.order.currency) * self.quantity
