@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_celery_beat",
     "axes",
+    "core",
 ]
 
 MIDDLEWARE = [
@@ -166,6 +167,15 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 # The outbox dispatcher publishes inside a transaction that holds row locks, so a broker
 # that hangs instead of refusing would keep those locks and a connection for as long as
 # it takes. These turn a hang into an ordinary publication error the dispatcher records.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_timeout": 5, "socket_connect_timeout": 5}
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-outbox": {"task": "core.dispatch_outbox", "schedule": 10.0},
+}
+
+# A message that can never be published stays the oldest unpublished row and would head
+# every batch forever, so delivery stops for everything behind it. After this many
+# refusals the row is marked failed and leaves the dispatcher's queue for the admin.
+OUTBOX_MAX_ATTEMPTS = env.int("OUTBOX_MAX_ATTEMPTS", default=10)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
