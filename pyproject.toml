@@ -70,13 +70,26 @@ mypy_path = "src"
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["/migrations/"]
 # factory-boy ships py.typed but leaves its declarations unannotated, so every
-# Sequence() or SubFactory() in a factory reads as a call into untyped code.
-untyped_calls_exclude = ["factory"]
+# Sequence() or SubFactory() in a factory reads as a call into untyped code. The same
+# holds for django-treebeard's tree API, which is inherited rather than imported: mypy
+# attributes those calls to the subclass, so the subclasses have to be named too.
+untyped_calls_exclude = [
+    "factory",
+    "treebeard",
+    "catalog.models.Category",
+    "catalog.models.CategoryManager",
+]
 
 # None of these ship type information.
 [[tool.mypy.overrides]]
 module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*"]
 ignore_missing_imports = true
+
+# Category inherits from MP_Node and CategoryAdmin from TreeAdmin, and strict mode
+# refuses to subclass Any. Following the untyped source gives real classes instead.
+[[tool.mypy.overrides]]
+module = ["treebeard.*"]
+follow_untyped_imports = true
 
 [tool.django-stubs]
 django_settings_module = "config.settings.test"
