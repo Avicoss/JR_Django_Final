@@ -1,0 +1,110 @@
+name: fishing-shop
+
+# .env.example is loaded first so that a fresh clone comes up without any manual step;
+# a developer's own .env overrides it.
+x-app: &app
+  build:
+    context: .
+    target: dev
+  env_file:
+    - path: .env.example
+      required: false
+    - path: .env
+      required: false
+  volumes:
+    - .:/app
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shop}
+      POSTGRES_USER: ${POSTGRES_USER:-shop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Non-default host ports: 5432 and 6379 are usually taken by a local install.
+    ports:
+      - "55432:5432"
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "56379:6379"
+
+  minio:
+    image: minio/minio:latest
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
+    # A directory under /data is a bucket, so the media bucket exists on first boot
+    # without a separate provisioning container.
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/${AWS_STORAGE_BUCKET_NAME:-media} && exec minio server /data --console-address :9001"]
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Both Celery services read the schedule and the outbox from the database, so they
+  # start only once web has applied the migrations.
+  worker:
+    <<: *app
+    command: celery -A config worker --loglevel INFO --concurrency ${CELERY_WORKER_CONCURRENCY:-2}
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME -t 10"]
+      interval: 15s
+      timeout: 15s
+      retries: 5
+      start_period: 20s
+
+  beat:
+    <<: *app
+    command: celery -A config beat --loglevel INFO
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  minio_data:

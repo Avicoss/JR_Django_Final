@@ -1,0 +1,17 @@
+.git/
+.venv/
+.claude/
+.agents/
+.workspace/
+.github/
+.env
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+htmlcov/
+.coverage
+staticfiles/
+CLAUDE.md
+skills-lock.json
