@@ -32,8 +32,12 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_celery_beat",
     "axes",
+    # treebeard is an installed app only for its admin: the tree change list template
+    # and the drag-and-drop assets are loaded from it.
+    "treebeard",
     "core",
     "users",
+    "catalog",
 ]
 
 MIDDLEWARE = [
@@ -129,6 +133,11 @@ LOCALE_PATHS = [BASE_DIR / "src" / "locale"]
 TIME_ZONE = "Europe/Kyiv"
 USE_I18N = True
 USE_TZ = True
+
+# The shop sells in one currency, so a price is stored as a bare Decimal and is given
+# its currency only where it becomes Money. A second currency would need a column on
+# the variant, not a second value here.
+SHOP_CURRENCY = "UAH"
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
