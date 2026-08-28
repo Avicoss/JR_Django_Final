@@ -17,8 +17,7 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
-# TODO(users-model): set AUTH_USER_MODEL = "users.User" in task 1.4, before any app
-# that references the user model gets its first migration.
+AUTH_USER_MODEL = "users.User"
 
 INSTALLED_APPS = [
     "django_prometheus",
@@ -34,6 +33,7 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "axes",
     "core",
+    "users",
 ]
 
 MIDDLEWARE = [
@@ -117,6 +117,11 @@ AUTH_PASSWORD_VALIDATORS = [
 AXES_FAILURE_LIMIT = env.int("AXES_FAILURE_LIMIT", default=5)
 AXES_COOLOFF_TIME = env.int("AXES_COOLOFF_HOURS", default=1)
 AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
+# Django's own login form and the admin send the address under the key `username`,
+# our form and the API will send it under `email`, and axes sees only the key it is
+# told about: without this it records the attempt against no account at all and only
+# the address limb of the lockout is left working.
+AXES_USERNAME_CALLABLE = "users.auth.username_from_credentials"
 
 LANGUAGE_CODE = "uk"
 LANGUAGES = [("uk", "Ukrainian"), ("ru", "Russian"), ("en", "English")]
