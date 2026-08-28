@@ -17,8 +17,7 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
-# TODO(users-model): set AUTH_USER_MODEL = "users.User" in task 1.4, before any app
-# that references the user model gets its first migration.
+AUTH_USER_MODEL = "users.User"
 
 INSTALLED_APPS = [
     "django_prometheus",
@@ -34,6 +33,7 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "axes",
     "core",
+    "users",
 ]
 
 MIDDLEWARE = [
