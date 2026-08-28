@@ -117,6 +117,11 @@ AUTH_PASSWORD_VALIDATORS = [
 AXES_FAILURE_LIMIT = env.int("AXES_FAILURE_LIMIT", default=5)
 AXES_COOLOFF_TIME = env.int("AXES_COOLOFF_HOURS", default=1)
 AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
+# Django's own login form and the admin send the address under the key `username`,
+# our form and the API will send it under `email`, and axes sees only the key it is
+# told about: without this it records the attempt against no account at all and only
+# the address limb of the lockout is left working.
+AXES_USERNAME_CALLABLE = "users.auth.username_from_credentials"
 
 LANGUAGE_CODE = "uk"
 LANGUAGES = [("uk", "Ukrainian"), ("ru", "Russian"), ("en", "English")]
