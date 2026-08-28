@@ -38,7 +38,9 @@ def test_the_category_add_form_puts_the_node_under_the_chosen_parent(
     response = admin_client.post(
         reverse("admin:catalog_category_add"),
         {
-            "name": "Spinning reels",
+            # The form has one input per language and none called "name": the admin of a
+            # translated model edits the language columns, not the original field.
+            "name_uk": "Spinning reels",
             "slug": "spinning-reels",
             "is_active": "on",
             "treebeard_ref_node": str(parent.pk),

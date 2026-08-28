@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from django.contrib import admin
+from modeltranslation.admin import TabbedTranslationAdmin, TranslationTabularInline
 from treebeard.admin import TreeAdmin
 from treebeard.forms import movenodeform_factory
 
@@ -10,26 +11,34 @@ if TYPE_CHECKING:
     # django-stubs models these classes as generic; the runtime classes are not
     # subscriptable.
     BrandAdminBase = admin.ModelAdmin[Brand]
-    ProductAdminBase = admin.ModelAdmin[Product]
-    ProductVariantAdminBase = admin.ModelAdmin[ProductVariant]
-    ProductVariantInlineBase = admin.TabularInline[ProductVariant, Product]
-    ProductImageInlineBase = admin.TabularInline[ProductImage, Product]
+    CategoryAdminBase = TabbedTranslationAdmin[Category]
+    ProductAdminBase = TabbedTranslationAdmin[Product]
+    ProductVariantAdminBase = TabbedTranslationAdmin[ProductVariant]
+    ProductVariantInlineBase = TranslationTabularInline[ProductVariant, Product]
+    ProductImageInlineBase = TranslationTabularInline[ProductImage, Product]
 else:
     BrandAdminBase = admin.ModelAdmin
-    ProductAdminBase = admin.ModelAdmin
-    ProductVariantAdminBase = admin.ModelAdmin
-    ProductVariantInlineBase = admin.TabularInline
-    ProductImageInlineBase = admin.TabularInline
+    CategoryAdminBase = TabbedTranslationAdmin
+    ProductAdminBase = TabbedTranslationAdmin
+    ProductVariantAdminBase = TabbedTranslationAdmin
+    ProductVariantInlineBase = TranslationTabularInline
+    ProductImageInlineBase = TranslationTabularInline
 
 
+# The translation admin has to come first so that its form and fieldset handling wins
+# over the plain ModelAdmin behind TreeAdmin; TreeAdmin keeps the change list template,
+# the move/ endpoint and the drag-and-drop media, which sit on the parts it does not
+# touch.
 @admin.register(Category)
-class CategoryAdmin(TreeAdmin):
+class CategoryAdmin(CategoryAdminBase, TreeAdmin):
     # The move form is what turns the change page into a "put this node here" form and
     # what the drag-and-drop change list posts to.
     form = movenodeform_factory(Category)
     list_display = ("name", "slug", "is_active")
     search_fields = ("name", "slug")
-    prepopulated_fields = {"slug": ("name",)}
+    # The slug is one value for all three languages (ADR 0005), so it is filled from one
+    # named column rather than from whichever language the editor happens to be in.
+    prepopulated_fields = {"slug": ("name_uk",)}
 
 
 @admin.register(Brand)
@@ -59,7 +68,7 @@ class ProductAdmin(ProductAdminBase):
     search_fields = ("name", "slug")
     list_select_related = ("category", "brand")
     autocomplete_fields = ("category", "brand")
-    prepopulated_fields = {"slug": ("name",)}
+    prepopulated_fields = {"slug": ("name_uk",)}
     readonly_fields = ("created_at", "updated_at")
     inlines = (ProductVariantInline, ProductImageInline)
 

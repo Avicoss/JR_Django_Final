@@ -626,7 +626,7 @@ requires-dist = [
     { name = "django-environ", specifier = ">=0.12" },
     { name = "django-filter", specifier = ">=25.1" },
     { name = "django-fsm-2", specifier = ">=4.0" },
-    { name = "django-modeltranslation", specifier = ">=0.19" },
+    { name = "django-modeltranslation", specifier = ">=0.19,<0.21" },
     { name = "django-prometheus", specifier = ">=2.3" },
     { name = "django-ratelimit", specifier = ">=4.1" },
     { name = "django-redis", specifier = ">=5.4" },
