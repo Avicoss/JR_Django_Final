@@ -197,7 +197,11 @@ class Product(TimestampedModel):
         return self.name
 
 
-class ProductVariant(models.Model):
+# Timestamped for the sitemap, not for an audit trail: a price lives on the variant
+# (ADR 0009) and a photograph on the image, so a product whose last-modified date came
+# from its own row alone would tell a search engine nothing had changed when a price
+# had. The rich result then keeps quoting a price the shop no longer charges.
+class ProductVariant(TimestampedModel):
     """The sellable unit. The cart, the order and the stock ledger all point here."""
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
@@ -250,7 +254,8 @@ class ProductVariant(models.Model):
         return Money(self.price, settings.SHOP_CURRENCY)
 
 
-class ProductImage(models.Model):
+# Timestamped for the same reason as ProductVariant above.
+class ProductImage(TimestampedModel):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
     # 100 characters is the Django default and a long original file name overruns it
     # under the products/ prefix, which fails on write rather than on upload.
