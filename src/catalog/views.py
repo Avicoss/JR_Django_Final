@@ -27,6 +27,7 @@ from catalog.selectors import (
     list_variants_with_stock,
     search_products,
 )
+from catalog.seo import breadcrumb_json_ld, product_breadcrumbs, product_json_ld
 
 # Two full rows at the widest breakpoint. The catalogue listing with its filters and
 # pagination is task 2.2; the home page only opens the door to it.
@@ -240,13 +241,20 @@ class ProductDetailView(_ProductDetailView):
         product: Product = self.object
         # A single query over the materialized path -- root to parent, ascending order
         # already applied -- which is the reason treebeard is the tree implementation.
-        context["breadcrumb_ancestors"] = Category.objects.get_ancestors(product.category)
+        ancestors = Category.objects.get_ancestors(product.category)
         variants = list(list_variants_with_stock(product))
         selected_variant = _select_variant(variants, self.request.GET.get("variant", ""))
         context["variants"] = variants
         context["selected_variant"] = selected_variant
         if selected_variant is not None:
             context["variant_data"] = _variant_picker_payload(variants, selected_variant)
+        # One list, rendered as the visible trail and marked up as a BreadcrumbList.
+        # Two lists built from the same data would drift, and structured data that
+        # disagrees with what a visitor sees is the kind a search engine penalises.
+        breadcrumbs = product_breadcrumbs(product, ancestors)
+        context["breadcrumbs"] = breadcrumbs
+        context["breadcrumb_json_ld"] = breadcrumb_json_ld(self.request, breadcrumbs)
+        context["product_json_ld"] = product_json_ld(self.request, product, variants)
         return context
 
 

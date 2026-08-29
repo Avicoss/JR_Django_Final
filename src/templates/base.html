@@ -14,6 +14,12 @@
     <title>{% block title %}{% translate "Fishing tackle shop" %}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{% translate "Rods, reels, lines and lures for spinning, feeder and float fishing." %}{% endblock %}">
     <meta name="theme-color" content="#0b2027">
+    {# Supplied by catalog.seo.page_seo, and absent on a page that declares neither -- #}
+    {# search results, which ask not to be indexed at all. #}
+    {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+    {% for hreflang, alternate_url in alternate_urls %}
+      <link rel="alternate" hreflang="{{ hreflang }}" href="{{ alternate_url }}">
+    {% endfor %}
     <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
     {# Only the subset the page is actually set in. Preloading both would cost a #}
     {# request on every page to save one on none. #}

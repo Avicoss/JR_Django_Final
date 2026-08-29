@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-29 20:19+0300\n"
+"POT-Creation-Date: 2026-08-29 22:01+0000\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -36,60 +36,67 @@ msgstr "Самые популярные"
 msgid "Most relevant"
 msgstr "По релевантности"
 
-#: catalog/filters.py:48 catalog/filters.py:132
-#: templates/catalog/product_list.html:75
+#: catalog/filters.py:55 catalog/filters.py:132
+#: templates/catalog/partials/filter_form.html:15
 msgid "Sort by"
 msgstr "Сортировка"
 
-#: catalog/filters.py:53 templates/catalog/product_list.html:82
+#: catalog/filters.py:60 templates/catalog/partials/filter_form.html:22
 msgid "Price from"
 msgstr "Цена от"
 
-#: catalog/filters.py:61 templates/catalog/product_list.html:85
+#: catalog/filters.py:68 templates/catalog/partials/filter_form.html:25
 msgid "Price to"
 msgstr "Цена до"
 
-#: catalog/filters.py:70 templates/catalog/product_list.html:95
+#: catalog/filters.py:77 templates/catalog/partials/filter_form.html:35
 msgid "Brand"
 msgstr "Бренд"
 
-#: catalog/filters.py:79 templates/catalog/product_list.html:105
+#: catalog/filters.py:86 templates/catalog/partials/filter_form.html:45
 msgid "In stock only"
 msgstr "Только в наличии"
 
-#: catalog/views.py:184 templates/catalog/product_detail.html:80
-#: templates/partials/product_card.html:28
-msgid "In stock"
-msgstr "Есть в наличии"
+#: catalog/seo.py:115
+msgid "Home"
+msgstr "Главная"
 
-#: catalog/views.py:184 templates/catalog/product_detail.html:82
-#: templates/partials/product_card.html:30
-msgid "Out of stock"
-msgstr "Нет в наличии"
-
-#: catalog/views.py:186
+#: catalog/views.py:189
 msgid "Start typing to search the catalogue"
 msgstr "Начните вводить запрос, чтобы найти нужное в каталоге"
 
-#: catalog/views.py:187
+#: catalog/views.py:191
 msgid "Enter a product name, a brand, or a word from its description."
 msgstr "Введите название товара, бренд или слово из описания."
 
-#: catalog/views.py:191
+#: catalog/views.py:194
 #, python-format
 msgid "Nothing found for “%(query)s”"
 msgstr "По запросу «%(query)s» ничего не найдено"
 
-#: catalog/views.py:194
-msgid "Check the spelling, try a shorter word, or browse the catalogue instead."
-msgstr "Проверьте написание, попробуйте более короткое слово или посмотрите каталог."
-
 #: catalog/views.py:198
+msgid ""
+"Check the spelling, try a shorter word, or browse the catalogue instead."
+msgstr ""
+"Проверьте написание, попробуйте более короткое слово или посмотрите каталог."
+
+#: catalog/views.py:201
 msgid "Browse the catalogue"
 msgstr "Смотреть каталог"
 
+#: catalog/views.py:306 templates/catalog/product_detail.html:90
+#: templates/partials/product_card.html:28
+msgid "In stock"
+msgstr "Есть в наличии"
+
+#: catalog/views.py:306 templates/catalog/product_detail.html:92
+#: templates/partials/product_card.html:30
+msgid "Out of stock"
+msgstr "Нет в наличии"
+
 #: templates/base.html:14 templates/catalog/product_detail.html:4
-#: templates/catalog/product_list.html:4 templates/home.html:7
+#: templates/catalog/product_list.html:4
+#: templates/catalog/search_results.html:4 templates/home.html:7
 #: templates/partials/site_footer.html:31
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
@@ -99,9 +106,21 @@ msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
 msgstr ""
 "Удилища, катушки, лески и приманки для спиннинга, фидера и поплавочной ловли."
 
-#: templates/base.html:37
+#: templates/base.html:43
 msgid "Skip to content"
 msgstr "Перейти к содержимому"
+
+#: templates/catalog/partials/filter_form.html:20
+msgid "Price, ₴"
+msgstr "Цена, ₴"
+
+#: templates/catalog/partials/filter_form.html:50
+msgid "Apply"
+msgstr "Применить"
+
+#: templates/catalog/partials/filter_form.html:51
+msgid "Reset"
+msgstr "Сбросить"
 
 #: templates/catalog/partials/pagination.html:5
 msgid "Catalogue pages"
@@ -132,11 +151,11 @@ msgstr[3] "%(found)s товара"
 msgid "Updating…"
 msgstr "Обновляем…"
 
-#: templates/catalog/partials/product_results.html:22
+#: templates/catalog/partials/product_results.html:24
 msgid "Nothing here matches those filters"
 msgstr "По этим фильтрам ничего нет"
 
-#: templates/catalog/partials/product_results.html:23
+#: templates/catalog/partials/product_results.html:25
 msgid ""
 "Widen the price range, or drop a brand or the in-stock tick, and the shelf "
 "fills up again."
@@ -144,27 +163,31 @@ msgstr ""
 "Расширьте диапазон цен или снимите бренд либо отметку наличия — и полка "
 "снова наполнится."
 
-#: templates/catalog/partials/product_results.html:24
+#: templates/catalog/partials/product_results.html:26
 msgid "Reset the filters"
 msgstr "Сбросить фильтры"
 
-#: templates/catalog/product_detail.html:8
+#: templates/catalog/partials/search_suggestions.html:5
+msgid "Suggestions"
+msgstr "Подсказки"
+
+#: templates/catalog/partials/search_suggestions.html:13
+msgid "No matches"
+msgstr "Ничего не найдено"
+
+#: templates/catalog/product_detail.html:15
 msgid "Breadcrumb"
 msgstr "Хлебные крошки"
 
-#: templates/catalog/product_detail.html:10
-msgid "Home"
-msgstr "Главная"
-
-#: templates/catalog/product_detail.html:60
+#: templates/catalog/product_detail.html:69
 msgid "Variant"
 msgstr "Вариант"
 
-#: templates/catalog/product_detail.html:76
+#: templates/catalog/product_detail.html:86
 msgid "SKU"
 msgstr "Артикул"
 
-#: templates/catalog/product_detail.html:93
+#: templates/catalog/product_detail.html:103
 msgid "Description"
 msgstr "Описание"
 
@@ -210,26 +233,6 @@ msgstr "Категории каталога"
 msgid "Category"
 msgstr "Категория"
 
-#: templates/catalog/product_list.html:80
-msgid "Price, ₴"
-msgstr "Цена, ₴"
-
-#: templates/catalog/product_list.html:110
-msgid "Apply"
-msgstr "Применить"
-
-#: templates/catalog/product_list.html:111
-msgid "Reset"
-msgstr "Сбросить"
-
-#: templates/catalog/partials/search_suggestions.html:5
-msgid "Suggestions"
-msgstr "Подсказки"
-
-#: templates/catalog/partials/search_suggestions.html:13
-msgid "No matches"
-msgstr "Ничего не найдено"
-
 #: templates/catalog/search_results.html:4
 #, python-format
 msgid "Search: %(query)s"
@@ -253,8 +256,8 @@ msgstr "Поиск по каталогу"
 #: templates/catalog/search_results.html:25
 #, python-format
 msgid ""
-"No exact matches for “%(query)s”. Showing results that look similar — "
-"maybe you meant one of these."
+"No exact matches for “%(query)s”. Showing results that look similar — maybe "
+"you meant one of these."
 msgstr ""
 "Точных совпадений по запросу «%(query)s» нет. Показаны похожие варианты — "
 "возможно, вы искали именно это."
@@ -317,10 +320,6 @@ msgstr "Украинский, русский и английский"
 msgid "Fishing tackle"
 msgstr "Рыболовные снасти"
 
-#: templates/partials/site_header.html:31
-msgid "Product categories"
-msgstr "Категории товаров"
-
 #: templates/partials/site_header.html:41
 msgid "Rods, reels, lines…"
 msgstr "Удилища, катушки, лески…"
@@ -328,6 +327,10 @@ msgstr "Удилища, катушки, лески…"
 #: templates/partials/site_header.html:54
 msgid "Searching…"
 msgstr "Ищем…"
+
+#: templates/partials/site_header.html:63
+msgid "Product categories"
+msgstr "Категории товаров"
 
 #: users/admin.py:26
 msgid "Personal info"

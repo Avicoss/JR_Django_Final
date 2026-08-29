@@ -3,16 +3,26 @@
 
 {% block title %}{{ product.name }} · {% translate "Fishing tackle shop" %}{% endblock %}
 
+{% block head %}
+  {# A data block, not a script: the browser parses it as JSON and never executes it, #}
+  {# so script-src 'self' has nothing to refuse (ADR 0011). #}
+  <script type="application/ld+json">{{ product_json_ld }}</script>
+  <script type="application/ld+json">{{ breadcrumb_json_ld }}</script>
+{% endblock %}
+
 {% block content %}
   <div class="container">
     <nav class="breadcrumbs" aria-label="{% translate "Breadcrumb" %}">
+      {# The same list catalog.seo marks up as a BreadcrumbList, so the two cannot #}
+      {# disagree. The last step is the page itself and carries no link. #}
       <ol class="breadcrumbs__list">
-        <li><a href="{% url 'home' %}">{% translate "Home" %}</a></li>
-        {% for ancestor in breadcrumb_ancestors %}
-          <li><a href="{% url 'catalog:category' ancestor.slug %}">{{ ancestor.name }}</a></li>
+        {% for crumb in breadcrumbs %}
+          {% if forloop.last %}
+            <li aria-current="page">{{ crumb.name }}</li>
+          {% else %}
+            <li><a href="{{ crumb.url }}">{{ crumb.name }}</a></li>
+          {% endif %}
         {% endfor %}
-        <li><a href="{% url 'catalog:category' product.category.slug %}">{{ product.category.name }}</a></li>
-        <li aria-current="page">{{ product.name }}</li>
       </ol>
     </nav>
 
