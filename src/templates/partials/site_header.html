@@ -1,0 +1,35 @@
+{% load i18n %}
+{# x-data on the header so that the toggle button and the navigation it controls share #}
+{# one scope. The language menu below opens its own. #}
+<header class="site-header" x-data="disclosure" x-on:keydown.escape.window="close">
+  <div class="container site-header__bar">
+    <a class="header__logo" href="{% url 'home' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="15" cy="3.6" r="2"></circle>
+        <path d="M15 5.6v8.1a5.6 5.6 0 0 1-11.2 0v-1.5"></path>
+        <path d="m3.8 12.2 3 2.7"></path>
+      </svg>
+      <span class="header__logo-text" translate="no">
+        KLEV
+        <span>{% translate "Fishing tackle" %}</span>
+      </span>
+    </a>
+
+    <div class="header__actions">
+      <button class="icon-button nav-toggle" type="button"
+              aria-controls="site-nav" x-bind:aria-expanded="isOpen" x-on:click="toggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+        {% translate "Catalogue" %}
+      </button>
+      {% include "partials/language_switcher.html" %}
+    </div>
+  </div>
+
+  <nav class="container site-nav" id="site-nav" x-show="isOpen" x-cloak
+       aria-label="{% translate 'Product categories' %}">
+    {% include "partials/category_nav.html" %}
+  </nav>
+</header>
+<div class="sounding-rule"></div>

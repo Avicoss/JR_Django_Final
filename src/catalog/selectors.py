@@ -2,10 +2,10 @@
 
 from django.conf import settings
 from django.contrib.postgres.search import SearchQuery, SearchRank, TrigramWordSimilarity
-from django.db.models import F, QuerySet, Value
+from django.db.models import Exists, F, Max, Min, OuterRef, Q, QuerySet, Value
 from django.utils.translation import get_language
 
-from catalog.models import SEARCH_CONFIGS, ImmutableUnaccent, Product
+from catalog.models import SEARCH_CONFIGS, Category, ImmutableUnaccent, Product, ProductVariant
 
 
 def search_products(term: str) -> QuerySet[Product]:
@@ -52,3 +52,46 @@ def search_products(term: str) -> QuerySet[Product]:
         .annotate(similarity=TrigramWordSimilarity(term, name_field))
         .order_by("-similarity", "id")
     )
+
+
+def count_active_products() -> int:
+    """How many products the catalogue holds, for the storefront to state."""
+    active_products: int = Product.objects.active().count()
+    return active_products
+
+
+def list_storefront_categories() -> QuerySet[Category]:
+    """The top level of the tree, in tree order, for the site navigation."""
+    return Category.objects.active().filter(depth=1)
+
+
+def list_newest_products(limit: int) -> QuerySet[Product]:
+    """The most recently added active products, with everything a card shows.
+
+    Price and availability are annotated rather than walked through the relations: a
+    grid of cards reading `product.variants` and then `variant.stock` is the N+1 this
+    page would be judged by, and both answers are one aggregate over the variants.
+    """
+    # Asked through the variant rather than through inventory.StockItem so that the
+    # catalogue keeps reading its own models; the join is the same either way.
+    sellable = ProductVariant.objects.filter(
+        product=OuterRef("pk"),
+        is_active=True,
+        stock__quantity_on_hand__gt=F("stock__quantity_reserved"),
+    )
+    active_variant = Q(variants__is_active=True)
+    products: QuerySet[Product] = (
+        Product.objects.active()
+        # The search vectors are an index payload; a card renders none of them and three
+        # tsvectors per row would be the largest thing on the wire.
+        .defer("search_vector_uk", "search_vector_ru", "search_vector_en")
+        .select_related("brand", "category")
+        .prefetch_related("images")
+        .annotate(
+            min_price=Min("variants__price", filter=active_variant),
+            max_price=Max("variants__price", filter=active_variant),
+            has_stock=Exists(sellable),
+        )
+        .order_by("-created_at", "-id")
+    )
+    return products[:limit]

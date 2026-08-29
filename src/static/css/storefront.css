@@ -1,0 +1,680 @@
+/*
+ * Storefront stylesheet.
+ *
+ * Structure and component vocabulary follow the Hop-and-Barley template named in the
+ * assignment (header__logo, product-card__name, button--primary, .container); the
+ * palette, the type scale and every breakpoint are ours. The template ships no media
+ * query at all, and most of a tackle shop's traffic is a phone.
+ */
+
+/* Four subsets per family and no more: uk needs U+0404 U+0406 U+0407 U+0490, which sit
+   in the cyrillic range, and the hryvnia sign U+20B4, which Google Fonts put in
+   cyrillic-ext. Nothing on the storefront is written in Greek or Vietnamese. */
+@font-face {
+    font-family: "Onest";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../fonts/onest-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+        U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Onest";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../fonts/onest-cyrillic-ext.woff2") format("woff2");
+    unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+    font-family: "Onest";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("../fonts/onest-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: "Bitter";
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("../fonts/bitter-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+        U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+        U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "Bitter";
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("../fonts/bitter-cyrillic-ext.woff2") format("woff2");
+    unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+    font-family: "Bitter";
+    font-style: normal;
+    font-weight: 600 700;
+    font-display: swap;
+    src: url("../fonts/bitter-cyrillic.woff2") format("woff2");
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root {
+    --ink: #0b2027;
+    --ink-muted: #4a6169;
+    --hull: #16323c;
+    --mist: #edf1f2;
+    --surface: #fff;
+    --line: #d2dcdf;
+    --line-dark: #2b4b56;
+    /* Two oranges, because one cannot do both jobs: white text needs 5.05:1 and only
+       the darker value reaches it, while the rules and marks want the brighter one. */
+    --signal: #c4441a;
+    --signal-bright: #e8551f;
+    --depth: #0e6b7a;
+    --in-stock: #12704a;
+    --out-of-stock: #8a3423;
+
+    --font-display: "Bitter", Georgia, "Times New Roman", serif;
+    --font-body: "Onest", "Segoe UI", system-ui, sans-serif;
+
+    --step-0: 1rem;
+    --step-1: 1.125rem;
+    --step-2: 1.375rem;
+    --step-3: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+
+    --space-1: 0.5rem;
+    --space-2: 1rem;
+    --space-3: 1.5rem;
+    --space-4: 2.5rem;
+    --space-5: 4rem;
+
+    --radius: 4px;
+    --measure: 1200px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    /* One theme, stated: without this a browser in dark mode paints form controls
+       and scrollbars for a page that has no dark palette. */
+    color-scheme: light;
+}
+
+body {
+    margin: 0;
+    background-color: var(--mist);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.55;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+ul {
+    margin: 0;
+}
+
+h1,
+h2,
+h3 {
+    text-wrap: balance;
+}
+
+ul {
+    padding: 0;
+    list-style: none;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+a,
+button {
+    /* No 300ms wait for a second tap that means nothing here, and a highlight that
+       is chosen rather than whatever the platform picks. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgb(232 85 31 / 18%);
+}
+
+a {
+    color: inherit;
+}
+
+/* Alpine reveals what it controls once it has booted; css/no-js.css puts it back for a
+   browser that never runs the script. */
+[x-cloak] {
+    display: none !important;
+}
+
+:focus-visible {
+    outline: 3px solid var(--signal-bright);
+    outline-offset: 2px;
+}
+
+.container {
+    width: 100%;
+    max-width: var(--measure);
+    margin: 0 auto;
+    /* max() rather than a plain value: a notched phone held sideways puts the
+       header and the footer under the cutout otherwise. */
+    padding-left: max(var(--space-2), env(safe-area-inset-left));
+    padding-right: max(var(--space-2), env(safe-area-inset-right));
+}
+
+@media (min-width: 48rem) {
+    .container {
+        padding-left: max(var(--space-3), env(safe-area-inset-left));
+        padding-right: max(var(--space-3), env(safe-area-inset-right));
+    }
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: absolute;
+    left: var(--space-2);
+    top: -4rem;
+    z-index: 10;
+    padding: var(--space-1) var(--space-2);
+    background: var(--signal);
+    color: #fff;
+    border-radius: var(--radius);
+    transition: top 150ms ease;
+}
+
+.skip-link:focus {
+    top: var(--space-1);
+}
+
+/* The signature: a sounding rule. The markings on a line counter, in the one place the
+   page changes from chrome to goods. */
+.sounding-rule {
+    height: 6px;
+    background:
+        repeating-linear-gradient(
+            to right,
+            var(--signal-bright) 0 2px,
+            transparent 2px 24px
+        ),
+        var(--ink);
+}
+
+.site-header {
+    background: var(--ink);
+    color: #fff;
+}
+
+.site-header__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 4rem;
+}
+
+.header__logo {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-right: auto;
+    text-decoration: none;
+}
+
+.header__logo svg {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    color: var(--signal-bright);
+}
+
+.header__logo-text {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+}
+
+.header__logo-text span {
+    display: block;
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9db3ba;
+}
+
+.header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Touch targets stay at 44px whatever the label inside them is. */
+.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--line-dark);
+    border-radius: var(--radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.icon-button:hover {
+    background: var(--hull);
+    border-color: var(--signal-bright);
+}
+
+.icon-button svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.site-nav {
+    padding-bottom: var(--space-2);
+}
+
+.site-nav__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.site-nav__link {
+    display: block;
+    padding: 0.625rem var(--space-1);
+    border-radius: var(--radius);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: none;
+    /* Ukrainian and Russian category names run half again as long as the English ones,
+       so a name that outgrows its row wraps instead of widening the header. */
+    overflow-wrap: anywhere;
+}
+
+.site-nav__link:hover {
+    background: var(--hull);
+    color: var(--signal-bright);
+}
+
+@media (min-width: 62rem) {
+    .site-header__bar {
+        min-height: 5rem;
+    }
+
+    .nav-toggle {
+        display: none;
+    }
+
+    .site-nav {
+        padding-bottom: 0;
+    }
+
+    /* x-show writes display:none straight onto the element, and an inline declaration
+       loses to an author !important one. That is what keeps the navigation on screen at
+       desktop width while the same markup stays collapsible on a phone. */
+    .site-nav {
+        display: block !important;
+    }
+
+    .site-nav__list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: var(--space-1);
+        border-top: 1px solid var(--line-dark);
+        padding: 0.375rem 0;
+    }
+}
+
+.language-menu {
+    position: relative;
+}
+
+.language-menu__panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 5;
+    display: grid;
+    min-width: 11rem;
+    padding: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgb(11 32 39 / 22%);
+}
+
+.language-menu__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 0.625rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.language-menu__option:hover {
+    background: var(--mist);
+}
+
+.language-menu__option[aria-current="true"] {
+    font-weight: 600;
+    color: var(--signal);
+}
+
+.language-menu__code {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+.page-intro {
+    padding: var(--space-4) 0 var(--space-3);
+}
+
+.page-intro__eyebrow {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--depth);
+}
+
+.page-intro h1 {
+    max-width: 22ch;
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+}
+
+.page-intro__lead {
+    max-width: 58ch;
+    margin-top: var(--space-2);
+    color: var(--ink-muted);
+    font-size: var(--step-1);
+}
+
+.section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+}
+
+.section-heading h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 600;
+}
+
+.section-heading__count {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+}
+
+/* Counted columns rather than auto-fill: two cards abreast is what a phone buyer
+   expects from a shop, and auto-fill either gives one card a whole screen or seven
+   across the widest breakpoint. */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-3) 0 var(--space-5);
+}
+
+@media (min-width: 40rem) {
+    .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 62rem) {
+    .product-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-3);
+    }
+}
+
+.product-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.product-card__figure {
+    margin: 0;
+    background: var(--mist);
+    /* The box is reserved before the photo arrives, so a loaded image never pushes the
+       grid around. */
+    aspect-ratio: 1 / 1;
+}
+
+.product-card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+    .product-card__body {
+        padding: var(--space-2);
+    }
+}
+
+.product-card__brand {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--depth);
+}
+
+.product-card__name {
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.product-card__category {
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+}
+
+.product-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1);
+    margin-top: auto;
+    padding-top: var(--space-2);
+}
+
+.product-card__price {
+    font-family: var(--font-display);
+    /* Prices are read down a column of cards, so the digits have to line up. */
+    font-variant-numeric: tabular-nums;
+    font-size: var(--step-2);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.product-card__price-from {
+    /* Inline, so that a card with one price and a card with a range still put their
+       price and their stock badge on the same line as each other. */
+    margin-right: 0.25rem;
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+}
+
+/* Availability is stated in words as well as colour: a customer who cannot tell the
+   green from the red still has to be able to read it. */
+.stock-badge {
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.stock-badge--available {
+    color: var(--in-stock);
+}
+
+.stock-badge--sold-out {
+    color: var(--out-of-stock);
+}
+
+.site-footer {
+    background: var(--ink);
+    color: #c6d5d9;
+    font-size: 0.9375rem;
+}
+
+.site-footer__grid {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) 0 var(--space-3);
+}
+
+@media (min-width: 48rem) {
+    .site-footer__grid {
+        grid-template-columns: 1.5fr repeat(2, 1fr);
+        gap: var(--space-4);
+    }
+}
+
+.site-footer h2 {
+    margin-bottom: var(--space-2);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.site-footer__list li + li {
+    margin-top: 0.375rem;
+}
+
+.site-footer__list a {
+    display: inline-block;
+    padding: 0.25rem 0;
+    text-decoration: none;
+}
+
+.site-footer__list a:hover {
+    color: var(--signal-bright);
+    text-decoration: underline;
+}
+
+.site-footer__about {
+    max-width: 40ch;
+}
+
+.site-footer__note {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) 0 var(--space-4);
+    border-top: 1px solid var(--line-dark);
+    color: #8ea6ad;
+    font-size: 0.8125rem;
+}
+
+/* htmx normally writes these two rules into an injected <style> element on boot, which
+   style-src 'self' refuses. base.html turns the injection off through the htmx-config
+   meta tag, so the rules have to live here instead, verbatim. */
+.htmx-indicator {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

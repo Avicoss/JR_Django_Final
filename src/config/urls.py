@@ -1,11 +1,16 @@
 from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from catalog.views import HomeView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # set_language, deliberately outside i18n_patterns: the view a customer leaves a
+    # language through cannot itself sit behind that language's prefix, or the form
+    # action would change every time the answer changes.
+    path("i18n/", include("django.conf.urls.i18n")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     # TODO(observability): keep /metrics off the public ingress in the k8s manifests.
@@ -17,7 +22,6 @@ urlpatterns = [
 # path. prefix_default_language=True keeps Ukrainian visible as /uk/ so that the root
 # means one thing only: redirect to a language.
 urlpatterns += i18n_patterns(
-    # TODO(storefront-home): task 2.2 replaces this placeholder with the catalogue.
-    path("", TemplateView.as_view(template_name="home.html"), name="home"),
+    path("", HomeView.as_view(), name="home"),
     prefix_default_language=True,
 )

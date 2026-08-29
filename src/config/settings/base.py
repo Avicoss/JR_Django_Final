@@ -79,6 +79,10 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.i18n",
+                # base.html renders the category navigation in the header and the
+                # footer, so it cannot depend on each view remembering to supply it:
+                # the view that forgot would render an empty navigation and say nothing.
+                "catalog.context_processors.storefront_categories",
             ],
         },
     },
@@ -155,7 +159,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "src" / "static"]
 
-STORAGES = {
+STORAGES: dict[str, dict[str, Any]] = {
     "default": {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -221,9 +225,29 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
 }
 
+# Product photographs are served straight from object storage -- MinIO locally, a CDN in
+# production -- so their origin is not this one and default-src would refuse them. Empty
+# means "same origin only", which is what the test settings and a CI run want.
+MEDIA_ORIGIN = env("DJANGO_MEDIA_ORIGIN", default="")
+
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": [SELF],
+        # Spelled out rather than left to default-src so that loosening default-src
+        # later cannot quietly hand scripts 'unsafe-eval'. Alpine is loaded as the CSP
+        # build, which evaluates nothing, and htmx needs no eval either; there is
+        # therefore no version of this shop in which script-src grows past 'self'.
+        "script-src": [SELF],
+        # Also 'self' only. htmx would inject a <style> element for its indicator rules
+        # on boot, which this refuses, so base.html turns that off through the
+        # htmx-config meta tag and storefront.css carries the two rules instead. Alpine
+        # writes display through the CSSOM, which CSP does not govern.
+        "style-src": [SELF],
+        "img-src": [SELF, "data:", *([MEDIA_ORIGIN] if MEDIA_ORIGIN else [])],
+        "font-src": [SELF],
+        # No fallback to default-src exists for this one, so without it a form injected
+        # into a page could post the customer's input anywhere.
+        "form-action": [SELF],
         "object-src": [NONE],
         "frame-ancestors": [NONE],
         "base-uri": [SELF],

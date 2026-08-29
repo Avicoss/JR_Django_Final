@@ -1,0 +1,107 @@
+# Russian translation of the storefront.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: fishing-shop\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-08-29 10:32+0300\n"
+"PO-Revision-Date: 2026-08-29 11:05+0300\n"
+"Last-Translator: \n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: templates/base.html:9 templates/home.html:7
+#: templates/partials/site_footer.html:31
+msgid "Fishing tackle shop"
+msgstr "Магазин рыболовных снастей"
+
+#: templates/base.html:10
+msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
+msgstr "Удилища, катушки, лески и приманки для спиннинга, фидера и поплавочной ловли."
+
+#: templates/base.html:23
+msgid "Skip to content"
+msgstr "Перейти к содержимому"
+
+#: templates/home.html:8
+msgid "Everything for the next cast"
+msgstr "Всё для следующего заброса"
+
+#: templates/home.html:10
+msgid "Rods, reels, lines, hooks and lures, with the stock figure you see taken from the warehouse ledger rather than from a promise."
+msgstr "Удилища, катушки, лески, крючки и приманки. Остаток, который вы видите, взят из складского журнала, а не из обещания."
+
+#: templates/home.html:16
+msgid "New in the catalogue"
+msgstr "Новое в каталоге"
+
+#: templates/home.html:18
+#, python-format
+msgid "Newest %(shown)s of %(total)s"
+msgstr "Самые новые %(shown)s из %(total)s"
+
+#: templates/home.html:26 templates/partials/category_nav.html:11
+msgid "The catalogue is empty"
+msgstr "Каталог пуст"
+
+#: templates/partials/language_switcher.html:10
+msgid "Change language"
+msgstr "Сменить язык"
+
+#: templates/partials/product_card.html:22
+msgid "from"
+msgstr "от"
+
+#: templates/partials/product_card.html:27
+msgid "In stock"
+msgstr "Есть в наличии"
+
+#: templates/partials/product_card.html:29
+msgid "Out of stock"
+msgstr "Нет в наличии"
+
+#: templates/partials/site_footer.html:7
+msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
+msgstr "Снасти для спиннинга, фидера и поплавочной ловли с доставкой по всей Украине."
+
+#: templates/partials/site_footer.html:10
+#: templates/partials/site_footer.html:11
+#: templates/partials/site_header.html:24
+msgid "Catalogue"
+msgstr "Каталог"
+
+#: templates/partials/site_footer.html:21
+msgid "Shop"
+msgstr "Магазин"
+
+#: templates/partials/site_footer.html:23
+msgid "Prices in hryvnia"
+msgstr "Цены в гривне"
+
+#: templates/partials/site_footer.html:24
+msgid "Ukrainian, Russian and English"
+msgstr "Украинский, русский и английский"
+
+#: templates/partials/site_header.html:14
+msgid "Fishing tackle"
+msgstr "Рыболовные снасти"
+
+#: templates/partials/site_header.html:31
+msgid "Product categories"
+msgstr "Категории товаров"
+
+#: users/admin.py:26
+msgid "Personal info"
+msgstr "Личные данные"
+
+#: users/admin.py:28
+msgid "Permissions"
+msgstr "Права доступа"
+
+#: users/admin.py:39
+msgid "Important dates"
+msgstr "Важные даты"

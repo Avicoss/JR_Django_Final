@@ -1,0 +1,107 @@
+# Ukrainian translation of the storefront.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: fishing-shop\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-08-29 10:32+0300\n"
+"PO-Revision-Date: 2026-08-29 11:05+0300\n"
+"Last-Translator: \n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+
+#: templates/base.html:9 templates/home.html:7
+#: templates/partials/site_footer.html:31
+msgid "Fishing tackle shop"
+msgstr "Магазин рибальських снастей"
+
+#: templates/base.html:10
+msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
+msgstr "Вудлища, котушки, волосіні та приманки для спінінга, фідера й поплавцевої ловлі."
+
+#: templates/base.html:23
+msgid "Skip to content"
+msgstr "Перейти до вмісту"
+
+#: templates/home.html:8
+msgid "Everything for the next cast"
+msgstr "Усе для наступного закиду"
+
+#: templates/home.html:10
+msgid "Rods, reels, lines, hooks and lures, with the stock figure you see taken from the warehouse ledger rather than from a promise."
+msgstr "Вудлища, котушки, волосіні, гачки та приманки. Залишок, який ви бачите, узятий зі складського журналу, а не з обіцянки."
+
+#: templates/home.html:16
+msgid "New in the catalogue"
+msgstr "Нове в каталозі"
+
+#: templates/home.html:18
+#, python-format
+msgid "Newest %(shown)s of %(total)s"
+msgstr "Найновіші %(shown)s із %(total)s"
+
+#: templates/home.html:26 templates/partials/category_nav.html:11
+msgid "The catalogue is empty"
+msgstr "Каталог порожній"
+
+#: templates/partials/language_switcher.html:10
+msgid "Change language"
+msgstr "Змінити мову"
+
+#: templates/partials/product_card.html:22
+msgid "from"
+msgstr "від"
+
+#: templates/partials/product_card.html:27
+msgid "In stock"
+msgstr "Є в наявності"
+
+#: templates/partials/product_card.html:29
+msgid "Out of stock"
+msgstr "Немає в наявності"
+
+#: templates/partials/site_footer.html:7
+msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
+msgstr "Снасті для спінінга, фідера та поплавцевої ловлі з доставкою по всій Україні."
+
+#: templates/partials/site_footer.html:10
+#: templates/partials/site_footer.html:11
+#: templates/partials/site_header.html:24
+msgid "Catalogue"
+msgstr "Каталог"
+
+#: templates/partials/site_footer.html:21
+msgid "Shop"
+msgstr "Магазин"
+
+#: templates/partials/site_footer.html:23
+msgid "Prices in hryvnia"
+msgstr "Ціни у гривні"
+
+#: templates/partials/site_footer.html:24
+msgid "Ukrainian, Russian and English"
+msgstr "Українська, російська та англійська"
+
+#: templates/partials/site_header.html:14
+msgid "Fishing tackle"
+msgstr "Рибальські снасті"
+
+#: templates/partials/site_header.html:31
+msgid "Product categories"
+msgstr "Категорії товарів"
+
+#: users/admin.py:26
+msgid "Personal info"
+msgstr "Особисті дані"
+
+#: users/admin.py:28
+msgid "Permissions"
+msgstr "Права доступу"
+
+#: users/admin.py:39
+msgid "Important dates"
+msgstr "Важливі дати"

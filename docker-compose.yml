@@ -77,7 +77,12 @@ services:
 
   web:
     <<: *app
-    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    # compilemessages stands next to migrate for the same reason: both turn a source
+    # kept in the repository into the form the running application needs. It walks the
+    # whole tree looking for locale directories, and the repository is bind-mounted
+    # with the developer's .venv inside it -- without the exclusion it compiles the
+    # seven hundred catalogues Django ships, on every start, into someone's venv.
+    command: sh -c "python manage.py migrate --noinput && python manage.py compilemessages --ignore=.venv && python manage.py runserver 0.0.0.0:8000"
     ports:
       - "8000:8000"
     depends_on:
