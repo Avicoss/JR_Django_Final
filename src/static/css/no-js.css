@@ -12,12 +12,17 @@
     display: block !important;
 }
 
+.catalog-panel[x-cloak] {
+    display: grid !important;
+}
+
 .language-menu__panel[x-cloak] {
     position: static;
     box-shadow: none;
 }
 
 .nav-toggle,
-.language-menu__button {
+.language-menu__button,
+.filters-toggle {
     display: none;
 }

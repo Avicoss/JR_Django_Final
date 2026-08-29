@@ -1,11 +1,11 @@
 {% load i18n %}
-{# The top level of the tree only. Task 2.2 turns each entry into a link to its listing #}
-{# and decides whether the children hang off it as a submenu. #}
+{# The top level of the tree only. Each entry leads to its own listing, which shows the #}
+{# whole branch under it, so the children need no submenu of their own here. #}
 <ul class="site-nav__list">
+  <li><a class="site-nav__link site-nav__link--all" href="{% url 'catalog:product-list' %}">{% translate "All tackle" %}</a></li>
   {% for category in storefront_categories %}
     <li>
-      {# TODO(storefront-catalog): href waits for the category listing route from 2.2. #}
-      <a class="site-nav__link" href="#">{{ category.name }}</a>
+      <a class="site-nav__link" href="{% url 'catalog:category' category.slug %}">{{ category.name }}</a>
     </li>
   {% empty %}
     <li><span class="site-nav__link">{% translate "The catalogue is empty" %}</span></li>

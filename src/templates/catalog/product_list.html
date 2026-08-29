@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if category %}{{ category.name }}{% else %}{% translate "Catalogue" %}{% endif %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <div class="page-intro">
+      <span class="page-intro__eyebrow">{% translate "Catalogue" %}</span>
+      {% if category %}
+        <h1>{{ category.name }}</h1>
+        <p class="page-intro__lead">{% translate "Everything in this branch of the catalogue, subcategories included." %}</p>
+      {% else %}
+        <h1>{% translate "All tackle" %}</h1>
+        <p class="page-intro__lead">{% translate "Narrow the shelf by category, price, brand and availability, then sort what is left the way you shop." %}</p>
+      {% endif %}
+    </div>
+
+    {% if child_categories %}
+      <nav class="subcategories" aria-label="{% translate 'Subcategories' %}">
+        <ul class="subcategories__list">
+          {% for child in child_categories %}
+            <li><a class="subcategories__link" href="{% url 'catalog:category' child.slug %}">{{ child.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+
+    {# htmx would otherwise restore this page from its own snapshot of the DOM, and a #}
+    {# snapshot cannot carry the state of a form control: the select would come back #}
+    {# reading "newest" over a listing sorted by price. The back button costs a request #}
+    {# instead, and the view answers a restore with the whole page. #}
+    <div class="catalog-layout" hx-history="false">
+      {# One disclosure around the whole panel: the button and everything it reveals #}
+      {# share a scope. A desktop keeps the panel open through CSS, see storefront.css. #}
+      <aside class="catalog-sidebar" x-data="disclosure" x-on:keydown.escape.window="close">
+        <button class="icon-button filters-toggle" type="button" aria-controls="catalog-panel"
+                x-bind:aria-expanded="isOpen" x-on:click="toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M4 6h16M7 12h10M10 18h4"></path>
+          </svg>
+          {% translate "Categories and filters" %}
+        </button>
+
+        <div class="catalog-panel" id="catalog-panel" x-show="isOpen" x-cloak>
+          {# A category is an address, not a query parameter, so these are links and not #}
+          {# a select: every one of them is a page a search engine indexes on its own. #}
+          <nav class="category-tree" aria-label="{% translate 'Catalogue categories' %}">
+            <p class="filter-label">{% translate "Category" %}</p>
+            <ul>
+              <li>
+                {# The filters in force travel with the link; the page number does not, #}
+                {# because another branch is a different set of pages. #}
+                <a class="category-tree__link{% if not category %} category-tree__link--current{% endif %}"
+                   href="{% url 'catalog:product-list' %}{% querystring page=None %}"
+                   {% if not category %}aria-current="page"{% endif %}>{% translate "All tackle" %}</a>
+              </li>
+              {% for option in filter_categories %}
+                <li>
+                  <a class="category-tree__link category-tree__link--depth{{ option.depth }}{% if option.pk == category.pk %} category-tree__link--current{% endif %}"
+                     href="{% url 'catalog:category' option.slug %}{% querystring page=None %}"
+                     {% if option.pk == category.pk %}aria-current="page"{% endif %}>{{ option.name }}</a>
+                </li>
+              {% endfor %}
+            </ul>
+          </nav>
+
+          {# Without JavaScript this is an ordinary GET form with an ordinary submit #}
+          {# button; htmx only spares the reload when it is there to do it. #}
+          <form class="catalog-filters" method="get" action="{{ listing_url }}"
+                hx-get="{{ listing_url }}" hx-target="#product-results" hx-swap="outerHTML"
+                hx-push-url="true" hx-trigger="change delay:350ms, submit"
+                hx-indicator="#catalog-status">
+            <div class="filter-group">
+              <label class="filter-label" for="{{ product_filter.form.sort.id_for_label }}">{% translate "Sort by" %}</label>
+              {{ product_filter.form.sort }}
+            </div>
+
+            <fieldset class="filter-group">
+              <legend class="filter-label">{% translate "Price, ₴" %}</legend>
+              <div class="price-range">
+                <label class="visually-hidden" for="{{ product_filter.form.price_min.id_for_label }}">{% translate "Price from" %}</label>
+                {{ product_filter.form.price_min }}
+                <span class="price-range__dash" aria-hidden="true">&ndash;</span>
+                <label class="visually-hidden" for="{{ product_filter.form.price_max.id_for_label }}">{% translate "Price to" %}</label>
+                {{ product_filter.form.price_max }}
+              </div>
+              {# A bound the form rejects is dropped from cleaned_data, and the listing #}
+              {# would widen back out with nothing said about why. #}
+              {{ product_filter.form.price_min.errors }}
+              {{ product_filter.form.price_max.errors }}
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend class="filter-label">{% translate "Brand" %}</legend>
+              <div class="checkbox-list">
+                {% for option in product_filter.form.brand %}
+                  <label class="checkbox-option" translate="no">{{ option.tag }} <span>{{ option.choice_label }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="filter-group">
+              <label class="checkbox-option">
+                {{ product_filter.form.in_stock }} <span>{% translate "In stock only" %}</span>
+              </label>
+            </div>
+
+            <div class="filter-actions">
+              <button class="button button--primary" type="submit">{% translate "Apply" %}</button>
+              <a class="button button--quiet" href="{{ listing_url }}">{% translate "Reset" %}</a>
+            </div>
+          </form>
+        </div>
+      </aside>
+
+      {% include "catalog/partials/product_results.html" %}
+    </div>
+  </div>
+{% endblock %}

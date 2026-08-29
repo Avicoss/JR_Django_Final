@@ -2,10 +2,43 @@
 
 from django.conf import settings
 from django.contrib.postgres.search import SearchQuery, SearchRank, TrigramWordSimilarity
-from django.db.models import Exists, F, Max, Min, OuterRef, Q, QuerySet, Value
+from django.db.models import (
+    Exists,
+    F,
+    Max,
+    Min,
+    OrderBy,
+    OuterRef,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Coalesce
 from django.utils.translation import get_language
 
-from catalog.models import SEARCH_CONFIGS, Category, ImmutableUnaccent, Product, ProductVariant
+from catalog.models import (
+    SEARCH_CONFIGS,
+    Brand,
+    Category,
+    ImmutableUnaccent,
+    Product,
+    ProductVariant,
+)
+
+DEFAULT_SORT = "newest"
+
+# Every ordering ends in the primary key, and that is not decoration. Pagination cuts
+# one ordering into pages with LIMIT and OFFSET, and rows the ordering leaves tied may
+# come back in a different sequence for every page: a product then appears on two pages
+# and another appears on none, silently.
+CATALOG_SORTS: dict[str, tuple[OrderBy, ...]] = {
+    DEFAULT_SORT: (F("created_at").desc(), F("id").desc()),
+    "price_asc": (F("min_price").asc(nulls_last=True), F("id").desc()),
+    "price_desc": (F("min_price").desc(nulls_last=True), F("id").desc()),
+    "popular": (F("ordered_quantity").desc(), F("id").desc()),
+}
 
 
 def search_products(term: str) -> QuerySet[Product]:
@@ -95,3 +128,93 @@ def list_newest_products(limit: int) -> QuerySet[Product]:
         .order_by("-created_at", "-id")
     )
     return products[:limit]
+
+
+def filter_by_category_subtree(
+    products: QuerySet[Product], category: Category
+) -> QuerySet[Product]:
+    """Products of a category and of everything below it in the tree.
+
+    A customer who opens "Reels" expects spinning reels and baitcasters alike, so the
+    branch is what a category page shows. The tree is a materialized path, which turns
+    the whole subtree into a prefix match on one column; the index Django creates for
+    the unique path serves it, and no recursion or second query is involved.
+    """
+    return products.filter(category__path__startswith=category.path)
+
+
+def list_catalog_products(category: Category | None = None) -> QuerySet[Product]:
+    """Active products with the price, availability and demand the listing works from.
+
+    Every derived value is a correlated subquery and not a join with GROUP BY. A join
+    over the variants multiplies the product row, which the paginator would then count
+    twice and the grid would show twice; the grouping it forces also has to consume the
+    whole catalogue before the first page can be taken off it, while a subquery leaves
+    the ordering free to walk an index and stop after one page.
+    """
+    active_variants = ProductVariant.objects.filter(product=OuterRef("pk"), is_active=True)
+
+    def over_active_variants(aggregate: Min | Max) -> Subquery:
+        return Subquery(
+            active_variants.order_by().values("product").annotate(price=aggregate).values("price")
+        )
+
+    sellable = active_variants.filter(stock__quantity_on_hand__gt=F("stock__quantity_reserved"))
+    # Demand is read back through the reverse accessor of orders.OrderItem. The
+    # catalogue does not import the orders module: orders already depends on the
+    # catalogue, and importing it back would close the cycle between the two.
+    ordered_quantity = Subquery(
+        ProductVariant.objects.filter(product=OuterRef("pk"))
+        .order_by()
+        .values("product")
+        .annotate(ordered=Sum("order_items__quantity"))
+        .values("ordered")
+    )
+
+    products: QuerySet[Product] = (
+        Product.objects.active()
+        # The search vectors are an index payload; the listing renders none of them and
+        # three tsvectors of a full description per row would dominate the result set.
+        .defer("search_vector_uk", "search_vector_ru", "search_vector_en")
+        .select_related("brand", "category")
+        .prefetch_related("images")
+        .annotate(
+            min_price=over_active_variants(Min("price")),
+            max_price=over_active_variants(Max("price")),
+            has_stock=Exists(sellable),
+            # Coalesce, so that a product nobody has ordered sorts as zero rather than
+            # as NULL and the popularity ordering stays total.
+            ordered_quantity=Coalesce(ordered_quantity, 0),
+        )
+        .order_by(*CATALOG_SORTS[DEFAULT_SORT])
+    )
+    if category is not None:
+        products = filter_by_category_subtree(products, category)
+    return products
+
+
+def sort_catalog_products(products: QuerySet[Product], sort: str) -> QuerySet[Product]:
+    """Order the listing by one of the keys in CATALOG_SORTS, unknown keys falling back."""
+    return products.order_by(*CATALOG_SORTS.get(sort, CATALOG_SORTS[DEFAULT_SORT]))
+
+
+def list_filter_brands() -> QuerySet[Brand]:
+    """Brands offered as filter options, in the name order Brand.Meta already sets."""
+    return Brand.objects.active()
+
+
+def list_filter_categories() -> QuerySet[Category]:
+    """The whole active tree, in tree order, for the category select."""
+    return Category.objects.active()
+
+
+def list_child_categories(category: Category) -> QuerySet[Category]:
+    """The immediate children of a category, so a customer can walk down the branch.
+
+    Written as a prefix match plus a depth rather than through treebeard's get_children,
+    because active() has to be part of the same query and the prefix reads the same
+    index either way.
+    """
+    return Category.objects.active().filter(
+        depth=category.depth + 1, path__startswith=category.path
+    )

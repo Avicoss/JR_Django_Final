@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-29 10:32+0300\n"
+"POT-Creation-Date: 2026-08-29 19:35+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -12,28 +12,170 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
 
-#: templates/base.html:9 templates/home.html:7
-#: templates/partials/site_footer.html:31
+#: catalog/filters.py:28
+msgid "Newest first"
+msgstr "Сначала новые"
+
+#: catalog/filters.py:29
+msgid "Price: low to high"
+msgstr "Цена: по возрастанию"
+
+#: catalog/filters.py:30
+msgid "Price: high to low"
+msgstr "Цена: по убыванию"
+
+#: catalog/filters.py:31
+msgid "Most popular"
+msgstr "Самые популярные"
+
+#: catalog/filters.py:48 templates/catalog/product_list.html:75
+msgid "Sort by"
+msgstr "Сортировка"
+
+#: catalog/filters.py:53 templates/catalog/product_list.html:82
+msgid "Price from"
+msgstr "Цена от"
+
+#: catalog/filters.py:61 templates/catalog/product_list.html:85
+msgid "Price to"
+msgstr "Цена до"
+
+#: catalog/filters.py:70 templates/catalog/product_list.html:95
+msgid "Brand"
+msgstr "Бренд"
+
+#: catalog/filters.py:79 templates/catalog/product_list.html:105
+msgid "In stock only"
+msgstr "Только в наличии"
+
+#: templates/base.html:14 templates/catalog/product_list.html:4
+#: templates/home.html:7 templates/partials/site_footer.html:31
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
 
-#: templates/base.html:10
+#: templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
-msgstr "Удилища, катушки, лески и приманки для спиннинга, фидера и поплавочной ловли."
+msgstr ""
+"Удилища, катушки, лески и приманки для спиннинга, фидера и поплавочной ловли."
 
-#: templates/base.html:23
+#: templates/base.html:37
 msgid "Skip to content"
 msgstr "Перейти к содержимому"
+
+#: templates/catalog/partials/pagination.html:5
+msgid "Catalogue pages"
+msgstr "Страницы каталога"
+
+#: templates/catalog/partials/pagination.html:9
+msgid "Previous"
+msgstr "Назад"
+
+#: templates/catalog/partials/pagination.html:31
+msgid "Next"
+msgstr "Далее"
+
+#: templates/catalog/partials/product_results.html:6
+msgid "Products"
+msgstr "Товары"
+
+#: templates/catalog/partials/product_results.html:8
+#, python-format
+msgid "%(found)s product"
+msgid_plural "%(found)s products"
+msgstr[0] "%(found)s товар"
+msgstr[1] "%(found)s товара"
+msgstr[2] "%(found)s товаров"
+msgstr[3] "%(found)s товара"
+
+#: templates/catalog/partials/product_results.html:10
+msgid "Updating…"
+msgstr "Обновляем…"
+
+#: templates/catalog/partials/product_results.html:22
+msgid "Nothing here matches those filters"
+msgstr "По этим фильтрам ничего нет"
+
+#: templates/catalog/partials/product_results.html:23
+msgid ""
+"Widen the price range, or drop a brand or the in-stock tick, and the shelf "
+"fills up again."
+msgstr ""
+"Расширьте диапазон цен или снимите бренд либо отметку наличия — и полка "
+"снова наполнится."
+
+#: templates/catalog/partials/product_results.html:24
+msgid "Reset the filters"
+msgstr "Сбросить фильтры"
+
+#: templates/catalog/product_list.html:4 templates/catalog/product_list.html:9
+#: templates/partials/site_footer.html:10
+#: templates/partials/site_footer.html:11
+#: templates/partials/site_header.html:24
+msgid "Catalogue"
+msgstr "Каталог"
+
+#: templates/catalog/product_list.html:12
+msgid "Everything in this branch of the catalogue, subcategories included."
+msgstr "Всё из этой ветки каталога, включая подкатегории."
+
+#: templates/catalog/product_list.html:14
+#: templates/catalog/product_list.html:56
+#: templates/partials/category_nav.html:5
+#: templates/partials/site_footer.html:16
+msgid "All tackle"
+msgstr "Все снасти"
+
+#: templates/catalog/product_list.html:15
+msgid ""
+"Narrow the shelf by category, price, brand and availability, then sort what "
+"is left the way you shop."
+msgstr ""
+"Сузьте полку по категории, цене, бренду и наличию, а потом отсортируйте "
+"оставшееся так, как вам удобно."
+
+#: templates/catalog/product_list.html:20
+msgid "Subcategories"
+msgstr "Подкатегории"
+
+#: templates/catalog/product_list.html:42
+msgid "Categories and filters"
+msgstr "Категории и фильтры"
+
+#: templates/catalog/product_list.html:48
+msgid "Catalogue categories"
+msgstr "Категории каталога"
+
+#: templates/catalog/product_list.html:49
+msgid "Category"
+msgstr "Категория"
+
+#: templates/catalog/product_list.html:80
+msgid "Price, ₴"
+msgstr "Цена, ₴"
+
+#: templates/catalog/product_list.html:110
+msgid "Apply"
+msgstr "Применить"
+
+#: templates/catalog/product_list.html:111
+msgid "Reset"
+msgstr "Сбросить"
 
 #: templates/home.html:8
 msgid "Everything for the next cast"
 msgstr "Всё для следующего заброса"
 
 #: templates/home.html:10
-msgid "Rods, reels, lines, hooks and lures, with the stock figure you see taken from the warehouse ledger rather than from a promise."
-msgstr "Удилища, катушки, лески, крючки и приманки. Остаток, который вы видите, взят из складского журнала, а не из обещания."
+msgid ""
+"Rods, reels, lines, hooks and lures, with the stock figure you see taken "
+"from the warehouse ledger rather than from a promise."
+msgstr ""
+"Удилища, катушки, лески, крючки и приманки. Остаток, который вы видите, взят "
+"из складского журнала, а не из обещания."
 
 #: templates/home.html:16
 msgid "New in the catalogue"
@@ -48,31 +190,26 @@ msgstr "Самые новые %(shown)s из %(total)s"
 msgid "The catalogue is empty"
 msgstr "Каталог пуст"
 
-#: templates/partials/language_switcher.html:10
+#: templates/partials/language_switcher.html:15
 msgid "Change language"
 msgstr "Сменить язык"
 
-#: templates/partials/product_card.html:22
+#: templates/partials/product_card.html:23
 msgid "from"
 msgstr "от"
 
-#: templates/partials/product_card.html:27
+#: templates/partials/product_card.html:28
 msgid "In stock"
 msgstr "Есть в наличии"
 
-#: templates/partials/product_card.html:29
+#: templates/partials/product_card.html:30
 msgid "Out of stock"
 msgstr "Нет в наличии"
 
 #: templates/partials/site_footer.html:7
 msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
-msgstr "Снасти для спиннинга, фидера и поплавочной ловли с доставкой по всей Украине."
-
-#: templates/partials/site_footer.html:10
-#: templates/partials/site_footer.html:11
-#: templates/partials/site_header.html:24
-msgid "Catalogue"
-msgstr "Каталог"
+msgstr ""
+"Снасти для спиннинга, фидера и поплавочной ловли с доставкой по всей Украине."
 
 #: templates/partials/site_footer.html:21
 msgid "Shop"
