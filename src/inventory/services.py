@@ -1,9 +1,31 @@
-"""The only way stock changes: append a movement, then carry the counters with it."""
+"""Everything that changes stock: the ledger write primitive and the two operations on it.
 
-from django.db import transaction
+Reserving and releasing walk several stock rows and take a row lock on each one. They
+take them in a single fixed order for every caller -- see `_in_lock_order`, which is the
+most important function in this module.
+
+Nothing here knows what an order is. These are warehouse operations over a set of lines,
+and deciding when to apply one -- at checkout, on a cancellation, when an unpaid order
+runs out of time -- belongs to the module that owns the order (ADR 0003).
+"""
+
+from collections.abc import Sequence
+
+import psycopg
+from django.db import IntegrityError, transaction
 
 from catalog.models import ProductVariant
+from core.exceptions import InsufficientResource
 from inventory.models import MovementKind, StockItem, StockMovement
+
+# What a caller asks to reserve or release: a variant and how many of it. A cart line
+# and an order line each become one of these, and neither model is imported here.
+StockLine = tuple[ProductVariant, int]
+
+# The constraint that says a variant cannot promise more than it holds. Reserving is the
+# one place its refusal means something a customer can be told, so it is the one name
+# translated below; every other refusal from the ledger is a defect and stays an error.
+OVER_RESERVATION_CONSTRAINT = "stock_reserved_within_on_hand"
 
 # What one unit of each kind does to (quantity_on_hand, quantity_reserved). Every
 # direction is in this table because quantity itself never carries one.
@@ -16,6 +38,22 @@ _COUNTER_DELTAS: dict[MovementKind, tuple[int, int]] = {
     MovementKind.RELEASE: (0, -1),
     MovementKind.SHIPMENT: (-1, -1),
 }
+
+
+class InsufficientStock(InsufficientResource):
+    """A reservation asked for more of a variant than the warehouse is able to promise.
+
+    Carries the line it refused on and the figure it refused against, because a customer
+    at the checkout has to be told which item failed and how many are left. Reading
+    either back out of the message string, or asking the warehouse a second time from
+    the view, would answer from a different moment than the one that said no.
+    """
+
+    def __init__(self, variant_sku: str, requested: int, available: int) -> None:
+        super().__init__(f"{variant_sku}: {requested} requested, only {available} available")
+        self.variant_sku = variant_sku
+        self.requested = requested
+        self.available = available
 
 
 def record_movement(
@@ -47,3 +85,77 @@ def record_movement(
         stock_item.quantity_reserved += reserved_delta * quantity
         stock_item.save(update_fields=["quantity_on_hand", "quantity_reserved", "updated_at"])
     return movement
+
+
+def reserve_stock(lines: Sequence[StockLine], note: str = "") -> None:
+    """Promise a whole checkout to its customer, or promise none of it.
+
+    One transaction covers the entire set. A cart whose third line is short leaves the
+    first two unreserved as well, because an order holding stock for only part of itself
+    can neither be shipped nor be cancelled with the shop's books coming out even.
+
+    Raises InsufficientStock, naming the line that could not be met. This is where the
+    ledger's IntegrityError becomes a domain answer: the write primitive has no view on
+    what a refusal means, but a checkout does -- the shelf is empty, the customer is
+    told, and nothing has gone wrong (ADR 0003).
+    """
+    with transaction.atomic():
+        for variant, quantity in _in_lock_order(lines):
+            try:
+                record_movement(variant, MovementKind.RESERVATION, quantity, note=note)
+            except IntegrityError as refusal:
+                if _refused_by(refusal) != OVER_RESERVATION_CONSTRAINT:
+                    raise
+                # record_movement's own atomic block is a savepoint inside this one, so
+                # the write it refused has been rolled back to that savepoint and this
+                # transaction can still be queried. Reading the shelf again is what
+                # lets the refusal carry a number; raising then takes the rest down.
+                raise InsufficientStock(variant.sku, quantity, _available_for(variant)) from refusal
+
+
+def release_reservation(lines: Sequence[StockLine], note: str = "") -> None:
+    """Give back exactly what was reserved, in the same lock order the reservation used.
+
+    Nothing is translated into a domain error here. Reserving is all or nothing, so an
+    order's lines and its reservation movements always match one another; a release the
+    ledger refuses means they have stopped matching, and that is a defect to be seen
+    rather than an outcome to be handled.
+    """
+    with transaction.atomic():
+        for variant, quantity in _in_lock_order(lines):
+            record_movement(variant, MovementKind.RELEASE, quantity, note=note)
+
+
+def _in_lock_order(lines: Sequence[StockLine]) -> list[StockLine]:
+    """The one order every caller takes stock row locks in: by variant id, ascending.
+
+    Do not drop this sort, and do not let it follow the caller's own order. Reserving a
+    cart takes one row lock per line, one after another, and two checkouts holding the
+    same two variants in opposite orders would each end up holding the row the other is
+    waiting for. Postgres breaks that tie by killing one of the transactions, and a
+    customer is told the shop failed for a reason that has nothing to do with them or
+    with the stock. A single global order over the rows makes that impossible rather
+    than merely rare, and the primary key is the one key every caller can sort on
+    without asking the database anything first.
+    """
+    return sorted(lines, key=lambda line: line[0].pk)
+
+
+def _refused_by(error: IntegrityError) -> str | None:
+    """The constraint Postgres named when it refused a write, if it named one.
+
+    Read out of the driver's diagnostics rather than matched in the message text, so
+    that catching one refusal cannot quietly start catching another. An error the
+    driver did not raise carries no diagnostics and is therefore never the one being
+    looked for.
+    """
+    cause = error.__cause__
+    return cause.diag.constraint_name if isinstance(cause, psycopg.Error) else None
+
+
+def _available_for(variant: ProductVariant) -> int:
+    # first() rather than get(): the stock row may itself have been created inside the
+    # savepoint that was just rolled back, and a variant the ledger has never touched
+    # has nothing available either, which is the same answer.
+    stock_item = StockItem.objects.filter(variant=variant).first()
+    return stock_item.quantity_available if stock_item is not None else 0
