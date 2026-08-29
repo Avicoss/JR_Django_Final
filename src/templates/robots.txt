@@ -1,0 +1,15 @@
+{% load i18n %}{% get_available_languages as available_languages %}{% comment %}
+Served by the application rather than as a static file: the sitemap has to be announced
+at an absolute address, and which domain that is only the request knows.
+
+Filtered, sorted and paginated catalogue addresses are deliberately left open. They are
+resolved by the canonical tag on the page, and a crawler has to fetch a page to read
+that tag: closing them here would leave the duplicates unresolved instead.
+{% endcomment %}User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /i18n/
+Disallow: /metrics
+{% for code, name in available_languages %}{% language code %}Disallow: {% url 'catalog:search' %}
+{% endlanguage %}{% endfor %}
+Sitemap: {{ request.scheme }}://{{ request.get_host }}{% url 'sitemap' %}

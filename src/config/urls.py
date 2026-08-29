@@ -1,12 +1,29 @@
 from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
+from django.contrib.sitemaps import views as sitemap_views
 from django.urls import include, path
+from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from catalog.sitemaps import STOREFRONT_SITEMAPS
 from catalog.views import HomeView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Both outside i18n_patterns. A sitemap is one document covering every language --
+    # it names the three versions of an address as alternates of each other -- and
+    # robots.txt has one home a crawler looks for, at the root and nowhere else.
+    path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),
+    path("sitemap.xml", sitemap_views.index, {"sitemaps": STOREFRONT_SITEMAPS}, name="sitemap"),
+    # The name is the one django.contrib.sitemaps.views.index reverses to build the
+    # links inside the index, including the ?p=N pages of a section too large for one
+    # file. It is not ours to choose.
+    path(
+        "sitemap-<section>.xml",
+        sitemap_views.sitemap,
+        {"sitemaps": STOREFRONT_SITEMAPS},
+        name="django.contrib.sitemaps.views.sitemap",
+    ),
     # set_language, deliberately outside i18n_patterns: the view a customer leaves a
     # language through cannot itself sit behind that language's prefix, or the form
     # action would change every time the answer changes.

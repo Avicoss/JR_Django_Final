@@ -30,6 +30,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # For its two XML templates. The sites framework it can lean on is not
+    # installed: the domain in a sitemap comes from the request instead, which is
+    # the only answer that stays right behind a CDN and in every environment.
+    "django.contrib.sitemaps",
     # Installed for its lookups rather than for models it has none of: the trigram
     # operators the catalogue search falls back to are registered in this app's ready().
     "django.contrib.postgres",
@@ -83,6 +87,10 @@ TEMPLATES = [
                 # footer, so it cannot depend on each view remembering to supply it:
                 # the view that forgot would render an empty navigation and say nothing.
                 "catalog.context_processors.storefront_categories",
+                # Same reason: the canonical address and the hreflang links are
+                # rendered by base.html for every page, and a view that forgot to
+                # supply them would ship a page missing both and look fine.
+                "catalog.seo.page_seo",
             ],
         },
     },
