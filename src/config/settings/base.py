@@ -30,6 +30,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Installed for its lookups rather than for models it has none of: the trigram
+    # operators the catalogue search falls back to are registered in this app's ready().
+    "django.contrib.postgres",
     "rest_framework",
     "django_filters",
     "drf_spectacular",
