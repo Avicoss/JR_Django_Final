@@ -23,5 +23,6 @@ urlpatterns = [
 # means one thing only: redirect to a language.
 urlpatterns += i18n_patterns(
     path("", HomeView.as_view(), name="home"),
+    path("", include("catalog.urls")),
     prefix_default_language=True,
 )

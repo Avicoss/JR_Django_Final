@@ -1,0 +1,27 @@
+{% load i18n %}
+{# Rendered on its own for every htmx request, so it has to stand alone: the id below #}
+{# is the swap target and the pagination links inside it carry their own htmx wiring. #}
+<section class="catalog-results" id="product-results" aria-labelledby="results-heading">
+  <div class="section-heading">
+    <h2 id="results-heading">{% translate "Products" %}</h2>
+    <p class="section-heading__count" aria-live="polite">
+      {% blocktranslate count found=paginator.count %}{{ found }} product{% plural %}{{ found }} products{% endblocktranslate %}
+    </p>
+    <span class="section-heading__status htmx-indicator" id="catalog-status">{% translate "Updating…" %}</span>
+  </div>
+
+  {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+        {% include "partials/product_card.html" with is_priority=forloop.first %}
+      {% endfor %}
+    </div>
+    {% include "catalog/partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <h3>{% translate "Nothing here matches those filters" %}</h3>
+      <p>{% translate "Widen the price range, or drop a brand or the in-stock tick, and the shelf fills up again." %}</p>
+      <a class="button button--primary" href="{{ listing_url }}">{% translate "Reset the filters" %}</a>
+    </div>
+  {% endif %}
+</section>

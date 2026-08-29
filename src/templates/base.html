@@ -3,9 +3,14 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {# htmx writes its indicator rules into an injected <style> element on boot, which #}
-    {# style-src 'self' refuses. The rules live in storefront.css instead. #}
-    <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+    {# Two things htmx does with CSS that style-src 'self' refuses. It writes its #}
+    {# indicator rules into an injected <style> element on boot; the rules live in #}
+    {# storefront.css instead. And when it swaps an element that already exists by id, #}
+    {# it carries the old style attribute over -- which for anything Alpine has hidden #}
+    {# means writing display:none back as an attribute. Neither is needed here: the #}
+    {# server sends no inline styles, and Alpine sets display through the CSSOM, which #}
+    {# the policy does not govern. #}
+    <meta name="htmx-config" content='{"includeIndicatorStyles":false,"attributesToSettle":["class","width","height"]}'>
     <title>{% block title %}{% translate "Fishing tackle shop" %}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{% translate "Rods, reels, lines and lures for spinning, feeder and float fishing." %}{% endblock %}">
     <meta name="theme-color" content="#0b2027">

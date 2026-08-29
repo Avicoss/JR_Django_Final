@@ -11,9 +11,9 @@
       <h2>{% translate "Catalogue" %}</h2>
       <ul class="site-footer__list">
         {% for category in storefront_categories %}
-          {# TODO(storefront-catalog): same route as the header navigation, from 2.2. #}
-          <li><a href="#">{{ category.name }}</a></li>
+          <li><a href="{% url 'catalog:category' category.slug %}">{{ category.name }}</a></li>
         {% endfor %}
+        <li><a href="{% url 'catalog:product-list' %}">{% translate "All tackle" %}</a></li>
       </ul>
     </nav>
 

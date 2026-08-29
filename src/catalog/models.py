@@ -174,6 +174,23 @@ class Product(TimestampedModel):
             GinIndex(fields=["name_uk"], opclasses=["gin_trgm_ops"], name="product_name_trgm_uk"),
             GinIndex(fields=["name_ru"], opclasses=["gin_trgm_ops"], name="product_name_trgm_ru"),
             GinIndex(fields=["name_en"], opclasses=["gin_trgm_ops"], name="product_name_trgm_en"),
+            # The catalogue listing, catalog.selectors.list_catalog_products. Both are
+            # partial on is_active because the storefront never asks for anything else,
+            # and both carry the primary key because every ordering the listing offers
+            # ends in it -- an index that stops at created_at leaves the tie-break to a
+            # sort node and the LIMIT cannot come off the index alone.
+            models.Index(
+                fields=["-created_at", "-id"],
+                condition=models.Q(is_active=True),
+                name="product_active_recent",
+            ),
+            # The same listing narrowed to one branch of the tree, which is what
+            # /category/<slug>/ asks for and what the paginator counts there.
+            models.Index(
+                fields=["category", "-created_at", "-id"],
+                condition=models.Q(is_active=True),
+                name="product_active_category_recent",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -199,6 +216,17 @@ class ProductVariant(models.Model):
         # inline and the serializer all read product.variants and a customer who
         # reloads must not be shown the line diameters in a new sequence.
         ordering = ["name", "id"]
+        indexes = [
+            # The lowest and highest price of a product, which the listing annotates
+            # with a subquery per row and then filters and sorts on. Covering, so that
+            # the aggregate is answered from the index without touching the table, and
+            # partial for the same reason as the two on Product.
+            models.Index(
+                fields=["product", "price"],
+                condition=models.Q(is_active=True),
+                name="variant_active_price",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(price__gte=0), name="variant_price_not_negative"

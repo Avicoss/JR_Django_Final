@@ -74,11 +74,13 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["/migrations/"]
 # factory-boy ships py.typed but leaves its declarations unannotated, so every
 # Sequence() or SubFactory() in a factory reads as a call into untyped code. The same
-# holds for django-treebeard's tree API, which is inherited rather than imported: mypy
-# attributes those calls to the subclass, so the subclasses have to be named too.
+# holds for django-treebeard's tree API and django-filter's FilterSet, both inherited
+# rather than imported: mypy attributes those calls to the subclass, so the subclasses
+# have to be named too.
 untyped_calls_exclude = [
     "factory",
     "treebeard",
+    "django_filters",
     "catalog.models.Category",
     "catalog.models.CategoryManager",
 ]
@@ -88,10 +90,11 @@ untyped_calls_exclude = [
 module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*"]
 ignore_missing_imports = true
 
-# Category inherits from MP_Node and CategoryAdmin from TreeAdmin, and strict mode
-# refuses to subclass Any. Following the untyped source gives real classes instead.
+# Category inherits from MP_Node and CategoryAdmin from TreeAdmin, ProductFilter from
+# django-filter's FilterSet, and strict mode refuses to subclass Any. Following the
+# untyped source gives real classes instead. Neither package ships type information.
 [[tool.mypy.overrides]]
-module = ["treebeard.*"]
+module = ["treebeard.*", "django_filters", "django_filters.*"]
 follow_untyped_imports = true
 
 # django-modeltranslation replaces the manager class of every registered model with one
