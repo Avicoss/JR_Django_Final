@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-29 22:01+0000\n"
+"POT-Creation-Date: 2026-08-30 01:49+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -17,129 +17,239 @@ msgstr ""
 "100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
 "(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
 
-#: catalog/filters.py:28
+#: src/cart/forms.py:28
+msgid "This item is no longer in the catalogue."
+msgstr "Цього товару більше немає в каталозі."
+
+#: src/cart/views.py:50
+msgid "Added to your cart."
+msgstr "Додано до кошика."
+
+#: src/cart/views.py:60
+msgid "Your cart is empty."
+msgstr "Ваш кошик порожній."
+
+#: src/cart/views.py:65
+msgid "Cart updated."
+msgstr "Кошик оновлено."
+
+#: src/cart/views.py:76
+msgid "Removed from your cart."
+msgstr "Видалено з кошика."
+
+#: src/cart/views.py:147
+msgid "This item is out of stock."
+msgstr "Цього товару немає в наявності."
+
+#: src/cart/views.py:149
+#, python-format
+msgid "Only %(count)d of this item is left in stock."
+msgid_plural "Only %(count)d of this item are left in stock."
+msgstr[0] "У наявності залишилася лише %(count)d одиниця."
+msgstr[1] "У наявності залишилося лише %(count)d одиниці."
+msgstr[2] "У наявності залишилося лише %(count)d одиниць."
+msgstr[3] "У наявності залишилося лише %(count)d одиниці."
+
+#: src/catalog/filters.py:28
 msgid "Newest first"
 msgstr "Спочатку нові"
 
-#: catalog/filters.py:29
+#: src/catalog/filters.py:29
 msgid "Price: low to high"
 msgstr "Ціна: від дешевих"
 
-#: catalog/filters.py:30
+#: src/catalog/filters.py:30
 msgid "Price: high to low"
 msgstr "Ціна: від дорогих"
 
-#: catalog/filters.py:31
+#: src/catalog/filters.py:31
 msgid "Most popular"
 msgstr "Найпопулярніші"
 
-#: catalog/filters.py:39
+#: src/catalog/filters.py:39
 msgid "Most relevant"
 msgstr "За релевантністю"
 
-#: catalog/filters.py:55 catalog/filters.py:132
-#: templates/catalog/partials/filter_form.html:15
+#: src/catalog/filters.py:55 src/catalog/filters.py:132
+#: src/templates/catalog/partials/filter_form.html:15
 msgid "Sort by"
 msgstr "Сортування"
 
-#: catalog/filters.py:60 templates/catalog/partials/filter_form.html:22
+#: src/catalog/filters.py:60 src/templates/catalog/partials/filter_form.html:22
 msgid "Price from"
 msgstr "Ціна від"
 
-#: catalog/filters.py:68 templates/catalog/partials/filter_form.html:25
+#: src/catalog/filters.py:68 src/templates/catalog/partials/filter_form.html:25
 msgid "Price to"
 msgstr "Ціна до"
 
-#: catalog/filters.py:77 templates/catalog/partials/filter_form.html:35
+#: src/catalog/filters.py:77 src/templates/catalog/partials/filter_form.html:35
 msgid "Brand"
 msgstr "Бренд"
 
-#: catalog/filters.py:86 templates/catalog/partials/filter_form.html:45
+#: src/catalog/filters.py:86 src/templates/catalog/partials/filter_form.html:45
 msgid "In stock only"
 msgstr "Лише в наявності"
 
-#: catalog/seo.py:115
+#: src/catalog/seo.py:115
 msgid "Home"
 msgstr "Головна"
 
-#: catalog/views.py:189
+#: src/catalog/views.py:189
 msgid "Start typing to search the catalogue"
 msgstr "Почніть вводити запит, щоб знайти потрібне в каталозі"
 
-#: catalog/views.py:191
+#: src/catalog/views.py:191
 msgid "Enter a product name, a brand, or a word from its description."
 msgstr "Введіть назву товару, бренд або слово з опису."
 
-#: catalog/views.py:194
+#: src/catalog/views.py:194
 #, python-format
 msgid "Nothing found for “%(query)s”"
 msgstr "За запитом «%(query)s» нічого не знайдено"
 
-#: catalog/views.py:198
+#: src/catalog/views.py:198
 msgid ""
 "Check the spelling, try a shorter word, or browse the catalogue instead."
 msgstr "Перевірте написання, спробуйте коротше слово або перегляньте каталог."
 
-#: catalog/views.py:201
+#: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:91
 msgid "Browse the catalogue"
 msgstr "Переглянути каталог"
 
-#: catalog/views.py:306 templates/catalog/product_detail.html:90
-#: templates/partials/product_card.html:28
+#: src/catalog/views.py:306 src/templates/catalog/product_detail.html:90
+#: src/templates/partials/product_card.html:28
 msgid "In stock"
 msgstr "Є в наявності"
 
-#: catalog/views.py:306 templates/catalog/product_detail.html:92
-#: templates/partials/product_card.html:30
+#: src/catalog/views.py:306 src/templates/catalog/product_detail.html:92
+#: src/templates/partials/product_card.html:30
 msgid "Out of stock"
 msgstr "Немає в наявності"
 
-#: templates/base.html:14 templates/catalog/product_detail.html:4
-#: templates/catalog/product_list.html:4
-#: templates/catalog/search_results.html:4 templates/home.html:7
-#: templates/partials/site_footer.html:31
+#: src/templates/base.html:14 src/templates/cart/detail.html:4
+#: src/templates/catalog/product_detail.html:4
+#: src/templates/catalog/product_list.html:4
+#: src/templates/catalog/search_results.html:4 src/templates/home.html:7
+#: src/templates/partials/site_footer.html:31
 msgid "Fishing tackle shop"
 msgstr "Магазин рибальських снастей"
 
-#: templates/base.html:15
+#: src/templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
 msgstr ""
 "Вудлища, котушки, волосіні та приманки для спінінга, фідера й поплавцевої "
 "ловлі."
 
-#: templates/base.html:43
+#: src/templates/base.html:43
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
 
-#: templates/catalog/partials/filter_form.html:20
+#: src/templates/cart/detail.html:4 src/templates/cart/detail.html:9
+msgid "Your cart"
+msgstr "Ваш кошик"
+
+#: src/templates/cart/partials/add_status.html:6
+msgid "Go to the cart"
+msgstr "Перейти до кошика"
+
+#: src/templates/cart/partials/cart_count.html:12
+#, python-format
+msgid "%(counter)s item in the cart"
+msgid_plural "%(counter)s items in the cart"
+msgstr[0] "%(counter)s товар у кошику"
+msgstr[1] "%(counter)s товари у кошику"
+msgstr[2] "%(counter)s товарів у кошику"
+msgstr[3] "%(counter)s товару у кошику"
+
+#: src/templates/cart/partials/cart_panel.html:32
+#: src/templates/catalog/product_detail.html:86
+msgid "SKU"
+msgstr "Артикул"
+
+#: src/templates/cart/partials/cart_panel.html:36
+msgid "No longer sold. Remove it to continue."
+msgstr "Більше не продається. Видаліть, щоб продовжити."
+
+#: src/templates/cart/partials/cart_panel.html:38
+#, python-format
+msgid "Only %(counter)s left in stock."
+msgid_plural "Only %(counter)s left in stock."
+msgstr[0] "Залишилася лише %(counter)s штука."
+msgstr[1] "Залишилося лише %(counter)s штуки."
+msgstr[2] "Залишилося лише %(counter)s штук."
+msgstr[3] "Залишилося лише %(counter)s штуки."
+
+#: src/templates/cart/partials/cart_panel.html:40
+msgid "Out of stock at the moment."
+msgstr "Наразі немає в наявності."
+
+#: src/templates/cart/partials/cart_panel.html:51
+#: src/templates/catalog/product_detail.html:107
+msgid "Quantity"
+msgstr "Кількість"
+
+#: src/templates/cart/partials/cart_panel.html:55
+msgid "Update"
+msgstr "Оновити"
+
+#: src/templates/cart/partials/cart_panel.html:63
+msgid "Remove"
+msgstr "Видалити"
+
+#: src/templates/cart/partials/cart_panel.html:69
+msgid "Line total"
+msgstr "Сума рядка"
+
+#: src/templates/cart/partials/cart_panel.html:79
+msgid "Total"
+msgstr "Разом"
+
+#: src/templates/cart/partials/cart_panel.html:84
+msgid "Delivery is calculated at checkout."
+msgstr "Вартість доставки розраховується при оформленні замовлення."
+
+#: src/templates/cart/partials/cart_panel.html:85
+msgid "Continue shopping"
+msgstr "Продовжити покупки"
+
+#: src/templates/cart/partials/cart_panel.html:89
+msgid "Your cart is empty"
+msgstr "Ваш кошик порожній"
+
+#: src/templates/cart/partials/cart_panel.html:90
+msgid "Everything you add to it stays here until you are ready to order."
+msgstr "Усе, що ви додасте, зберігатиметься тут, доки ви не оформите замовлення."
+
+#: src/templates/catalog/partials/filter_form.html:20
 msgid "Price, ₴"
 msgstr "Ціна, ₴"
 
-#: templates/catalog/partials/filter_form.html:50
+#: src/templates/catalog/partials/filter_form.html:50
 msgid "Apply"
 msgstr "Застосувати"
 
-#: templates/catalog/partials/filter_form.html:51
+#: src/templates/catalog/partials/filter_form.html:51
 msgid "Reset"
 msgstr "Скинути"
 
-#: templates/catalog/partials/pagination.html:5
+#: src/templates/catalog/partials/pagination.html:5
 msgid "Catalogue pages"
 msgstr "Сторінки каталогу"
 
-#: templates/catalog/partials/pagination.html:9
+#: src/templates/catalog/partials/pagination.html:9
 msgid "Previous"
 msgstr "Назад"
 
-#: templates/catalog/partials/pagination.html:31
+#: src/templates/catalog/partials/pagination.html:31
 msgid "Next"
 msgstr "Далі"
 
-#: templates/catalog/partials/product_results.html:6
+#: src/templates/catalog/partials/product_results.html:6
 msgid "Products"
 msgstr "Товари"
 
-#: templates/catalog/partials/product_results.html:8
+#: src/templates/catalog/partials/product_results.html:8
 #, python-format
 msgid "%(found)s product"
 msgid_plural "%(found)s products"
@@ -148,15 +258,15 @@ msgstr[1] "%(found)s товари"
 msgstr[2] "%(found)s товарів"
 msgstr[3] "%(found)s товару"
 
-#: templates/catalog/partials/product_results.html:10
+#: src/templates/catalog/partials/product_results.html:10
 msgid "Updating…"
 msgstr "Оновлюємо…"
 
-#: templates/catalog/partials/product_results.html:24
+#: src/templates/catalog/partials/product_results.html:24
 msgid "Nothing here matches those filters"
 msgstr "За цими фільтрами нічого немає"
 
-#: templates/catalog/partials/product_results.html:25
+#: src/templates/catalog/partials/product_results.html:25
 msgid ""
 "Widen the price range, or drop a brand or the in-stock tick, and the shelf "
 "fills up again."
@@ -164,53 +274,54 @@ msgstr ""
 "Розширте діапазон цін або зніміть бренд чи позначку наявності — і полиця "
 "знову наповниться."
 
-#: templates/catalog/partials/product_results.html:26
+#: src/templates/catalog/partials/product_results.html:26
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
 
-#: templates/catalog/partials/search_suggestions.html:5
+#: src/templates/catalog/partials/search_suggestions.html:5
 msgid "Suggestions"
 msgstr "Підказки"
 
-#: templates/catalog/partials/search_suggestions.html:13
+#: src/templates/catalog/partials/search_suggestions.html:13
 msgid "No matches"
 msgstr "Нічого не знайдено"
 
-#: templates/catalog/product_detail.html:15
+#: src/templates/catalog/product_detail.html:15
 msgid "Breadcrumb"
 msgstr "Хлібні крихти"
 
-#: templates/catalog/product_detail.html:69
+#: src/templates/catalog/product_detail.html:69
 msgid "Variant"
 msgstr "Варіант"
 
-#: templates/catalog/product_detail.html:86
-msgid "SKU"
-msgstr "Артикул"
+#: src/templates/catalog/product_detail.html:114
+msgid "Add to cart"
+msgstr "Додати в кошик"
 
-#: templates/catalog/product_detail.html:103
+#: src/templates/catalog/product_detail.html:128
 msgid "Description"
 msgstr "Опис"
 
-#: templates/catalog/product_list.html:4 templates/catalog/product_list.html:9
-#: templates/partials/site_footer.html:10
-#: templates/partials/site_footer.html:11
-#: templates/partials/site_header.html:24
+#: src/templates/catalog/product_list.html:4
+#: src/templates/catalog/product_list.html:9
+#: src/templates/partials/site_footer.html:10
+#: src/templates/partials/site_footer.html:11
+#: src/templates/partials/site_header.html:24
 msgid "Catalogue"
 msgstr "Каталог"
 
-#: templates/catalog/product_list.html:12
+#: src/templates/catalog/product_list.html:12
 msgid "Everything in this branch of the catalogue, subcategories included."
 msgstr "Усе з цієї гілки каталогу, разом із підкатегоріями."
 
-#: templates/catalog/product_list.html:14
-#: templates/catalog/product_list.html:56
-#: templates/partials/category_nav.html:5
-#: templates/partials/site_footer.html:16
+#: src/templates/catalog/product_list.html:14
+#: src/templates/catalog/product_list.html:56
+#: src/templates/partials/category_nav.html:5
+#: src/templates/partials/site_footer.html:16
 msgid "All tackle"
 msgstr "Усі снасті"
 
-#: templates/catalog/product_list.html:15
+#: src/templates/catalog/product_list.html:15
 msgid ""
 "Narrow the shelf by category, price, brand and availability, then sort what "
 "is left the way you shop."
@@ -218,43 +329,43 @@ msgstr ""
 "Звузьте полицю за категорією, ціною, брендом і наявністю, а потім "
 "відсортуйте те, що лишилось, так, як вам зручно."
 
-#: templates/catalog/product_list.html:20
+#: src/templates/catalog/product_list.html:20
 msgid "Subcategories"
 msgstr "Підкатегорії"
 
-#: templates/catalog/product_list.html:42
+#: src/templates/catalog/product_list.html:42
 msgid "Categories and filters"
 msgstr "Категорії та фільтри"
 
-#: templates/catalog/product_list.html:48
+#: src/templates/catalog/product_list.html:48
 msgid "Catalogue categories"
 msgstr "Категорії каталогу"
 
-#: templates/catalog/product_list.html:49
+#: src/templates/catalog/product_list.html:49
 msgid "Category"
 msgstr "Категорія"
 
-#: templates/catalog/search_results.html:4
+#: src/templates/catalog/search_results.html:4
 #, python-format
 msgid "Search: %(query)s"
 msgstr "Пошук: %(query)s"
 
-#: templates/catalog/search_results.html:15
-#: templates/partials/site_header.html:52
+#: src/templates/catalog/search_results.html:15
+#: src/templates/partials/site_header.html:61
 msgid "Search"
 msgstr "Пошук"
 
-#: templates/catalog/search_results.html:17
+#: src/templates/catalog/search_results.html:17
 #, python-format
 msgid "Results for “%(query)s”"
 msgstr "Результати за запитом «%(query)s»"
 
-#: templates/catalog/search_results.html:19
-#: templates/partials/site_header.html:39
+#: src/templates/catalog/search_results.html:19
+#: src/templates/partials/site_header.html:48
 msgid "Search the catalogue"
 msgstr "Пошук по каталогу"
 
-#: templates/catalog/search_results.html:25
+#: src/templates/catalog/search_results.html:25
 #, python-format
 msgid ""
 "No exact matches for “%(query)s”. Showing results that look similar — maybe "
@@ -263,15 +374,15 @@ msgstr ""
 "Точних збігів за запитом «%(query)s» немає. Показано схожі варіанти — "
 "можливо, ви шукали саме це."
 
-#: templates/catalog/search_results.html:39
+#: src/templates/catalog/search_results.html:39
 msgid "Filters"
 msgstr "Фільтри"
 
-#: templates/home.html:8
+#: src/templates/home.html:8
 msgid "Everything for the next cast"
 msgstr "Усе для наступного закиду"
 
-#: templates/home.html:10
+#: src/templates/home.html:10
 msgid ""
 "Rods, reels, lines, hooks and lures, with the stock figure you see taken "
 "from the warehouse ledger rather than from a promise."
@@ -279,68 +390,72 @@ msgstr ""
 "Вудлища, котушки, волосіні, гачки та приманки. Залишок, який ви бачите, "
 "узятий зі складського журналу, а не з обіцянки."
 
-#: templates/home.html:16
+#: src/templates/home.html:16
 msgid "New in the catalogue"
 msgstr "Нове в каталозі"
 
-#: templates/home.html:18
+#: src/templates/home.html:18
 #, python-format
 msgid "Newest %(shown)s of %(total)s"
 msgstr "Найновіші %(shown)s із %(total)s"
 
-#: templates/home.html:26 templates/partials/category_nav.html:11
+#: src/templates/home.html:26 src/templates/partials/category_nav.html:11
 msgid "The catalogue is empty"
 msgstr "Каталог порожній"
 
-#: templates/partials/language_switcher.html:15
+#: src/templates/partials/language_switcher.html:15
 msgid "Change language"
 msgstr "Змінити мову"
 
-#: templates/partials/product_card.html:23
+#: src/templates/partials/product_card.html:23
 msgid "from"
 msgstr "від"
 
-#: templates/partials/site_footer.html:7
+#: src/templates/partials/site_footer.html:7
 msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
 msgstr ""
 "Снасті для спінінга, фідера та поплавцевої ловлі з доставкою по всій Україні."
 
-#: templates/partials/site_footer.html:21
+#: src/templates/partials/site_footer.html:21
 msgid "Shop"
 msgstr "Магазин"
 
-#: templates/partials/site_footer.html:23
+#: src/templates/partials/site_footer.html:23
 msgid "Prices in hryvnia"
 msgstr "Ціни у гривні"
 
-#: templates/partials/site_footer.html:24
+#: src/templates/partials/site_footer.html:24
 msgid "Ukrainian, Russian and English"
 msgstr "Українська, російська та англійська"
 
-#: templates/partials/site_header.html:14
+#: src/templates/partials/site_header.html:14
 msgid "Fishing tackle"
 msgstr "Рибальські снасті"
 
-#: templates/partials/site_header.html:41
+#: src/templates/partials/site_header.html:32
+msgid "Cart"
+msgstr "Кошик"
+
+#: src/templates/partials/site_header.html:50
 msgid "Rods, reels, lines…"
 msgstr "Вудлища, котушки, волосіні…"
 
-#: templates/partials/site_header.html:54
+#: src/templates/partials/site_header.html:63
 msgid "Searching…"
 msgstr "Шукаємо…"
 
-#: templates/partials/site_header.html:63
+#: src/templates/partials/site_header.html:72
 msgid "Product categories"
 msgstr "Категорії товарів"
 
-#: users/admin.py:26
+#: src/users/admin.py:26
 msgid "Personal info"
 msgstr "Особисті дані"
 
-#: users/admin.py:28
+#: src/users/admin.py:28
 msgid "Permissions"
 msgstr "Права доступу"
 
-#: users/admin.py:39
+#: src/users/admin.py:39
 msgid "Important dates"
 msgstr "Важливі дати"

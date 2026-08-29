@@ -43,6 +43,18 @@
     <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
     {% include "partials/site_header.html" %}
     <main id="main">
+      {# Where a request that redirected instead of answering with a fragment leaves #}
+      {# what it has to say. htmx puts the same text straight into the page, so this #}
+      {# region is what a customer with no JavaScript reads after a cart change. #}
+      {% if messages %}
+        <div class="container" role="status">
+          <ul class="messages">
+            {% for message in messages %}
+              <li class="messages__item messages__item--{{ message.level_tag }}">{{ message }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
     {% include "partials/site_footer.html" %}

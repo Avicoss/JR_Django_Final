@@ -94,6 +94,31 @@
               </p>
             </div>
 
+            {# The button task 2.3 deliberately left out. It posts a SKU and a #}
+            {# quantity and nothing else: which cart receives them is decided from the #}
+            {# session, server-side, and no field here can point at another one. #}
+            <form class="add-to-cart" method="post" action="{% url 'cart:add' %}"
+                  hx-post="{% url 'cart:add' %}" hx-target="#add-to-cart-status" hx-swap="innerHTML">
+              {% csrf_token %}
+              {# Server-rendered for the variant ?variant= selected, and re-bound by #}
+              {# Alpine when a switch happens without a reload. #}
+              <input type="hidden" name="sku" value="{{ selected_variant.sku }}" x-bind:value="selectedSku">
+              <div class="add-to-cart__quantity">
+                <label for="add-to-cart-quantity">{% translate "Quantity" %}</label>
+                <input id="add-to-cart-quantity" type="number" name="quantity" value="1"
+                       min="1" step="1" inputmode="numeric" autocomplete="off">
+              </div>
+              <button class="button button--primary add-to-cart__submit" type="submit"
+                      x-bind:disabled="isSoldOut"
+                      {% if selected_variant.quantity_available <= 0 %}disabled{% endif %}>
+                {% translate "Add to cart" %}
+              </button>
+            </form>
+            {# A live region that outlives the swap: a screen reader announces text #}
+            {# arriving inside a region already on the page, not a region that arrives #}
+            {# with its text. #}
+            <div class="add-to-cart__status" id="add-to-cart-status" role="status" aria-live="polite"></div>
+
             {{ variant_data|json_script:"variant-data" }}
           </section>
         {% endif %}

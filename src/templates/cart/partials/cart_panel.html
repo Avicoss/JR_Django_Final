@@ -1,0 +1,95 @@
+{% load i18n %}
+{# Renders standalone: htmx swaps this whole element back in after every change, and #}
+{# cart/detail.html includes the identical file on a full page load. #}
+<div class="cart-panel" id="cart-panel">
+  {% if status_message or status_error %}
+    <p class="cart-panel__status{% if status_error %} cart-panel__status--error{% endif %}" role="status">
+      {% if status_error %}{{ status_error }}{% else %}{{ status_message }}{% endif %}
+    </p>
+  {% endif %}
+
+  {% if cart_lines %}
+    <ul class="cart-lines">
+      {% for line in cart_lines %}
+        <li class="cart-line{% if not line.is_available %} cart-line--unavailable{% endif %}">
+          <div class="cart-line__figure">
+            {% for image in line.item.variant.product.images.all|slice:":1" %}
+              <img src="{{ image.image.url }}" alt="{{ image.alt_text }}"
+                   width="96" height="96" loading="lazy" decoding="async">
+            {% empty %}
+              <div class="cart-line__figure-placeholder" aria-hidden="true"></div>
+            {% endfor %}
+          </div>
+
+          <div class="cart-line__body">
+            {% if line.item.variant.product.brand %}
+              <p class="cart-line__brand" translate="no">{{ line.item.variant.product.brand.name }}</p>
+            {% endif %}
+            <h2 class="cart-line__name">
+              <a href="{% url 'catalog:product-detail' line.item.variant.product.slug %}?variant={{ line.item.variant.sku }}">{{ line.item.variant.product.name }}</a>
+            </h2>
+            <p class="cart-line__variant">{{ line.item.variant.name }}</p>
+            <p class="cart-line__sku">{% translate "SKU" %}: <span translate="no">{{ line.item.variant.sku }}</span></p>
+            {% if not line.is_available %}
+              <p class="cart-line__notice">
+                {% if not line.item.variant.is_active %}
+                  {% translate "No longer sold. Remove it to continue." %}
+                {% elif line.quantity_available > 0 %}
+                  {% blocktranslate count counter=line.quantity_available %}Only {{ counter }} left in stock.{% plural %}Only {{ counter }} left in stock.{% endblocktranslate %}
+                {% else %}
+                  {% translate "Out of stock at the moment." %}
+                {% endif %}
+              </p>
+            {% endif %}
+          </div>
+
+          <div class="cart-line__controls">
+            <form class="cart-line__quantity" method="post" action="{% url 'cart:update' %}"
+                  hx-post="{% url 'cart:update' %}" hx-target="#cart-panel" hx-swap="outerHTML">
+              {% csrf_token %}
+              <input type="hidden" name="sku" value="{{ line.item.variant.sku }}">
+              <label class="visually-hidden" for="cart-quantity-{{ forloop.counter }}">{% translate "Quantity" %}</label>
+              <input class="cart-line__quantity-input" type="number" inputmode="numeric"
+                     id="cart-quantity-{{ forloop.counter }}" name="quantity"
+                     value="{{ line.item.quantity }}" min="1" step="1" autocomplete="off">
+              <button class="button button--quiet cart-line__update" type="submit">{% translate "Update" %}</button>
+            </form>
+
+            <form method="post" action="{% url 'cart:remove' %}"
+                  hx-post="{% url 'cart:remove' %}" hx-target="#cart-panel" hx-swap="outerHTML">
+              {% csrf_token %}
+              <input type="hidden" name="sku" value="{{ line.item.variant.sku }}">
+              <button class="cart-line__remove" type="submit">
+                {% translate "Remove" %}<span class="visually-hidden"> {{ line.item.variant.product.name }}</span>
+              </button>
+            </form>
+          </div>
+
+          <p class="cart-line__total">
+            <span class="visually-hidden">{% translate "Line total" %}: </span>
+            {{ line.line_total.amount|floatformat:"0g" }}&nbsp;&#8372;
+            <span class="cart-line__unit-price">{{ line.item.quantity }} &times; {{ line.item.variant.price|floatformat:"0g" }}&nbsp;&#8372;</span>
+          </p>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div class="cart-summary">
+      <p class="cart-summary__total">
+        <span>{% translate "Total" %}</span>
+        <strong>{{ cart_total.amount|floatformat:"0g" }}&nbsp;&#8372;</strong>
+      </p>
+      {# Delivery and payment are chosen at checkout, which is task 3.3. Saying so here #}
+      {# is cheaper than a customer discovering it on the next screen. #}
+      <p class="cart-summary__note">{% translate "Delivery is calculated at checkout." %}</p>
+      <a class="button button--quiet" href="{% url 'catalog:product-list' %}">{% translate "Continue shopping" %}</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h2>{% translate "Your cart is empty" %}</h2>
+      <p>{% translate "Everything you add to it stays here until you are ready to order." %}</p>
+      <a class="button button--primary" href="{% url 'catalog:product-list' %}">{% translate "Browse the catalogue" %}</a>
+    </div>
+  {% endif %}
+</div>
+{% if swap_count_out_of_band %}{% include "cart/partials/cart_count.html" %}{% endif %}
