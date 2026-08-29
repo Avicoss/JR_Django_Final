@@ -3,7 +3,7 @@
 from typing import Any
 
 from django import forms
-from django.db.models import QuerySet
+from django.db.models import F, QuerySet
 from django.http import QueryDict
 from django.utils.translation import gettext_lazy as _
 
@@ -30,6 +30,13 @@ SORT_CHOICES = [
     ("price_desc", _("Price: high to low")),
     ("popular", _("Most popular")),
 ]
+
+# search_products already returns its matches ranked, and that ranking is the reason a
+# customer searched instead of browsing: falling through to newest-first would throw it
+# away silently. Relevance is offered as an explicit choice too, and not only as the
+# unlabelled default, so a customer who switched to price can switch back.
+RELEVANCE_SORT = "relevance"
+SEARCH_SORT_CHOICES = [(RELEVANCE_SORT, _("Most relevant")), *SORT_CHOICES]
 
 
 class ProductFilter(FilterSet):
@@ -83,12 +90,16 @@ class ProductFilter(FilterSet):
         model = Product
         fields: list[str] = []
 
+    # The sort key filled in when the query string carries none. A subclass with a
+    # different starting queryset overrides this rather than the whole of __init__.
+    default_sort: str = DEFAULT_SORT
+
     def __init__(self, data: QueryDict | None = None, **kwargs: Any) -> None:
         # An absent sort key is filled in rather than left to the queryset's own
         # ordering, so that the select always shows the ordering the page is really in
         # and a link a customer shares carries it.
         supplied = data.copy() if data is not None else QueryDict(mutable=True)
-        supplied.setdefault("sort", DEFAULT_SORT)
+        supplied.setdefault("sort", self.default_sort)
         # FilterSet.__init__ carries no annotations, and untyped_calls_exclude does
         # not reach a call made through super(), only a direct one.
         super().__init__(supplied, **kwargs)  # type: ignore[no-untyped-call]
@@ -106,3 +117,34 @@ class ProductFilter(FilterSet):
         # has_stock is annotated onto the queryset in list_catalog_products; the
         # django-stubs plugin resolves filter keywords against the model fields only.
         return queryset.filter(has_stock=True)  # type: ignore[misc]
+
+
+class SearchProductFilter(ProductFilter):
+    """ProductFilter over search results: the same price, brand and stock filters, a
+    sort list headed by relevance instead of newest, and relevance defaulted in.
+
+    Reused rather than duplicated: a search result is still narrowed and sorted through
+    the identical fields, and the two are only ever different in what "no explicit sort"
+    means and in one extra choice on the select.
+    """
+
+    sort = ChoiceFilter(
+        choices=SEARCH_SORT_CHOICES, method="apply_sort", label=_("Sort by"), empty_label=None
+    )
+    default_sort = RELEVANCE_SORT
+
+    def __init__(
+        self, data: QueryDict | None = None, *, is_fallback: bool = False, **kwargs: Any
+    ) -> None:
+        # Which field search_products' fallback pass annotated the ranking onto, so
+        # relevance can be sorted on even though the two passes name it differently.
+        self.is_fallback = is_fallback
+        super().__init__(data, **kwargs)
+
+    def apply_sort(self, queryset: QuerySet[Product], name: str, value: str) -> QuerySet[Product]:
+        if value != RELEVANCE_SORT:
+            return sort_catalog_products(queryset, value)
+        rank_field = "similarity" if self.is_fallback else "rank"
+        # The tie-break matters here exactly as much as it does for CATALOG_SORTS: two
+        # rows sharing a rank would otherwise come back in a different order per page.
+        return queryset.order_by(F(rank_field).desc(), F("id").desc())

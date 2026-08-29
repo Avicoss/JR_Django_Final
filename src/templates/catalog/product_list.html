@@ -65,52 +65,7 @@
             </ul>
           </nav>
 
-          {# Without JavaScript this is an ordinary GET form with an ordinary submit #}
-          {# button; htmx only spares the reload when it is there to do it. #}
-          <form class="catalog-filters" method="get" action="{{ listing_url }}"
-                hx-get="{{ listing_url }}" hx-target="#product-results" hx-swap="outerHTML"
-                hx-push-url="true" hx-trigger="change delay:350ms, submit"
-                hx-indicator="#catalog-status">
-            <div class="filter-group">
-              <label class="filter-label" for="{{ product_filter.form.sort.id_for_label }}">{% translate "Sort by" %}</label>
-              {{ product_filter.form.sort }}
-            </div>
-
-            <fieldset class="filter-group">
-              <legend class="filter-label">{% translate "Price, ₴" %}</legend>
-              <div class="price-range">
-                <label class="visually-hidden" for="{{ product_filter.form.price_min.id_for_label }}">{% translate "Price from" %}</label>
-                {{ product_filter.form.price_min }}
-                <span class="price-range__dash" aria-hidden="true">&ndash;</span>
-                <label class="visually-hidden" for="{{ product_filter.form.price_max.id_for_label }}">{% translate "Price to" %}</label>
-                {{ product_filter.form.price_max }}
-              </div>
-              {# A bound the form rejects is dropped from cleaned_data, and the listing #}
-              {# would widen back out with nothing said about why. #}
-              {{ product_filter.form.price_min.errors }}
-              {{ product_filter.form.price_max.errors }}
-            </fieldset>
-
-            <fieldset class="filter-group">
-              <legend class="filter-label">{% translate "Brand" %}</legend>
-              <div class="checkbox-list">
-                {% for option in product_filter.form.brand %}
-                  <label class="checkbox-option" translate="no">{{ option.tag }} <span>{{ option.choice_label }}</span></label>
-                {% endfor %}
-              </div>
-            </fieldset>
-
-            <div class="filter-group">
-              <label class="checkbox-option">
-                {{ product_filter.form.in_stock }} <span>{% translate "In stock only" %}</span>
-              </label>
-            </div>
-
-            <div class="filter-actions">
-              <button class="button button--primary" type="submit">{% translate "Apply" %}</button>
-              <a class="button button--quiet" href="{{ listing_url }}">{% translate "Reset" %}</a>
-            </div>
-          </form>
+          {% include "catalog/partials/filter_form.html" %}
         </div>
       </aside>
 

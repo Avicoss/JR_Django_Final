@@ -87,7 +87,7 @@ untyped_calls_exclude = [
 
 # None of these ship type information.
 [[tool.mypy.overrides]]
-module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*"]
+module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*", "django_ratelimit.*"]
 ignore_missing_imports = true
 
 # Category inherits from MP_Node and CategoryAdmin from TreeAdmin, ProductFilter from

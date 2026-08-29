@@ -419,6 +419,117 @@ a {
     color: var(--ink-muted);
 }
 
+.site-header__search {
+    padding-bottom: var(--space-2);
+}
+
+.site-search {
+    position: relative;
+    display: flex;
+    gap: 2px;
+}
+
+.site-search__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--line-dark);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9375rem;
+}
+
+.site-search__input::placeholder {
+    color: var(--ink-muted);
+}
+
+.site-search__submit {
+    color: #fff;
+    border-color: var(--line-dark);
+}
+
+.site-search__submit:hover {
+    background: var(--hull);
+}
+
+.site-search__status {
+    align-self: center;
+    padding-left: 2px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--ink-muted);
+}
+
+.site-search__suggestions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 5;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgb(11 32 39 / 22%);
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+/* hx-swap="innerHTML" leaves the container truly empty -- no template renders -- when a
+   suggestion request answers with nothing to show and the box has already been opened
+   by an earlier keystroke. x-show only controls whether it is allowed to be visible;
+   this is what keeps an open box from sitting there with nothing in it. */
+.site-search__suggestions:empty {
+    display: none !important;
+}
+
+.site-search__list {
+    display: grid;
+}
+
+.site-search__suggestion {
+    display: block;
+    padding: 0.625rem var(--space-2);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+    color: inherit;
+}
+
+.site-search__suggestion:hover,
+.site-search__suggestion:focus-visible {
+    background: var(--mist);
+    color: var(--signal);
+}
+
+.site-search__empty {
+    padding: 0.625rem var(--space-2);
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+}
+
+.search-hint {
+    max-width: 58ch;
+    margin-top: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--mist);
+    border-left: 3px solid var(--depth);
+    border-radius: var(--radius);
+    color: var(--ink-muted);
+    /* The query it quotes is a customer's own typing, not prose -- a paste with no
+       spaces in it would otherwise push the box past the container. */
+    overflow-wrap: anywhere;
+}
+
+/* Search has no category tree above it, so catalog-filters would otherwise open with a
+   rule dividing it from nothing. */
+.catalog-panel > .catalog-filters:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
 .page-intro {
     padding: var(--space-4) 0 var(--space-3);
 }
@@ -440,6 +551,9 @@ a {
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.015em;
+    /* A category name is bounded by the model; a search term is whatever a customer
+       pasted in, spaces or none, and max-width alone does not break an unspaceable run. */
+    overflow-wrap: anywhere;
 }
 
 .page-intro__lead {
@@ -897,6 +1011,9 @@ a {
     font-family: var(--font-display);
     font-size: var(--step-2);
     font-weight: 600;
+    /* The search page's version of this heading quotes the query verbatim, and a grid
+       item's min-width is its content's otherwise, unspaced run and all. */
+    overflow-wrap: anywhere;
 }
 
 .empty-state p {

@@ -129,7 +129,7 @@ def test_a_seeded_product_is_found_by_search_in_every_language(seeded_catalogue:
     for language in ("uk", "ru", "en"):
         term = str(getattr(product, f"name_{language}")).split()[0]
         with override(language):
-            assert product in list(search_products(term))
+            assert product in list(search_products(term).products)
 
 
 @pytest.mark.django_db

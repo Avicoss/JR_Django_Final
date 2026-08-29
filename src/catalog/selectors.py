@@ -1,10 +1,13 @@
 """Read queries over the catalogue."""
 
+from typing import NamedTuple
+
 from django.conf import settings
 from django.contrib.postgres.search import SearchQuery, SearchRank, TrigramWordSimilarity
 from django.db.models import (
     Exists,
     F,
+    FloatField,
     Max,
     Min,
     OrderBy,
@@ -41,7 +44,21 @@ CATALOG_SORTS: dict[str, tuple[OrderBy, ...]] = {
 }
 
 
-def search_products(term: str) -> QuerySet[Product]:
+class SearchResult(NamedTuple):
+    """What search_products found, and which of its two passes found it.
+
+    A view has to tell a customer apart from a typo: the full-text pass answers a real
+    match and the trigram pass answers "nothing matched, but this looks close." Folding
+    that distinction into a boolean on the return value is the smallest change that lets
+    a caller make the two look different, without asking search_products to render
+    anything itself.
+    """
+
+    products: QuerySet[Product]
+    is_fallback: bool
+
+
+def search_products(term: str) -> SearchResult:
     """Active products matching `term` in the active language, best match first.
 
     Two passes, never mixed. The full-text pass ranks name above description and is the
@@ -51,7 +68,15 @@ def search_products(term: str) -> QuerySet[Product]:
     """
     term = term.strip()
     if not term:
-        return Product.objects.none()
+        # Carries a `rank` annotation for the same reason the full-text branch below
+        # does: callers -- catalog.filters.SearchProductFilter's relevance sort in
+        # particular -- read is_fallback to decide which annotation to order by, and an
+        # empty queryset that skipped it would fail to build its ORDER BY clause despite
+        # never returning a row to sort.
+        empty: QuerySet[Product] = Product.objects.none().annotate(
+            rank=Value(0.0, output_field=FloatField())
+        )
+        return SearchResult(empty, is_fallback=False)
 
     language = get_language() or ""
     if language not in SEARCH_CONFIGS:
@@ -73,18 +98,19 @@ def search_products(term: str) -> QuerySet[Product]:
         .order_by("-rank", "id")
     )
     if matches.exists():
-        return matches
+        return SearchResult(matches, is_fallback=False)
 
     # Word similarity rather than plain similarity: the customer types one word and the
     # name is four, so comparing the query against the whole string dilutes the score
     # below any usable threshold. Written as the %> operator and not as a comparison on
     # word_similarity(), because only the operator reads the trigram index.
     name_field = f"name_{language}"
-    return (
+    fallback = (
         products.filter(**{f"{name_field}__trigram_word_similar": term})
         .annotate(similarity=TrigramWordSimilarity(term, name_field))
         .order_by("-similarity", "id")
     )
+    return SearchResult(fallback, is_fallback=True)
 
 
 def count_active_products() -> int:
@@ -143,8 +169,12 @@ def filter_by_category_subtree(
     return products.filter(category__path__startswith=category.path)
 
 
-def list_catalog_products(category: Category | None = None) -> QuerySet[Product]:
-    """Active products with the price, availability and demand the listing works from.
+def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
+    """Price range, availability and demand, as correlated subqueries over `products`.
+
+    Shared between the catalogue listing and search results, so that the filters, the
+    sort keys and the paginator behave identically over either: both need `min_price`
+    and `has_stock` to filter on and `ordered_quantity` to offer "most popular".
 
     Every derived value is a correlated subquery and not a join with GROUP BY. A join
     over the variants multiplies the product row, which the paginator would then count
@@ -171,12 +201,8 @@ def list_catalog_products(category: Category | None = None) -> QuerySet[Product]
         .values("ordered")
     )
 
-    products: QuerySet[Product] = (
-        Product.objects.active()
-        # The search vectors are an index payload; the listing renders none of them and
-        # three tsvectors of a full description per row would dominate the result set.
-        .defer("search_vector_uk", "search_vector_ru", "search_vector_en")
-        .select_related("brand", "category")
+    return (
+        products.select_related("brand", "category")
         .prefetch_related("images")
         .annotate(
             min_price=over_active_variants(Min("price")),
@@ -186,11 +212,31 @@ def list_catalog_products(category: Category | None = None) -> QuerySet[Product]
             # as NULL and the popularity ordering stays total.
             ordered_quantity=Coalesce(ordered_quantity, 0),
         )
-        .order_by(*CATALOG_SORTS[DEFAULT_SORT])
     )
+
+
+def list_catalog_products(category: Category | None = None) -> QuerySet[Product]:
+    """Active products with the price, availability and demand the listing works from."""
+    products: QuerySet[Product] = _with_catalog_annotations(
+        # The search vectors are an index payload; the listing renders none of them and
+        # three tsvectors of a full description per row would dominate the result set.
+        Product.objects.active().defer("search_vector_uk", "search_vector_ru", "search_vector_en")
+    ).order_by(*CATALOG_SORTS[DEFAULT_SORT])
     if category is not None:
         products = filter_by_category_subtree(products, category)
     return products
+
+
+def list_search_results(term: str) -> SearchResult:
+    """Search results carrying the same annotations as the catalogue listing.
+
+    search_products alone has none of them: price, availability and demand are what the
+    shared filters and the non-relevance sort keys act on, and without them a search
+    page reusing catalog.filters.ProductFilter would fail the moment a customer touched
+    the price range or the "in stock" tick.
+    """
+    matches, is_fallback = search_products(term)
+    return SearchResult(_with_catalog_annotations(matches), is_fallback)
 
 
 def sort_catalog_products(products: QuerySet[Product], sort: str) -> QuerySet[Product]:
