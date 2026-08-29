@@ -159,9 +159,37 @@ def test_a_category_records_when_it_was_created_and_last_changed() -> None:
 
 
 @pytest.mark.django_db
-def test_the_variants_of_a_product_come_back_in_a_stable_order() -> None:
-    product = ProductFactory.create()
-    for diameter in ("0.30", "0.20", "0.25"):
-        ProductVariantFactory.create(product=product, name=diameter)
+def test_variants_come_back_in_their_explicit_position_order() -> None:
+    """Not by name: "110" sorts before "50" as text, which is not the shelf order.
 
-    assert [variant.name for variant in product.variants.all()] == ["0.20", "0.25", "0.30"]
+    The names below are deliberately created out of position order, so a test that
+    passed by accident -- ordering happened to fall back to name and name happened to
+    look right -- would fail here instead of staying silent.
+    """
+    product = ProductFactory.create()
+    ProductVariantFactory.create(product=product, name="110 mm", position=3)
+    ProductVariantFactory.create(product=product, name="50 mm", position=0)
+    ProductVariantFactory.create(product=product, name="90 mm", position=2)
+    ProductVariantFactory.create(product=product, name="70 mm", position=1)
+
+    assert [variant.name for variant in product.variants.all()] == [
+        "50 mm",
+        "70 mm",
+        "90 mm",
+        "110 mm",
+    ]
+
+
+@pytest.mark.django_db
+def test_variants_sharing_a_position_still_come_back_in_a_stable_order() -> None:
+    """position is the primary key of the order, not the whole of it.
+
+    Nothing requires every variant of a product to be given a distinct position, so the
+    order has to stay total when several share one -- the same reason ProductImage's
+    ordering does not stop at sort_order alone.
+    """
+    product = ProductFactory.create()
+    for name in ("Charcoal", "Amber", "Blue"):
+        ProductVariantFactory.create(product=product, name=name, position=0)
+
+    assert [variant.name for variant in product.variants.all()] == ["Amber", "Blue", "Charcoal"]

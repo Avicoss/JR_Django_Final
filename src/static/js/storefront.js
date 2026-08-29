@@ -37,4 +37,53 @@ document.addEventListener("alpine:init", () => {
             this.isOpen = false;
         },
     }));
+
+    // The product page (task 2.3). Every variant's price, SKU and stock label is
+    // already on the page, translated server-side, inside the <script
+    // type="application/json"> the view renders with json_script -- that tag escapes
+    // for safe embedding but runs nothing, so it costs the CSP nothing either. This
+    // component only ever picks between strings the server already produced; it composes
+    // none of its own, which is what keeps a price or a stock label out of JavaScript's
+    // hands.
+    //
+    // Each variant link in the template is real navigation to ?variant=<sku> first,
+    // so the page works with no script at all and a crawler reads a price on every
+    // variant. select() intercepts that click only once Alpine has booted.
+    Alpine.data("variantPicker", () => ({
+        variants: [],
+        selectedSku: "",
+
+        init() {
+            const island = this.$el.querySelector("#variant-data");
+            const payload = JSON.parse(island.textContent);
+            this.variants = payload.variants;
+            this.selectedSku = payload.selected_sku;
+        },
+
+        get selected() {
+            return this.variants.find((variant) => variant.sku === this.selectedSku);
+        },
+
+        get priceLabel() {
+            return this.selected.price_label;
+        },
+
+        get skuLabel() {
+            return this.selected.sku;
+        },
+
+        get stockLabel() {
+            return this.selected.stock_label;
+        },
+
+        get stockClass() {
+            return this.selected.in_stock ? "stock-badge--available" : "stock-badge--sold-out";
+        },
+
+        select(event) {
+            event.preventDefault();
+            this.selectedSku = event.currentTarget.dataset.sku;
+            window.history.pushState(null, "", event.currentTarget.getAttribute("href"));
+        },
+    }));
 });

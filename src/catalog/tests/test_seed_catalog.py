@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils.translation import override
 
-from catalog.management.commands.seed_catalog import catalogue_lines
+from catalog.management.commands.seed_catalog import catalogue_lines, product_slug
 from catalog.models import Brand, Category, Product, ProductImage, ProductVariant
 from catalog.selectors import search_products
 from inventory.models import StockItem
@@ -154,3 +154,25 @@ def test_a_seeded_photo_can_be_read_back_from_storage(seeded_catalogue: None) ->
     assert default_storage.exists(stored_name(image))
     with image.image.open("rb") as stored:
         assert stored.read(8) == b"\x89PNG\r\n\x1a\n"
+
+
+@pytest.mark.django_db
+def test_seeded_variants_of_a_multi_variant_product_ascend_by_size() -> None:
+    """position is proof, not assertion: the shelf order the command writes is read back.
+
+    Yo-Zuri 3DB Minnow is seeded with four crankbait lengths, authored ascending in
+    seed_catalog.LEAVES["crankbaits"]. count is computed from catalogue_lines() rather
+    than hardcoded, so the test does not depend on the shuffle's fixed seed matching a
+    number written down here.
+    """
+    lines = catalogue_lines()
+    index = lines.index(("crankbaits", "Yo-Zuri", "3DB Minnow"))
+    seed(count=index + 1)
+
+    product = Product.objects.get(slug=product_slug("Yo-Zuri", "3DB Minnow"))
+    variants = list(product.variants.all())
+    lengths = [variant.attributes["length_mm"] for variant in variants]
+
+    assert len(lengths) > 1
+    assert lengths == sorted(lengths)
+    assert [variant.position for variant in variants] == list(range(len(variants)))

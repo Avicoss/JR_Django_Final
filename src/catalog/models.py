@@ -208,14 +208,23 @@ class ProductVariant(models.Model):
     # controlled vocabulary arrives with the faceted filtering that would need it.
     attributes = models.JSONField(default=dict, blank=True)
     is_active = models.BooleanField(default=True)
+    # Display order, set by whoever enters the product. Neither name nor price is the
+    # right sort key: a name that is a number ("110") sorts as text, alongside "50" in
+    # the wrong place, and price only correlates with size -- it is not obliged to
+    # track it, so a discount or a premium finish would silently reshuffle the shelf.
+    # A rod's lengths or a line's diameters have one order a customer expects,
+    # ascending, and nothing about a variant's other fields is guaranteed to reproduce it.
+    position = models.PositiveSmallIntegerField(default=0)
 
     objects = ActiveManager["ProductVariant"]()
 
     class Meta:
         # A total order, for the same reason ProductImage has one: the card, the admin
         # inline and the serializer all read product.variants and a customer who
-        # reloads must not be shown the line diameters in a new sequence.
-        ordering = ["name", "id"]
+        # reloads must not be shown the line diameters in a new sequence. name and id
+        # stay as the tie-break after position: two variants sharing a position must
+        # still come back in the same sequence on every request.
+        ordering = ["position", "name", "id"]
         indexes = [
             # The lowest and highest price of a product, which the listing annotates
             # with a subquery per row and then filters and sorts on. Covering, so that
