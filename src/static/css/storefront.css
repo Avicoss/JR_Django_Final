@@ -973,6 +973,201 @@ a {
     color: var(--ink-muted);
 }
 
+/* Product page (task 2.3): a variant is what is bought, so its price, SKU and stock
+   read the selected variant, never the product (ADR 0009). */
+.breadcrumbs {
+    padding: var(--space-3) 0 0;
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+}
+
+.breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    list-style: none;
+}
+
+.breadcrumbs__list li:not(:last-child)::after {
+    content: "/";
+    margin-left: 0.375rem;
+    color: var(--line-dark);
+}
+
+.breadcrumbs__list a:hover {
+    color: var(--depth);
+}
+
+.breadcrumbs__list li[aria-current] {
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.product-detail {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) 0 var(--space-5);
+}
+
+@media (min-width: 62rem) {
+    .product-detail {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+        gap: var(--space-4);
+        align-items: start;
+    }
+}
+
+/* Radio group driving which frame shows, checked state doing the swap: the gallery
+   needs no script, and every browser already moves focus through a radio group with
+   the arrow keys. */
+.product-gallery__viewer {
+    position: relative;
+    background: var(--mist);
+    border-radius: var(--radius);
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+}
+
+.product-gallery__frame {
+    display: none;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.product-gallery__radio:checked + .product-gallery__frame {
+    display: block;
+}
+
+/* The hidden radio sits right before the frame it controls, so focus on it is what a
+   keyboard user is actually looking at. */
+.product-gallery__radio:focus-visible + .product-gallery__frame {
+    outline: 3px solid var(--signal-bright);
+    outline-offset: -3px;
+}
+
+.product-gallery__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-gallery__thumbs {
+    display: flex;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+    overflow-x: auto;
+}
+
+.product-gallery__thumb {
+    flex: 0 0 auto;
+    width: 4rem;
+    height: 4rem;
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.product-gallery__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-detail__brand {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--depth);
+}
+
+.product-detail__name {
+    margin-top: 0.25rem;
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+}
+
+.product-detail__category {
+    margin-top: 0.375rem;
+    color: var(--ink-muted);
+}
+
+.product-variants {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+}
+
+.variant-options__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: var(--space-1);
+    list-style: none;
+}
+
+.variant-options__link {
+    display: inline-block;
+    padding: 0.5rem var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink);
+}
+
+.variant-options__link:hover {
+    border-color: var(--depth);
+}
+
+.variant-options__link--current {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+}
+
+.product-price-block {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.product-price {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--step-3);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.product-sku {
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+}
+
+.product-detail__description {
+    margin-top: var(--space-4);
+    max-width: 65ch;
+}
+
+.product-detail__description h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 600;
+    margin-bottom: var(--space-1);
+}
+
+.product-detail__description p {
+    color: var(--ink-muted);
+    line-height: 1.6;
+}
+
 .site-footer {
     background: var(--ink);
     color: #c6d5d9;

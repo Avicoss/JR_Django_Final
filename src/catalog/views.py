@@ -1,19 +1,25 @@
 """Storefront views for the catalogue."""
 
+from collections.abc import Sequence
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from django.db.models import QuerySet
 from django.shortcuts import get_object_or_404
-from django.views.generic import ListView, TemplateView
+from django.template.defaultfilters import floatformat
+from django.utils.translation import gettext
+from django.views.generic import DetailView, ListView, TemplateView
 
 from catalog.filters import ProductFilter
-from catalog.models import Category, Product
+from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import (
     count_active_products,
+    get_storefront_products,
     list_catalog_products,
     list_child_categories,
     list_filter_categories,
     list_newest_products,
+    list_variants_with_stock,
 )
 
 # Two full rows at the widest breakpoint. The catalogue listing with its filters and
@@ -29,8 +35,10 @@ PRODUCTS_PER_PAGE = 24
 # where the type checker is the only reader.
 if TYPE_CHECKING:
     _ProductListView = ListView[Product]
+    _ProductDetailView = DetailView[Product]
 else:
     _ProductListView = ListView
+    _ProductDetailView = DetailView
 
 
 class HomeView(TemplateView):
@@ -98,3 +106,86 @@ class ProductListView(_ProductListView):
             return None
         category: Category = get_object_or_404(Category.objects.active(), slug=slug)
         return category
+
+
+class ProductDetailView(_ProductDetailView):
+    """The product page, at /product/<slug>/.
+
+    The slug is one per product across every language (ADR 0009 leaves the product a
+    single row), so the address stays the same however a customer arrives at it.
+    """
+
+    template_name = "catalog/product_detail.html"
+    context_object_name = "product"
+
+    def get_queryset(self) -> QuerySet[Product]:
+        return get_storefront_products()
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        product: Product = self.object
+        # A single query over the materialized path -- root to parent, ascending order
+        # already applied -- which is the reason treebeard is the tree implementation.
+        context["breadcrumb_ancestors"] = Category.objects.get_ancestors(product.category)
+        variants = list(list_variants_with_stock(product))
+        selected_variant = _select_variant(variants, self.request.GET.get("variant", ""))
+        context["variants"] = variants
+        context["selected_variant"] = selected_variant
+        if selected_variant is not None:
+            context["variant_data"] = _variant_picker_payload(variants, selected_variant)
+        return context
+
+
+def _select_variant(
+    variants: Sequence[ProductVariant], requested_sku: str
+) -> ProductVariant | None:
+    """The variant ?variant= asks for, or a reasonable default when it does not apply.
+
+    A SKU that does not belong to this product's active variants -- someone else's SKU,
+    a typo, a retired one -- is not an error a customer caused: the page just falls back
+    to the default instead of raising. The default itself prefers a variant still on the
+    shelf, so the price a customer first sees is one they can actually buy.
+    """
+    if requested_sku:
+        for variant in variants:
+            if variant.sku == requested_sku:
+                return variant
+    for variant in variants:
+        # quantity_available is annotated onto the queryset in
+        # catalog.selectors.list_variants_with_stock, not a field mypy can see on
+        # the model itself.
+        if variant.quantity_available > 0:  # type: ignore[attr-defined]
+            return variant
+    return variants[0] if variants else None
+
+
+def _variant_picker_payload(
+    variants: Sequence[ProductVariant], selected: ProductVariant
+) -> dict[str, Any]:
+    """The data island Alpine reads to switch variant without a round trip (ADR 0011).
+
+    Every label in it is translated here, server-side, in the language the request
+    already carries -- the client only ever picks between strings the server produced,
+    never composes one.
+    """
+    return {
+        "selected_sku": selected.sku,
+        "variants": [_variant_option(variant) for variant in variants],
+    }
+
+
+def _variant_option(variant: ProductVariant) -> dict[str, str | bool]:
+    # See the note in _select_variant: annotated by the selector, not a model field.
+    in_stock = variant.quantity_available > 0  # type: ignore[attr-defined]
+    return {
+        "sku": variant.sku,
+        "price_label": _price_label(variant.price),
+        "in_stock": in_stock,
+        "stock_label": gettext("In stock") if in_stock else gettext("Out of stock"),
+    }
+
+
+def _price_label(price: Decimal) -> str:
+    # Matches partials/product_card.html's "{{ price|floatformat:'0g' }}&nbsp;&#8372;",
+    # built with the same filter so the two never drift apart.
+    return f"{floatformat(price, '0g')}\xa0₴"

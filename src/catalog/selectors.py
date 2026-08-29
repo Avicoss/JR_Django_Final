@@ -218,3 +218,38 @@ def list_child_categories(category: Category) -> QuerySet[Category]:
     return Category.objects.active().filter(
         depth=category.depth + 1, path__startswith=category.path
     )
+
+
+def get_storefront_products() -> QuerySet[Product]:
+    """Active products with the relations the product page reads, unfiltered by slug.
+
+    Left for the view to narrow with .get(slug=...), so a lookup that misses raises the
+    same Http404 the generic DetailView already knows how to turn a slug into.
+    """
+    products: QuerySet[Product] = (
+        Product.objects.active()
+        # An index payload, not content: the page renders none of the three vectors.
+        .defer("search_vector_uk", "search_vector_ru", "search_vector_en")
+        .select_related("brand", "category")
+        .prefetch_related("images")
+    )
+    return products
+
+
+def list_variants_with_stock(product: Product) -> QuerySet[ProductVariant]:
+    """A product's active variants, each carrying what the ledger currently allows.
+
+    Read through the reverse relation rather than through inventory.models, so the
+    catalogue keeps reading its own models; the join is the same either way. A variant
+    the ledger has never touched has no StockItem row, and Coalesce is what keeps that
+    variant rendering as unavailable instead of the join raising on a missing one.
+    """
+    variants: QuerySet[ProductVariant] = (
+        ProductVariant.objects.active()
+        .filter(product=product)
+        .annotate(
+            quantity_available=Coalesce(F("stock__quantity_on_hand"), Value(0))
+            - Coalesce(F("stock__quantity_reserved"), Value(0))
+        )
+    )
+    return variants
