@@ -24,6 +24,14 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
     PATH=/opt/venv/bin:$PATH
 
+# gettext, for manage.py compilemessages. The .po files are the source of truth and
+# the compiled .mo files are not in the repository, so every environment builds them
+# itself. TODO(infra-images): the runtime image compiles them at start-up through the
+# compose command; a production image has to do it during the build (task 8.1).
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y gettext \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN useradd --create-home --uid 1000 app
 
 COPY --from=builder --chown=app:app /opt/venv /opt/venv
