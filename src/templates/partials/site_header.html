@@ -23,6 +23,15 @@
         </svg>
         {% translate "Catalogue" %}
       </button>
+      <a class="icon-button header__cart" href="{% url 'cart:detail' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3 5h2.2l2.3 10.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6"></path>
+          <circle cx="10" cy="20" r="1.2"></circle>
+          <circle cx="17" cy="20" r="1.2"></circle>
+        </svg>
+        {% translate "Cart" %}
+        {% include "cart/partials/cart_count.html" %}
+      </a>
       {% include "partials/language_switcher.html" %}
     </div>
   </div>

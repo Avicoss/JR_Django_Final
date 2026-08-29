@@ -11,5 +11,6 @@ Disallow: /api/
 Disallow: /i18n/
 Disallow: /metrics
 {% for code, name in available_languages %}{% language code %}Disallow: {% url 'catalog:search' %}
+Disallow: {% url 'cart:detail' %}
 {% endlanguage %}{% endfor %}
 Sitemap: {{ request.scheme }}://{{ request.get_host }}{% url 'sitemap' %}

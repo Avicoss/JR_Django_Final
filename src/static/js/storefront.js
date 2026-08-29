@@ -98,6 +98,13 @@ document.addEventListener("alpine:init", () => {
             return this.selected.in_stock ? "stock-badge--available" : "stock-badge--sold-out";
         },
 
+        // Bound to the add button's disabled attribute. The server renders the same
+        // answer for the variant the page opened on, so the button is already correct
+        // before Alpine runs and stays correct if it never does.
+        get isSoldOut() {
+            return !this.selected.in_stock;
+        },
+
         select(event) {
             event.preventDefault();
             this.selectedSku = event.currentTarget.dataset.sku;

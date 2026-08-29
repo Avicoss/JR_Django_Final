@@ -1,0 +1,14 @@
+{% load i18n %}
+{# add:0 resolves the lazy counter cart.context_processors supplies into a plain int. #}
+{# blocktranslate's plural form runs arithmetic on the number it is given, and the #}
+{# Ukrainian and Russian rules divide by ten, which a lazy object cannot answer. #}
+{% with counter=cart_item_count|add:0 %}
+{# Always rendered, empty or not: htmx replaces this element out of band after every #}
+{# cart change, and an element that only exists once the cart is non-empty would have #}
+{# nothing for the first swap to find. CSS hides it while the cart is empty. #}
+<span class="header__cart-count{% if not counter %} header__cart-count--empty{% endif %}"
+      id="cart-count"{% if swap_count_out_of_band %} hx-swap-oob="true"{% endif %}>
+  <span aria-hidden="true">{{ counter }}</span>
+  <span class="visually-hidden">{% blocktranslate count counter=counter %}{{ counter }} item in the cart{% plural %}{{ counter }} items in the cart{% endblocktranslate %}</span>
+</span>
+{% endwith %}

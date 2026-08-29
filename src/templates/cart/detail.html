@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Your cart" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container cart-page">
+    <div class="page-intro">
+      <h1>{% translate "Your cart" %}</h1>
+    </div>
+    {% include "cart/partials/cart_panel.html" %}
+  </div>
+{% endblock %}

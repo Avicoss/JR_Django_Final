@@ -5,6 +5,7 @@ from typing import Any
 
 import environ
 import structlog
+from celery.schedules import crontab
 from csp.constants import NONE, SELF
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -50,6 +51,7 @@ INSTALLED_APPS = [
     "catalog",
     "inventory",
     "orders",
+    "cart",
 ]
 
 MIDDLEWARE = [
@@ -91,6 +93,9 @@ TEMPLATES = [
                 # rendered by base.html for every page, and a view that forgot to
                 # supply them would ship a page missing both and look fine.
                 "catalog.seo.page_seo",
+                # And again: the cart counter sits in the site header, so every page
+                # that renders the header needs it and no view should have to remember.
+                "cart.context_processors.cart_counter",
             ],
         },
     },
@@ -208,12 +213,23 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_timeout": 5, "socket_connect_timeout": 5}
 CELERY_BEAT_SCHEDULE = {
     "dispatch-outbox": {"task": "core.dispatch_outbox", "schedule": 10.0},
+    # Nightly and off-peak: it is a bulk delete over carts nobody is looking at, and
+    # there is nothing to gain from running it while the shop is busy.
+    "purge-abandoned-carts": {
+        "task": "cart.purge_abandoned_carts",
+        "schedule": crontab(hour=3, minute=30),
+    },
 }
 
 # A message that can never be published stays the oldest unpublished row and would head
 # every batch forever, so delivery stops for everything behind it. After this many
 # refusals the row is marked failed and leaves the dispatcher's queue for the admin.
 OUTBOX_MAX_ATTEMPTS = env.int("OUTBOX_MAX_ATTEMPTS", default=10)
+
+# How long an anonymous cart nobody has touched is kept before the nightly purge deletes
+# it (ADR 0002). Long enough that a customer who comes back next weekend still finds
+# what they left; carts belonging to an account are never swept, whatever this says.
+ANONYMOUS_CART_RETENTION_DAYS = env.int("ANONYMOUS_CART_RETENTION_DAYS", default=30)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
