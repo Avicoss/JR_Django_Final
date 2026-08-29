@@ -1279,6 +1279,11 @@ class Command(BaseCommand):
                     name=spec.names["uk"],
                     price=price,
                     attributes=spec.attributes,
+                    # available is authored in ascending size/diameter/number order
+                    # (_sizes, _rods, _lines, _hooks preserve their argument order), and
+                    # slicing keeps that order, so the loop index is already the shelf
+                    # position a customer expects.
+                    position=position,
                     **_translated("name", spec.names),
                 )
             )
