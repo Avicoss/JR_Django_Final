@@ -3,14 +3,43 @@
 from typing import Any, ClassVar, Self, TypeVar
 
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector, SearchVectorField
 from django.db import models
-from django.db.models import Transform
+from django.db.models import Func, Transform
+from django.db.models.expressions import CombinedExpression
 from treebeard.mp_tree import MP_Node, MP_NodeManager, MP_NodeQuerySet
 
 from core.models import TimestampedModel
 from core.money import Money
 
 _ActiveModelT = TypeVar("_ActiveModelT", bound=models.Model)
+
+# The text search configuration each language is indexed and queried with (ADR 0005).
+# PostgreSQL ships none for Ukrainian, so Ukrainian is indexed word by word and leans on
+# unaccent and the trigram fallback instead of a stemmer.
+SEARCH_CONFIGS = {"uk": "simple", "ru": "russian", "en": "english"}
+
+
+class ImmutableUnaccent(Func):
+    """unaccent() pinned to a named dictionary so PostgreSQL accepts it as immutable.
+
+    The one-argument unaccent() is only STABLE, because the dictionary behind it can be
+    replaced, and PostgreSQL refuses a stable function in a generated column or an index
+    expression. The wrapper created in migration 0003 names the dictionary explicitly,
+    which makes the result depend on nothing but the argument.
+    """
+
+    function = "immutable_unaccent"
+    output_field = models.TextField()
+
+
+def _search_vector(language: str) -> CombinedExpression:
+    """The stored search document for one language: name weighted above description."""
+    config = SEARCH_CONFIGS[language]
+    return SearchVector(
+        ImmutableUnaccent(f"name_{language}"), weight="A", config=config
+    ) + SearchVector(ImmutableUnaccent(f"description_{language}"), weight="B", config=config)
 
 
 class ActiveQuerySet(models.QuerySet[_ActiveModelT]):
@@ -118,7 +147,34 @@ class Product(TimestampedModel):
     )
     is_active = models.BooleanField(default=True)
 
+    # One document per language, because each language stems differently. Generated
+    # rather than filled by a signal or a service: a column the database computes cannot
+    # drift away from the row, while a column written by code drifts the first time a
+    # write path forgets it -- an import, a data migration, a bulk_update in the admin.
+    search_vector_uk = models.GeneratedField(
+        expression=_search_vector("uk"), output_field=SearchVectorField(), db_persist=True
+    )
+    search_vector_ru = models.GeneratedField(
+        expression=_search_vector("ru"), output_field=SearchVectorField(), db_persist=True
+    )
+    search_vector_en = models.GeneratedField(
+        expression=_search_vector("en"), output_field=SearchVectorField(), db_persist=True
+    )
+
     objects = ActiveManager["Product"]()
+
+    class Meta:
+        indexes = [
+            # Two indexes per language, for the two halves of catalog.selectors.
+            # search_products: the ranked full-text query, and the trigram fallback that
+            # catches a misspelled name when the full-text query returns nothing.
+            GinIndex(fields=["search_vector_uk"], name="product_fts_uk"),
+            GinIndex(fields=["search_vector_ru"], name="product_fts_ru"),
+            GinIndex(fields=["search_vector_en"], name="product_fts_en"),
+            GinIndex(fields=["name_uk"], opclasses=["gin_trgm_ops"], name="product_name_trgm_uk"),
+            GinIndex(fields=["name_ru"], opclasses=["gin_trgm_ops"], name="product_name_trgm_ru"),
+            GinIndex(fields=["name_en"], opclasses=["gin_trgm_ops"], name="product_name_trgm_en"),
+        ]
 
     def __str__(self) -> str:
         return self.name
