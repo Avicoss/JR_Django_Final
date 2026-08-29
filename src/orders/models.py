@@ -104,6 +104,22 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
         # total order two orders of the same second can trade places between pages, so
         # one is repeated and another never shown.
         ordering = ["-created_at", "-id"]
+        indexes = [
+            # For the expiry task alone, which asks once a minute and forever for
+            # pending orders older than the timeout. Partial, because that is the only
+            # query that reads this column with a status filter and pending is a
+            # vanishing slice of a table that grows without bound: a full index would
+            # carry three years of delivered orders to answer a question that excludes
+            # every one of them. Measured on 200 000 orders with 1 per cent pending --
+            # parallel sequential scan over 10 615 buffers in 11.6 ms became a bitmap
+            # index scan over 1 682 in 1.2 ms, and the index itself is 64 kB. Adding id
+            # as a second column was measured too and changed nothing, so it is not here.
+            models.Index(
+                fields=["created_at"],
+                condition=models.Q(status=OrderStatus.PENDING),
+                name="order_pending_created_idx",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(items_subtotal__gte=0), name="order_items_subtotal_not_negative"

@@ -219,6 +219,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "cart.purge_abandoned_carts",
         "schedule": crontab(hour=3, minute=30),
     },
+    # Every minute, unlike the nightly cart purge: what this releases is stock the shop
+    # is forbidden to sell while it is held, so the delay between the timeout expiring
+    # and the goods returning to the shelf is time the shop is turning customers away.
+    "expire-pending-orders": {"task": "orders.expire_pending_orders", "schedule": 60.0},
 }
 
 # A message that can never be published stays the oldest unpublished row and would head
@@ -230,6 +234,12 @@ OUTBOX_MAX_ATTEMPTS = env.int("OUTBOX_MAX_ATTEMPTS", default=10)
 # it (ADR 0002). Long enough that a customer who comes back next weekend still finds
 # what they left; carts belonging to an account are never swept, whatever this says.
 ANONYMOUS_CART_RETENTION_DAYS = env.int("ANONYMOUS_CART_RETENTION_DAYS", default=30)
+
+# How long an order may sit unpaid before the shop takes its stock reservation back and
+# cancels it (ADR 0003). Long enough for a customer to finish a bank transfer or fetch a
+# card from the next room; short enough that goods do not stay off the shelf all day
+# because somebody closed the tab. The reservation is real stock nobody else can buy.
+PENDING_ORDER_TIMEOUT_MINUTES = env.int("PENDING_ORDER_TIMEOUT_MINUTES", default=30)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
