@@ -5,12 +5,16 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from django.db.models import QuerySet
-from django.shortcuts import get_object_or_404
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, render
 from django.template.defaultfilters import floatformat
+from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils.translation import gettext
 from django.views.generic import DetailView, ListView, TemplateView
+from django_ratelimit.decorators import ratelimit
 
-from catalog.filters import ProductFilter
+from catalog.filters import ProductFilter, SearchProductFilter
 from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import (
     count_active_products,
@@ -19,7 +23,9 @@ from catalog.selectors import (
     list_child_categories,
     list_filter_categories,
     list_newest_products,
+    list_search_results,
     list_variants_with_stock,
+    search_products,
 )
 
 # Two full rows at the widest breakpoint. The catalogue listing with its filters and
@@ -30,6 +36,20 @@ NEWEST_PRODUCTS_ON_HOME = 12
 # short row.
 PRODUCTS_PER_PAGE = 24
 
+# A search box that accepts an unbounded string hands the database an unbounded
+# websearch query and the trigram fallback an unbounded comparison for no benefit: no
+# product name or description this shop carries is anywhere near this long.
+MAX_SEARCH_QUERY_LENGTH = 200
+
+# Small enough to read at a glance in a dropdown, large enough to not feel thin for a
+# common brand name.
+SEARCH_SUGGESTIONS_LIMIT = 8
+
+# The endpoint is unauthenticated and fires on every keystroke a customer makes, so a
+# cost has to sit somewhere between the browser and the database. Loose enough that
+# debounced typing through one search term never trips it.
+SEARCH_SUGGESTIONS_RATE = "30/m"
+
 # django-stubs types the generic views over the model they list, but Django itself
 # implements no __class_getitem__ on them, so the parameter can only be written down
 # where the type checker is the only reader.
@@ -39,6 +59,23 @@ if TYPE_CHECKING:
 else:
     _ProductListView = ListView
     _ProductDetailView = DetailView
+
+
+def _template_names_for_htmx(request: HttpRequest, *, full: str, partial: str) -> list[str]:
+    # htmx swaps the results and nothing else, so the whole page would land a second
+    # header and footer inside the grid. A history restore is the exception: htmx
+    # replaces the whole body from it, and it arrives carrying HX-Request as well.
+    is_htmx = request.headers.get("HX-Request") == "true"
+    restoring_history = request.headers.get("HX-History-Restore-Request") == "true"
+    if is_htmx and not restoring_history:
+        return [partial]
+    return [full]
+
+
+def _add_page_range(context: dict[str, Any]) -> None:
+    if context["is_paginated"]:
+        paginator = context["paginator"]
+        context["page_range"] = paginator.get_elided_page_range(context["page_obj"].number)
 
 
 class HomeView(TemplateView):
@@ -73,14 +110,9 @@ class ProductListView(_ProductListView):
         return filtered
 
     def get_template_names(self) -> list[str]:
-        # htmx swaps the results and nothing else, so the whole page would land a second
-        # header and footer inside the grid. A history restore is the exception: htmx
-        # replaces the whole body from it, and it arrives carrying HX-Request as well.
-        is_htmx = self.request.headers.get("HX-Request") == "true"
-        restoring_history = self.request.headers.get("HX-History-Restore-Request") == "true"
-        if is_htmx and not restoring_history:
-            return [self.partial_template_name]
-        return [self.template_name]
+        return _template_names_for_htmx(
+            self.request, full=self.template_name, partial=self.partial_template_name
+        )
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
@@ -95,9 +127,7 @@ class ProductListView(_ProductListView):
         context["filter_categories"] = list_filter_categories()
         if self.category is not None:
             context["child_categories"] = list_child_categories(self.category)
-        if context["is_paginated"]:
-            paginator = context["paginator"]
-            context["page_range"] = paginator.get_elided_page_range(context["page_obj"].number)
+        _add_page_range(context)
         return context
 
     def _category_from_path(self) -> Category | None:
@@ -106,6 +136,90 @@ class ProductListView(_ProductListView):
             return None
         category: Category = get_object_or_404(Category.objects.active(), slug=slug)
         return category
+
+
+class SearchResultsView(_ProductListView):
+    """Search results, at /search/?q=<term>.
+
+    Reuses the catalogue's filters, sort and pagination wholesale --
+    catalog.filters.SearchProductFilter subclasses ProductFilter and
+    catalog/partials/product_results.html is the exact partial the catalogue listing
+    renders -- so a customer narrowing a search by price or brand gets the identical
+    controls the catalogue already gives them, instead of a second implementation to
+    keep in step with the first.
+    """
+
+    template_name = "catalog/search_results.html"
+    partial_template_name = "catalog/partials/product_results.html"
+    context_object_name = "products"
+    paginate_by = PRODUCTS_PER_PAGE
+
+    def get_queryset(self) -> QuerySet[Product]:
+        self.query = self.request.GET.get("q", "").strip()[:MAX_SEARCH_QUERY_LENGTH]
+        result = list_search_results(self.query)
+        self.is_fallback = result.is_fallback
+        # Whether anything matched at all, read before the filters below get a chance to
+        # narrow it further -- the empty state has to tell "this search found nothing"
+        # apart from "this search found something, but not at this price." A fresh
+        # EXISTS query is only needed on the fallback path: is_fallback is False exactly
+        # when search_products' own full-text pass already found at least one row.
+        self.has_any_matches = not result.is_fallback or result.products.exists()
+        self.product_filter = SearchProductFilter(
+            self.request.GET, queryset=result.products, is_fallback=result.is_fallback
+        )
+        filtered: QuerySet[Product] = self.product_filter.qs
+        return filtered
+
+    def get_template_names(self) -> list[str]:
+        return _template_names_for_htmx(
+            self.request, full=self.template_name, partial=self.partial_template_name
+        )
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["product_filter"] = self.product_filter
+        context["query"] = self.query
+        context["is_fallback"] = self.is_fallback
+        context["listing_url"] = self.request.path
+        # Where the filter form's own "reset" and the empty state's "browse instead"
+        # send a customer back to: the search intact, every other filter dropped.
+        context["reset_url"] = f"{self.request.path}?{urlencode({'q': self.query})}"
+        if not self.query:
+            context["empty_heading"] = gettext("Start typing to search the catalogue")
+            context["empty_text"] = gettext(
+                "Enter a product name, a brand, or a word from its description."
+            )
+        elif not self.has_any_matches:
+            context["empty_heading"] = gettext("Nothing found for “%(query)s”") % {
+                "query": self.query
+            }
+            context["empty_text"] = gettext(
+                "Check the spelling, try a shorter word, or browse the catalogue instead."
+            )
+        if not self.query or not self.has_any_matches:
+            context["empty_cta_text"] = gettext("Browse the catalogue")
+            context["empty_cta_url"] = reverse("catalog:product-list")
+        _add_page_range(context)
+        return context
+
+
+@ratelimit(  # type: ignore[untyped-decorator]  # django-ratelimit ships no type information
+    key="ip", rate=SEARCH_SUGGESTIONS_RATE, method="GET"
+)
+def search_suggestions(request: HttpRequest) -> HttpResponse:
+    """A short, ranked list of product names for the search box's dropdown.
+
+    Unannotated on purpose: a name and a link is all a suggestion shows, so it reads
+    straight off search_products instead of paying for the price and stock subqueries
+    list_search_results adds for the results page.
+    """
+    term = request.GET.get("q", "").strip()[:MAX_SEARCH_QUERY_LENGTH]
+    products = list(search_products(term).products[:SEARCH_SUGGESTIONS_LIMIT]) if term else []
+    return render(
+        request,
+        "catalog/partials/search_suggestions.html",
+        {"products": products, "query": term},
+    )
 
 
 class ProductDetailView(_ProductDetailView):

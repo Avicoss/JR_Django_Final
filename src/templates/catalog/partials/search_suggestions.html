@@ -1,0 +1,14 @@
+{% load i18n %}
+{# Rendered by catalog.views.search_suggestions alone, so it stands on its own: no id #}
+{# collisions to worry about, since it only ever lives inside #site-search-suggestions. #}
+{% if products %}
+  <ul class="site-search__list" role="listbox" aria-label="{% translate 'Suggestions' %}">
+    {% for product in products %}
+      <li role="option">
+        <a class="site-search__suggestion" href="{% url 'catalog:product-detail' product.slug %}">{{ product.name }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% elif query %}
+  <p class="site-search__empty">{% translate "No matches" %}</p>
+{% endif %}

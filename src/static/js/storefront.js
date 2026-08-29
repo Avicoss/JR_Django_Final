@@ -38,6 +38,24 @@ document.addEventListener("alpine:init", () => {
         },
     }));
 
+    // The header search box. htmx:after-swap fires once the suggestions request lands,
+    // so the dropdown opens with an answer already in it rather than empty first and
+    // filled in a moment later. The .camel modifier is what makes this work at all:
+    // htmx dispatches its events under their camelCase name, and Alpine only sees the
+    // attribute after the browser has lower-cased it, so x-on's own key never matches
+    // without asking Alpine to re-camel-case it before listening.
+    Alpine.data("searchSuggestions", () => ({
+        isOpen: false,
+
+        open() {
+            this.isOpen = true;
+        },
+
+        close() {
+            this.isOpen = false;
+        },
+    }));
+
     // The product page (task 2.3). Every variant's price, SKU and stock label is
     // already on the page, translated server-side, inside the <script
     // type="application/json"> the view renders with json_script -- that tag escapes

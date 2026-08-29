@@ -33,7 +33,12 @@ msgstr "Ціна: від дорогих"
 msgid "Most popular"
 msgstr "Найпопулярніші"
 
-#: catalog/filters.py:48 templates/catalog/product_list.html:75
+#: catalog/filters.py:39
+msgid "Most relevant"
+msgstr "За релевантністю"
+
+#: catalog/filters.py:48 catalog/filters.py:132
+#: templates/catalog/product_list.html:75
 msgid "Sort by"
 msgstr "Сортування"
 
@@ -62,6 +67,27 @@ msgstr "Є в наявності"
 #: templates/partials/product_card.html:30
 msgid "Out of stock"
 msgstr "Немає в наявності"
+
+#: catalog/views.py:186
+msgid "Start typing to search the catalogue"
+msgstr "Почніть вводити запит, щоб знайти потрібне в каталозі"
+
+#: catalog/views.py:187
+msgid "Enter a product name, a brand, or a word from its description."
+msgstr "Введіть назву товару, бренд або слово з опису."
+
+#: catalog/views.py:191
+#, python-format
+msgid "Nothing found for “%(query)s”"
+msgstr "За запитом «%(query)s» нічого не знайдено"
+
+#: catalog/views.py:194
+msgid "Check the spelling, try a shorter word, or browse the catalogue instead."
+msgstr "Перевірте написання, спробуйте коротше слово або перегляньте каталог."
+
+#: catalog/views.py:198
+msgid "Browse the catalogue"
+msgstr "Переглянути каталог"
 
 #: templates/base.html:14 templates/catalog/product_detail.html:4
 #: templates/catalog/product_list.html:4 templates/home.html:7
@@ -198,6 +224,47 @@ msgstr "Застосувати"
 msgid "Reset"
 msgstr "Скинути"
 
+#: templates/catalog/partials/search_suggestions.html:5
+msgid "Suggestions"
+msgstr "Підказки"
+
+#: templates/catalog/partials/search_suggestions.html:13
+msgid "No matches"
+msgstr "Нічого не знайдено"
+
+#: templates/catalog/search_results.html:4
+#, python-format
+msgid "Search: %(query)s"
+msgstr "Пошук: %(query)s"
+
+#: templates/catalog/search_results.html:15
+#: templates/partials/site_header.html:52
+msgid "Search"
+msgstr "Пошук"
+
+#: templates/catalog/search_results.html:17
+#, python-format
+msgid "Results for “%(query)s”"
+msgstr "Результати за запитом «%(query)s»"
+
+#: templates/catalog/search_results.html:19
+#: templates/partials/site_header.html:39
+msgid "Search the catalogue"
+msgstr "Пошук по каталогу"
+
+#: templates/catalog/search_results.html:25
+#, python-format
+msgid ""
+"No exact matches for “%(query)s”. Showing results that look similar — "
+"maybe you meant one of these."
+msgstr ""
+"Точних збігів за запитом «%(query)s» немає. Показано схожі варіанти — "
+"можливо, ви шукали саме це."
+
+#: templates/catalog/search_results.html:39
+msgid "Filters"
+msgstr "Фільтри"
+
 #: templates/home.html:8
 msgid "Everything for the next cast"
 msgstr "Усе для наступного закиду"
@@ -255,6 +322,14 @@ msgstr "Рибальські снасті"
 #: templates/partials/site_header.html:31
 msgid "Product categories"
 msgstr "Категорії товарів"
+
+#: templates/partials/site_header.html:41
+msgid "Rods, reels, lines…"
+msgstr "Вудлища, котушки, волосіні…"
+
+#: templates/partials/site_header.html:54
+msgid "Searching…"
+msgstr "Шукаємо…"
 
 #: users/admin.py:26
 msgid "Personal info"
