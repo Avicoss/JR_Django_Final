@@ -1,0 +1,33 @@
+{% load i18n %}
+<div class="sounding-rule"></div>
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__about">
+      <h2 translate="no">KLEV</h2>
+      <p>{% translate "Tackle for spinning, feeder and float fishing, shipped across Ukraine." %}</p>
+    </div>
+
+    <nav aria-label="{% translate 'Catalogue' %}">
+      <h2>{% translate "Catalogue" %}</h2>
+      <ul class="site-footer__list">
+        {% for category in storefront_categories %}
+          {# TODO(storefront-catalog): same route as the header navigation, from 2.2. #}
+          <li><a href="#">{{ category.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    <div>
+      <h2>{% translate "Shop" %}</h2>
+      <ul class="site-footer__list">
+        <li>{% translate "Prices in hryvnia" %}</li>
+        <li>{% translate "Ukrainian, Russian and English" %}</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container site-footer__note">
+    <span>&copy; {% now "Y" %} <span translate="no">KLEV</span></span>
+    <span>{% translate "Fishing tackle shop" %}</span>
+  </div>
+</footer>

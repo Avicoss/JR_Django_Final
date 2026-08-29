@@ -2,6 +2,7 @@ import pytest
 from django.test import Client
 
 
+@pytest.mark.django_db
 @pytest.mark.parametrize("language", ["uk", "ru", "en"])
 def test_the_storefront_answers_under_every_language_prefix(client: Client, language: str) -> None:
     response = client.get(f"/{language}/")
