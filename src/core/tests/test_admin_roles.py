@@ -28,7 +28,7 @@ from django.urls import reverse
 
 from cart.models import Cart
 from catalog.models import Brand, Category, Product, ProductVariant
-from catalog.tests.factories import ProductVariantFactory
+from catalog.tests.factories import ProductFactory, ProductVariantFactory
 from core.models import OutboxMessage
 from core.tests.test_admin_registry import _locally_registered_models
 from inventory.models import MovementKind, StockItem, StockMovement
@@ -49,6 +49,15 @@ ROLES = [CATALOGUE, WAREHOUSE, SUPPORT]
 
 ANALYTICS_URL = "/admin/analytics/"
 INDEX_URL = "/admin/"
+
+# The two actions that put goods on the shelf. They are offered on the catalogue's own
+# variant list, because that is the only list holding a variant the warehouse has never
+# stocked, so which role they belong to is a question this file has to answer rather
+# than one the page they sit on answers for it.
+STOCK_ACTIONS = {
+    "receive_stock_for_selected_variants",
+    "record_stocktake_for_selected_variants",
+}
 
 # The change lists each role is meant to open. Models that appear in the admin only as
 # an inline -- OrderItem, CartItem, ProductImage -- have no change list of their own and
@@ -205,7 +214,7 @@ def test_the_roles_have_their_permissions_after_a_migration_from_zero() -> None:
     ContentType.objects.clear_cache()
 
     executor.loader.build_graph()
-    executor.migrate([("core", "0003_staff_roles")])
+    executor.migrate([("core", "0004_warehouse_receives_stock")])
     ContentType.objects.clear_cache()
 
     after = _permissions_by_group()
@@ -227,7 +236,7 @@ def test_running_the_roles_again_takes_back_a_right_somebody_added_by_hand() -> 
     )
     support.permissions.add(delete_order)
 
-    roles = import_module("core.migrations.0003_staff_roles")
+    roles = import_module("core.migrations.0004_warehouse_receives_stock")
     with connection.schema_editor() as schema_editor:
         roles.create_roles(global_apps, schema_editor)
 
@@ -235,10 +244,14 @@ def test_running_the_roles_again_takes_back_a_right_somebody_added_by_hand() -> 
     assert _permissions_by_group()[SUPPORT] == declared
 
 
-def _order_actions_offered_to(role: str) -> set[str]:
-    request = RequestFactory().get(_changelist_url(Order))
+def _actions_offered_to(role: str, model: type[models.Model]) -> set[str]:
+    request = RequestFactory().get(_changelist_url(model))
     request.user = _staff_in(role)
-    return set(admin.site._registry[Order].get_actions(request))
+    return set(admin.site._registry[model].get_actions(request))
+
+
+def _order_actions_offered_to(role: str) -> set[str]:
+    return _actions_offered_to(role, Order)
 
 
 def test_the_warehouse_moves_an_order_along_and_support_is_the_one_that_stops_it() -> None:
@@ -319,3 +332,107 @@ def test_support_reads_a_review_without_being_able_to_rewrite_what_it_says() -> 
         "reject_selected_reviews",
     }
     assert set(review_admin.get_readonly_fields(request)) >= {"body", "rating", "status"}
+
+
+def test_only_the_warehouse_is_offered_the_two_stock_actions() -> None:
+    """Both live on the catalogue's variant list and neither is the catalogue's.
+
+    view_productvariant is all the warehouse holds on that model, and it is enough:
+    Django offers and runs an action on the strength of the action's own permissions,
+    not of a change right on the model whose list it appears under. The catalogue holds
+    every right on the model and is offered neither, which is the same fact from the
+    other side.
+    """
+    assert _actions_offered_to(WAREHOUSE, ProductVariant) == STOCK_ACTIONS
+    assert _actions_offered_to(CATALOGUE, ProductVariant) & STOCK_ACTIONS == set()
+    assert _actions_offered_to(SUPPORT, ProductVariant) & STOCK_ACTIONS == set()
+
+
+def test_the_warehouse_receiving_a_delivery_from_the_list_actually_puts_it_on_the_shelf() -> None:
+    variant = ProductVariantFactory.create()
+
+    _signed_in_as(WAREHOUSE).post(
+        _changelist_url(ProductVariant),
+        {
+            "action": "receive_stock_for_selected_variants",
+            "_selected_action": [str(variant.pk)],
+            "apply": "1",
+            "quantity": "10",
+        },
+    )
+
+    assert StockItem.objects.get(variant=variant).quantity_on_hand == 10
+
+
+@pytest.mark.parametrize("role", [CATALOGUE, SUPPORT])
+def test_a_role_without_the_stock_rights_posting_the_action_puts_nothing_on_the_shelf(
+    role: str,
+) -> None:
+    """Not offered the action is not the same as refused it, so this is the request
+    somebody makes anyway -- the identical body the test above it posts as the warehouse.
+    """
+    variant = ProductVariantFactory.create()
+
+    _signed_in_as(role).post(
+        _changelist_url(ProductVariant),
+        {
+            "action": "receive_stock_for_selected_variants",
+            "_selected_action": [str(variant.pk)],
+            "apply": "1",
+            "quantity": "10",
+        },
+    )
+
+    assert not StockItem.objects.filter(variant=variant).exists()
+
+
+@pytest.mark.parametrize("role", [CATALOGUE, SUPPORT])
+def test_a_role_without_the_stock_rights_posting_a_stocktake_moves_no_counter(role: str) -> None:
+    variant = ProductVariantFactory.create()
+    record_movement(variant, MovementKind.RECEIPT, 6, note="opening balance")
+
+    _signed_in_as(role).post(
+        _changelist_url(ProductVariant),
+        {
+            "action": "record_stocktake_for_selected_variants",
+            "_selected_action": [str(variant.pk)],
+            "apply": "1",
+            "counted_quantity": "0",
+        },
+    )
+
+    assert StockItem.objects.get(variant=variant).quantity_on_hand == 6
+    assert StockMovement.objects.filter(stock_item__variant=variant).count() == 1
+
+
+def test_the_catalogue_takes_a_product_off_the_shop_and_the_warehouse_cannot() -> None:
+    """Deactivating asks for change_product and nothing narrower, because it is the same
+    tick box the catalogue already has on the change page, applied to a selection.
+    """
+    catalogue_took_it_off = ProductFactory.create(is_active=True)
+    warehouse_tried = ProductFactory.create(is_active=True)
+    body = {"action": "deactivate_selected_products"}
+
+    _signed_in_as(CATALOGUE).post(
+        _changelist_url(Product), {**body, "_selected_action": [str(catalogue_took_it_off.pk)]}
+    )
+    _signed_in_as(WAREHOUSE).post(
+        _changelist_url(Product), {**body, "_selected_action": [str(warehouse_tried.pk)]}
+    )
+
+    catalogue_took_it_off.refresh_from_db()
+    warehouse_tried.refresh_from_db()
+    assert catalogue_took_it_off.is_active is False
+    assert warehouse_tried.is_active is True
+
+
+def test_the_catalogue_puts_a_product_back_on_the_shop() -> None:
+    product = ProductFactory.create(is_active=False)
+
+    _signed_in_as(CATALOGUE).post(
+        _changelist_url(Product),
+        {"action": "activate_selected_products", "_selected_action": [str(product.pk)]},
+    )
+
+    product.refresh_from_db()
+    assert product.is_active is True

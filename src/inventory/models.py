@@ -35,6 +35,17 @@ class StockItem(TimestampedModel):
     quantity_reserved = models.IntegerField(default=0)
 
     class Meta:
+        # Two rights of their own rather than change_stockitem. This admin is read-only
+        # for everybody including a superuser (ADR 0003), so a change right would be a
+        # grant on a form that does not exist, and receiving a delivery and correcting a
+        # count are two different jobs on the warehouse floor: a shop can let somebody
+        # book in a pallet without letting them write a shortage off. Plain English
+        # names, and the action_model shape every custom right in this project has, so
+        # that the role table in core's migrations keeps reading the same way throughout.
+        permissions = [
+            ("receive_stockitem", "Can receive a delivery into stock"),
+            ("stocktake_stockitem", "Can correct a stock level from a counted quantity"),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(quantity_on_hand__gte=0),
