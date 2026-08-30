@@ -136,6 +136,23 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 
+# A URL name, not a path: resolve_url() (called by login_required, LoginView and
+# LogoutView on every request) reverses it itself, under whichever language is active
+# for that request, so a customer who arrived in Russian is sent to
+# /ru/account/login/ and not to a Ukrainian page. A lazy reverse_lazy() value was tried
+# here first and reverted: it happened to also satisfy a test that compared
+# str(settings.LOGIN_URL) against a redirect Location, but only because that
+# comparison ran in the same thread right after a request had left "en" active as a
+# leftover -- a coincidence, not a guarantee, and the kind of thing that stops being
+# true the moment two requests interleave. The bare name has resolve_url() do the
+# reversal at the one place it is supposed to happen: inside request handling, under
+# that request's own language. checkout's @login_required (orders.views) is the
+# reason this exists at all -- task 3.3 shipped a checkout an anonymous customer could
+# reach but never pass, because nothing pointed LOGIN_URL anywhere (task 4.0 handoff).
+LOGIN_URL = "users:login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "home"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

@@ -3,8 +3,10 @@ from decimal import Decimal
 
 import pytest
 from django.conf import settings
+from django.shortcuts import resolve_url
 from django.template.defaultfilters import floatformat
 from django.test import Client
+from django.utils.translation import override
 from pytest_django.fixtures import DjangoAssertNumQueries
 
 from cart.models import Cart, CartItem
@@ -35,6 +37,16 @@ FILLED_IN = {
 }
 
 
+def _login_url() -> str:
+    """The path login_required actually redirects an anonymous visitor to, under the
+    language CHECKOUT_URL is written in. resolve_url() is the same call login_required
+    itself makes on settings.LOGIN_URL, so this is a check against the real behaviour
+    rather than a string that happens to match it.
+    """
+    with override("en"):
+        return resolve_url(settings.LOGIN_URL)
+
+
 def a_signed_in_customer(*lines: tuple[ProductVariant, int]) -> tuple[Client, User]:
     customer = UserFactory.create()
     client = Client()
@@ -55,7 +67,7 @@ def test_a_visitor_who_is_not_signed_in_is_sent_to_the_login_page(client: Client
     response = client.get(CHECKOUT_URL)
 
     assert response.status_code == 302
-    assert response.headers["Location"].startswith(str(settings.LOGIN_URL))
+    assert response.headers["Location"].startswith(_login_url())
     # And back here afterwards, rather than to the front page.
     assert CHECKOUT_URL in response.headers["Location"]
 
@@ -66,7 +78,7 @@ def test_a_post_from_somebody_not_signed_in_places_nothing(client: Client) -> No
     response = client.post(CHECKOUT_URL, FILLED_IN | {"idempotency_key": "anything"})
 
     assert response.status_code == 302
-    assert response.headers["Location"].startswith(str(settings.LOGIN_URL))
+    assert response.headers["Location"].startswith(_login_url())
     assert not Order.objects.exists()
 
 
@@ -242,7 +254,7 @@ def test_the_order_page_is_for_signed_in_customers_only(client: Client) -> None:
     response = client.get(f"/en/orders/{order.number}/")
 
     assert response.status_code == 302
-    assert response.headers["Location"].startswith(str(settings.LOGIN_URL))
+    assert response.headers["Location"].startswith(_login_url())
 
 
 def test_the_checkout_page_reads_its_lines_in_a_fixed_number_of_queries(

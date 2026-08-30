@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 09:01+0300\n"
+"POT-Creation-Date: 2026-08-30 09:34+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -114,7 +114,7 @@ msgstr ""
 "Проверьте написание, попробуйте более короткое слово или посмотрите каталог."
 
 #: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:90
-#: src/templates/orders/checkout.html:109
+#: src/templates/orders/checkout.html:121
 msgid "Browse the catalogue"
 msgstr "Смотреть каталог"
 
@@ -132,7 +132,7 @@ msgstr "Нет в наличии"
 msgid "This checkout form has expired. Reload the page."
 msgstr "Эта форма оформления устарела. Обновите страницу."
 
-#: src/orders/forms.py:56
+#: src/orders/forms.py:56 src/users/forms.py:46 src/users/forms.py:84
 msgid "Email"
 msgstr "Электронная почта"
 
@@ -247,7 +247,10 @@ msgstr[3] ""
 #: src/templates/catalog/product_list.html:4
 #: src/templates/catalog/search_results.html:4 src/templates/home.html:7
 #: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
-#: src/templates/partials/site_footer.html:31
+#: src/templates/partials/site_footer.html:31 src/templates/users/login.html:4
+#: src/templates/users/password_change.html:4
+#: src/templates/users/password_change_done.html:4
+#: src/templates/users/register.html:4 src/templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
 
@@ -283,12 +286,12 @@ msgid "SKU"
 msgstr "Артикул"
 
 #: src/templates/cart/partials/cart_panel.html:36
-#: src/templates/orders/checkout.html:71
+#: src/templates/orders/checkout.html:83
 msgid "No longer sold. Remove it to continue."
 msgstr "Больше не продаётся. Удалите, чтобы продолжить."
 
 #: src/templates/cart/partials/cart_panel.html:38
-#: src/templates/orders/checkout.html:73
+#: src/templates/orders/checkout.html:85
 #, python-format
 msgid "Only %(counter)s left in stock."
 msgid_plural "Only %(counter)s left in stock."
@@ -298,7 +301,7 @@ msgstr[2] "Осталось только %(counter)s штук."
 msgstr[3] "Осталось только %(counter)s штуки."
 
 #: src/templates/cart/partials/cart_panel.html:40
-#: src/templates/orders/checkout.html:75
+#: src/templates/orders/checkout.html:87
 msgid "Out of stock at the moment."
 msgstr "Сейчас нет в наличии."
 
@@ -320,7 +323,7 @@ msgid "Line total"
 msgstr "Сумма строки"
 
 #: src/templates/cart/partials/cart_panel.html:79
-#: src/templates/orders/checkout.html:99 src/templates/orders/detail.html:49
+#: src/templates/orders/checkout.html:111 src/templates/orders/detail.html:49
 msgid "Total"
 msgstr "Итого"
 
@@ -334,6 +337,7 @@ msgstr "Оформить заказ"
 
 #: src/templates/cart/partials/cart_panel.html:84
 #: src/templates/orders/detail.html:67
+#: src/templates/users/password_change_done.html:11
 msgid "Continue shopping"
 msgstr "Продолжить покупки"
 
@@ -475,7 +479,7 @@ msgid "Search: %(query)s"
 msgstr "Поиск: %(query)s"
 
 #: src/templates/catalog/search_results.html:15
-#: src/templates/partials/site_header.html:61
+#: src/templates/partials/site_header.html:75
 msgid "Search"
 msgstr "Поиск"
 
@@ -485,7 +489,7 @@ msgid "Results for “%(query)s”"
 msgstr "Результаты по запросу «%(query)s»"
 
 #: src/templates/catalog/search_results.html:19
-#: src/templates/partials/site_header.html:48
+#: src/templates/partials/site_header.html:62
 msgid "Search the catalogue"
 msgstr "Поиск по каталогу"
 
@@ -531,48 +535,48 @@ msgstr "Каталог пуст"
 msgid "Checkout"
 msgstr "Оформление заказа"
 
-#: src/templates/orders/checkout.html:31
+#: src/templates/orders/checkout.html:43
 msgid "Fields marked * are required."
 msgstr "Поля, отмеченные *, обязательны."
 
-#: src/templates/orders/checkout.html:34
+#: src/templates/orders/checkout.html:46
 msgid "How we reach you"
 msgstr "Как с вами связаться"
 
-#: src/templates/orders/checkout.html:40
+#: src/templates/orders/checkout.html:52
 msgid "Where it goes"
 msgstr "Куда доставить"
 
-#: src/templates/orders/checkout.html:54
+#: src/templates/orders/checkout.html:66
 msgid "Place the order"
 msgstr "Оформить заказ"
 
-#: src/templates/orders/checkout.html:59
+#: src/templates/orders/checkout.html:71
 msgid "Your order"
 msgstr "Ваш заказ"
 
-#: src/templates/orders/checkout.html:89 src/templates/orders/detail.html:41
+#: src/templates/orders/checkout.html:101 src/templates/orders/detail.html:41
 msgid "Items"
 msgstr "Товары"
 
-#: src/templates/orders/checkout.html:95 src/templates/orders/detail.html:45
+#: src/templates/orders/checkout.html:107 src/templates/orders/detail.html:45
 #: src/templates/orders/detail.html:55
 msgid "Delivery"
 msgstr "Доставка"
 
-#: src/templates/orders/checkout.html:96
+#: src/templates/orders/checkout.html:108
 msgid "agreed after the order is placed"
 msgstr "согласуется после оформления"
 
-#: src/templates/orders/checkout.html:102
+#: src/templates/orders/checkout.html:114
 msgid "Change the cart"
 msgstr "Изменить корзину"
 
-#: src/templates/orders/checkout.html:107
+#: src/templates/orders/checkout.html:119
 msgid "There is nothing to order"
 msgstr "Заказывать нечего"
 
-#: src/templates/orders/checkout.html:108
+#: src/templates/orders/checkout.html:120
 msgid "Your cart is empty, so there is nothing to check out yet."
 msgstr "Ваша корзина пуста, поэтому оформлять пока нечего."
 
@@ -635,17 +639,85 @@ msgstr "Рыболовные снасти"
 msgid "Cart"
 msgstr "Корзина"
 
-#: src/templates/partials/site_header.html:50
+#: src/templates/partials/site_header.html:41
+msgid "Log out"
+msgstr "Выйти"
+
+#: src/templates/partials/site_header.html:45 src/templates/users/login.html:4
+#: src/templates/users/login.html:9 src/templates/users/login.html:28
+#: src/templates/users/register.html:31
+#: src/templates/users/register_done.html:15
+msgid "Log in"
+msgstr "Войти"
+
+#: src/templates/partials/site_header.html:46
+msgid "Register"
+msgstr "Регистрация"
+
+#: src/templates/partials/site_header.html:64
 msgid "Rods, reels, lines…"
 msgstr "Удилища, катушки, лески…"
 
-#: src/templates/partials/site_header.html:63
+#: src/templates/partials/site_header.html:77
 msgid "Searching…"
 msgstr "Ищем…"
 
-#: src/templates/partials/site_header.html:72
+#: src/templates/partials/site_header.html:86
 msgid "Product categories"
 msgstr "Категории товаров"
+
+#: src/templates/users/login.html:32
+msgid "New here?"
+msgstr "Впервые здесь?"
+
+#: src/templates/users/login.html:33 src/templates/users/register.html:4
+#: src/templates/users/register.html:9
+msgid "Create an account"
+msgstr "Создать аккаунт"
+
+#: src/templates/users/password_change.html:4
+#: src/templates/users/password_change.html:9
+#: src/templates/users/password_change.html:23
+msgid "Change password"
+msgstr "Изменить пароль"
+
+#: src/templates/users/password_change_done.html:4
+#: src/templates/users/password_change_done.html:9
+msgid "Password changed"
+msgstr "Пароль изменён"
+
+#: src/templates/users/password_change_done.html:10
+msgid "Your password has been updated."
+msgstr "Ваш пароль обновлён."
+
+#: src/templates/users/register.html:11
+msgid ""
+"Just an email and a password. We ask for your name and delivery address at "
+"checkout."
+msgstr ""
+"Только email и пароль. Имя и телефон мы спросим при оформлении заказа."
+
+#: src/templates/users/register.html:26
+msgid "Create account"
+msgstr "Создать аккаунт"
+
+#: src/templates/users/register.html:30
+msgid "Already have an account?"
+msgstr "Уже есть аккаунт?"
+
+#: src/templates/users/register_done.html:4
+#: src/templates/users/register_done.html:11
+msgid "Registration received"
+msgstr "Регистрация принята"
+
+#: src/templates/users/register_done.html:13
+msgid ""
+"If this address was free, the account has been created and you can log in "
+"with the password you chose. If it was already registered, log in with that "
+"account instead."
+msgstr ""
+"Если этот адрес был свободен, аккаунт создан, и вы можете войти с "
+"указанным паролем. Если он уже был зарегистрирован, войдите в тот аккаунт."
 
 #: src/users/admin.py:26
 msgid "Personal info"
