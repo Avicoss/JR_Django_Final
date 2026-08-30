@@ -21,6 +21,7 @@ core.api.exceptions.domain_exception_handler, the one place a domain refusal bec
 response, the same as every other resource's.
 """
 
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
@@ -39,6 +40,7 @@ from cart.services import (
     set_cart_item_quantity,
 )
 from catalog.models import ProductVariant
+from core.api.serializers import ErrorResponseSerializer
 
 # Not a domain refusal -- place_order and the rest of core.api.exceptions' table answer
 # for what a service actually raises, and cart.services never raises anything over an
@@ -47,14 +49,51 @@ from catalog.models import ProductVariant
 # no cart.services call that would tell them so.
 _CART_EMPTY = {"code": "cart_empty", "detail": "There is no cart to act on yet."}
 
+_CART_EMPTY_RESPONSE = OpenApiResponse(
+    response=ErrorResponseSerializer,
+    description='No cart exists for this customer yet. code: "cart_empty".',
+)
+_INSUFFICIENT_STOCK_RESPONSE = OpenApiResponse(
+    response=ErrorResponseSerializer,
+    description=(
+        'The line would ask for more than the warehouse allows. code: "insufficient_stock".'
+    ),
+)
+# sku is a SlugRelatedField, so a SKU that names no variant fails here rather than as a
+# domain refusal. Standard field-error shape, not the code/detail envelope: `{"sku":
+# [messages]}` or `{"quantity": [messages]}`.
+_VALIDATION_ERROR_RESPONSE = OpenApiResponse(
+    description=(
+        "The body fails field validation -- most often an unknown SKU or a quantity "
+        'below one. Standard field-error shape: `{"sku": [messages]}` or `{"quantity": '
+        "[messages]}`."
+    ),
+)
+
 
 class CartView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={200: CartOutputSerializer})
     def get(self, request: Request) -> Response:
         contents = get_cart_contents(get_cart(request.user, request.session))
         return Response(CartOutputSerializer(contents).data)
 
+    @extend_schema(
+        request=CartQuantitySerializer,
+        responses={
+            200: CartOutputSerializer,
+            400: _VALIDATION_ERROR_RESPONSE,
+            409: _INSUFFICIENT_STOCK_RESPONSE,
+        },
+        examples=[
+            OpenApiExample(
+                "Add a variant to the cart",
+                value={"sku": "SKU-00042", "quantity": 2},
+                request_only=True,
+            ),
+        ],
+    )
     def post(self, request: Request) -> Response:
         serializer = CartQuantitySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -62,6 +101,15 @@ class CartView(APIView):
         add_to_cart(cart, serializer.validated_data["sku"], serializer.validated_data["quantity"])
         return self.get(request)
 
+    @extend_schema(
+        request=CartQuantitySerializer,
+        responses={
+            200: CartOutputSerializer,
+            400: _VALIDATION_ERROR_RESPONSE,
+            404: _CART_EMPTY_RESPONSE,
+            409: _INSUFFICIENT_STOCK_RESPONSE,
+        },
+    )
     def patch(self, request: Request) -> Response:
         serializer = CartQuantitySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -73,6 +121,7 @@ class CartView(APIView):
         )
         return self.get(request)
 
+    @extend_schema(request=None, responses={200: CartOutputSerializer})
     def delete(self, request: Request) -> Response:
         cart = get_cart(request.user, request.session)
         if cart is not None:
@@ -89,6 +138,17 @@ class CartItemView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request=None,
+        responses={
+            200: CartOutputSerializer,
+            404: OpenApiResponse(
+                description=(
+                    'No cart exists yet (code: "cart_empty"), or no variant has this SKU.'
+                ),
+            ),
+        },
+    )
     def delete(self, request: Request, sku: str) -> Response:
         cart = get_cart(request.user, request.session)
         if cart is None:

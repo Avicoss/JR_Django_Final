@@ -190,20 +190,22 @@ def test_the_owner_reaches_every_verb_of_their_own_order(surface: Surface, metho
     assert response.status_code == 200
 
 
-def test_options_on_an_order_tells_the_owner_what_the_stranger_is_not_told(
+def test_options_on_an_order_answers_the_owner_and_a_stranger_alike(
     surface: Surface,
 ) -> None:
-    """OPTIONS is answered before any object is fetched, so it cannot 404 on a stranger.
-    What it must not do is describe an action on an order the caller cannot touch --
-    DRF builds that description by fetching the object, which the queryset refuses.
+    """OPTIONS is answered before any object is fetched, so it cannot 404 on a stranger,
+    and orders.api.metadata.OrderMetadata leaves PUT undescribed for owner and stranger
+    alike -- there is no order field left in the reply for a stranger to be told apart
+    from the owner by. See test_api_schema.py for PUT's own field list being gone.
     """
     owner = _call("options", surface.path("/api/orders/{number}/"), surface.owner)
     stranger = _call("options", surface.path("/api/orders/{number}/"), surface.stranger)
 
-    assert "PUT" in owner.data["actions"]
+    assert owner.status_code == stranger.status_code == 200
+    assert "actions" not in owner.data
     assert "actions" not in stranger.data
-    # The create serializer is what OPTIONS describes, and it names no bookkeeping
-    # column: an idempotency key is not something a metadata request should disclose.
+    # A metadata response is not the place for a bookkeeping column either -- it never
+    # was, and dropping PUT's field list from the reply does not retire this check.
     assert "idempotency_key" not in owner.content.decode()
 
 
