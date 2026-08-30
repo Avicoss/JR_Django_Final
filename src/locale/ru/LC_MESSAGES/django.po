@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 19:38+0300\n"
+"POT-Creation-Date: 2026-08-30 20:01+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -189,43 +189,45 @@ msgid "Delivery method"
 msgstr "Способ доставки"
 
 #: src/orders/forms.py:64 src/templates/users/account.html:15
-#: src/users/forms.py:46 src/users/forms.py:84
+#: src/templates/users/profile.html:16 src/users/forms.py:53
+#: src/users/forms.py:91
 msgid "Email"
 msgstr "Электронная почта"
 
 #: src/orders/forms.py:65 src/templates/users/account.html:20
+#: src/users/forms.py:139
 msgid "Phone"
 msgstr "Телефон"
 
-#: src/orders/forms.py:66
+#: src/orders/forms.py:66 src/users/forms.py:175
 msgid "Recipient"
 msgstr "Получатель"
 
-#: src/orders/forms.py:67
+#: src/orders/forms.py:67 src/users/forms.py:176
 msgid "Recipient phone"
 msgstr "Телефон получателя"
 
-#: src/orders/forms.py:68
+#: src/orders/forms.py:68 src/users/forms.py:177
 msgid "Region"
 msgstr "Область"
 
-#: src/orders/forms.py:69
+#: src/orders/forms.py:69 src/users/forms.py:178
 msgid "City or village"
 msgstr "Город или село"
 
-#: src/orders/forms.py:70
+#: src/orders/forms.py:70 src/users/forms.py:179
 msgid "Street"
 msgstr "Улица"
 
-#: src/orders/forms.py:71
+#: src/orders/forms.py:71 src/users/forms.py:180
 msgid "Building"
 msgstr "Дом"
 
-#: src/orders/forms.py:72
+#: src/orders/forms.py:72 src/users/forms.py:181
 msgid "Apartment"
 msgstr "Квартира"
 
-#: src/orders/forms.py:73
+#: src/orders/forms.py:73 src/users/forms.py:182
 msgid "Postal code"
 msgstr "Почтовый индекс"
 
@@ -233,7 +235,7 @@ msgstr "Почтовый индекс"
 msgid "The order confirmation is sent here."
 msgstr "Сюда придёт подтверждение заказа."
 
-#: src/orders/forms.py:77
+#: src/orders/forms.py:77 src/users/forms.py:185
 msgid "Leave empty for a private house."
 msgstr "Для частного дома оставьте пустым."
 
@@ -367,14 +369,16 @@ msgstr "Отделение перевозчика"
 #: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
 #: src/templates/orders/history.html:4
 #: src/templates/partials/site_footer.html:31
-#: src/templates/users/account.html:4 src/templates/users/login.html:4
+#: src/templates/users/account.html:4 src/templates/users/address_book.html:4
+#: src/templates/users/address_form.html:4 src/templates/users/login.html:4
 #: src/templates/users/password_change.html:4
 #: src/templates/users/password_change_done.html:4
 #: src/templates/users/password_reset.html:4
 #: src/templates/users/password_reset_complete.html:4
 #: src/templates/users/password_reset_confirm.html:4
 #: src/templates/users/password_reset_done.html:4
-#: src/templates/users/register.html:4 src/templates/users/register_done.html:4
+#: src/templates/users/profile.html:4 src/templates/users/register.html:4
+#: src/templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
 
@@ -771,6 +775,7 @@ msgstr "Доставка"
 #: src/templates/orders/emails/admin_order_notification.txt:12
 #: src/templates/orders/emails/order_confirmation.html:41
 #: src/templates/orders/emails/order_confirmation.txt:15
+#: src/templates/users/address_book.html:24
 msgid "apt."
 msgstr "кв."
 
@@ -835,13 +840,14 @@ msgid "Order %(number)s received"
 msgstr "Заказ %(number)s получен"
 
 #: src/templates/orders/history.html:4 src/templates/orders/history.html:10
-#: src/templates/users/account.html:32
+#: src/templates/users/account.html:38
 msgid "Order history"
 msgstr "История заказов"
 
 #: src/templates/orders/history.html:9
 #: src/templates/partials/site_header.html:37
 #: src/templates/users/account.html:4 src/templates/users/account.html:9
+#: src/templates/users/address_book.html:9
 msgid "My account"
 msgstr "Личный кабинет"
 
@@ -997,12 +1003,64 @@ msgstr "Клиент с"
 msgid "Account sections"
 msgstr "Разделы кабинета"
 
-#: src/templates/users/account.html:35
+#: src/templates/users/account.html:32 src/templates/users/profile.html:4
+#: src/templates/users/profile.html:9
+msgid "Edit profile"
+msgstr "Редактировать профиль"
+
+#: src/templates/users/account.html:35 src/templates/users/address_book.html:4
+#: src/templates/users/address_book.html:10
+msgid "Address book"
+msgstr "Адресная книга"
+
+#: src/templates/users/account.html:41
 #: src/templates/users/password_change.html:4
 #: src/templates/users/password_change.html:9
 #: src/templates/users/password_change.html:23
 msgid "Change password"
 msgstr "Изменить пароль"
+
+#: src/templates/users/address_book.html:19
+msgid "Default"
+msgstr "Основной"
+
+#: src/templates/users/address_book.html:30
+msgid "Edit"
+msgstr "Изменить"
+
+#: src/templates/users/address_book.html:39
+msgid "Make default"
+msgstr "Сделать основным"
+
+#: src/templates/users/address_book.html:47
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/templates/users/address_book.html:55
+msgid "No addresses yet"
+msgstr "Адресов пока нет"
+
+#: src/templates/users/address_book.html:56
+msgid "Add a delivery address to fill in the checkout automatically next time."
+msgstr "Добавьте адрес доставки, чтобы он подставлялся при оформлении заказа."
+
+#: src/templates/users/address_book.html:61
+msgid "Add a new address"
+msgstr "Добавить новый адрес"
+
+#: src/templates/users/address_form.html:4
+#: src/templates/users/address_form.html:9
+msgid "Add address"
+msgstr "Добавить адрес"
+
+#: src/templates/users/address_form.html:4
+#: src/templates/users/address_form.html:9
+msgid "Edit address"
+msgstr "Изменить адрес"
+
+#: src/templates/users/address_form.html:32
+msgid "Save address"
+msgstr "Сохранить адрес"
 
 #: src/templates/users/emails/password_reset.html:4
 #: src/templates/users/emails/password_reset.html:7
@@ -1111,6 +1169,14 @@ msgstr ""
 "Если на этот адрес зарегистрирован аккаунт, мы отправили ссылку для сброса "
 "пароля."
 
+#: src/templates/users/profile.html:20
+msgid "This is your login. It cannot be changed here."
+msgstr "Это ваш логин. Здесь его нельзя изменить."
+
+#: src/templates/users/profile.html:35
+msgid "Save changes"
+msgstr "Сохранить изменения"
+
 #: src/templates/users/register.html:11
 msgid ""
 "Just an email and a password. We ask for your name and delivery address at "
@@ -1150,3 +1216,31 @@ msgstr "Права доступа"
 #: src/users/admin.py:39
 msgid "Important dates"
 msgstr "Важные даты"
+
+#: src/users/forms.py:137
+msgid "First name"
+msgstr "Имя"
+
+#: src/users/forms.py:138
+msgid "Last name"
+msgstr "Фамилия"
+
+#: src/users/views.py:98
+msgid "Your profile has been updated."
+msgstr "Профиль обновлён."
+
+#: src/users/views.py:125
+msgid "Address added."
+msgstr "Адрес добавлен."
+
+#: src/users/views.py:140
+msgid "Address updated."
+msgstr "Адрес обновлён."
+
+#: src/users/views.py:158
+msgid "Address removed."
+msgstr "Адрес удалён."
+
+#: src/users/views.py:167
+msgid "Default address updated."
+msgstr "Основной адрес обновлён."

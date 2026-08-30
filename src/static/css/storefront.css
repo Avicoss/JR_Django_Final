@@ -2217,6 +2217,91 @@ a {
     color: var(--signal);
 }
 
+/* The profile page: the email sits above the form as plain text, never as a field, so
+   there is nothing here that could be typed over. */
+.profile-email {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+.profile-email__value {
+    font-weight: 400;
+    color: var(--ink-muted);
+}
+
+.profile-email__hint {
+    margin: 0 0 var(--space-3);
+}
+
+/* The address book: one row per entry, the same shape order-list gives the order
+   history, since both are a short list of facts followed by a short list of actions. */
+.address-book {
+    max-width: 40rem;
+    padding-block: var(--space-4);
+}
+
+.address-list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+}
+
+.address-row {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.address-row--default {
+    border-color: var(--signal);
+}
+
+.address-row__body {
+    /* A grid item's default min-width is auto, same as a flex item's -- without this
+       a recipient name or a street long enough to have no break in it pushes the
+       actions column out instead of wrapping. */
+    min-width: 0;
+}
+
+.address-row__name {
+    margin: 0.25rem 0 0;
+    font-weight: 600;
+    overflow-wrap: break-word;
+}
+
+.address-row__phone,
+.address-row__lines {
+    margin: 0.125rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--ink-muted);
+    overflow-wrap: break-word;
+}
+
+.address-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.address-row__actions form {
+    display: contents;
+}
+
+@media (min-width: 40rem) {
+    .address-row {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+    }
+}
+
 /* htmx normally writes these two rules into an injected <style> element on boot, which
    style-src 'self' refuses. base.html turns the injection off through the htmx-config
    meta tag, so the rules have to live here instead, verbatim. */

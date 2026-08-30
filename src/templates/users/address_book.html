@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Address book" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container address-book">
+    <div class="page-intro">
+      <span class="page-intro__eyebrow">{% translate "My account" %}</span>
+      <h1>{% translate "Address book" %}</h1>
+    </div>
+
+    {% if addresses %}
+      <ul class="address-list">
+        {% for address in addresses %}
+          <li class="address-row{% if address.is_default %} address-row--default{% endif %}">
+            <div class="address-row__body">
+              {% if address.is_default %}
+                <span class="stock-badge stock-badge--available">{% translate "Default" %}</span>
+              {% endif %}
+              <p class="address-row__name">{{ address.recipient_name }}</p>
+              <p class="address-row__phone" translate="no">{{ address.recipient_phone }}</p>
+              <p class="address-row__lines">
+                {{ address.street }} {{ address.building }}{% if address.apartment %}, {% translate "apt." %} {{ address.apartment }}{% endif %}<br>
+                {{ address.postal_code }} {{ address.city }}, {{ address.region }}
+              </p>
+            </div>
+            <div class="address-row__actions">
+              <a class="button button--quiet" href="{% url 'users:address-edit' pk=address.pk %}">
+                {% translate "Edit" %}
+              </a>
+              {% if not address.is_default %}
+                {# POST, the same reason as delete below: making an address the #}
+                {# default un-defaults another one, which no browser may trigger by #}
+                {# prefetching a link. #}
+                <form method="post" action="{% url 'users:address-set-default' pk=address.pk %}">
+                  {% csrf_token %}
+                  <button class="button button--quiet" type="submit">
+                    {% translate "Make default" %}
+                  </button>
+                </form>
+              {% endif %}
+              {# POST rather than a link: this deletes the entry, which no browser or #}
+              {# link prefetcher may do by following an address. #}
+              <form method="post" action="{% url 'users:address-delete' pk=address.pk %}">
+                {% csrf_token %}
+                <button class="button button--quiet" type="submit">{% translate "Delete" %}</button>
+              </form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <h2>{% translate "No addresses yet" %}</h2>
+        <p>{% translate "Add a delivery address to fill in the checkout automatically next time." %}</p>
+      </div>
+    {% endif %}
+
+    <a class="button button--primary" href="{% url 'users:address-create' %}">
+      {% translate "Add a new address" %}
+    </a>
+  </div>
+{% endblock %}

@@ -28,6 +28,12 @@
     </dl>
 
     <nav class="account-links" aria-label="{% translate 'Account sections' %}">
+      <a class="account-links__item" href="{% url 'users:profile' %}">
+        {% translate "Edit profile" %}
+      </a>
+      <a class="account-links__item" href="{% url 'users:address-book' %}">
+        {% translate "Address book" %}
+      </a>
       <a class="account-links__item" href="{% url 'orders:history' %}">
         {% translate "Order history" %}
       </a>

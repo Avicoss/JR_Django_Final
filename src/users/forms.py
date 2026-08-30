@@ -1,11 +1,13 @@
-"""Web forms for signing in and creating an account.
+"""Web forms for signing in, creating an account, and editing what an account owns.
 
-Neither form decides anything about the account itself -- that stays in
+None of these forms decide anything about the account itself -- that stays in
 users.services and, for authentication, in Django's own backend. A form here only
-validates what the browser sent and renames the one field Django's stock form and this
-project's convention disagree about.
+validates what the browser sent, renames the one field Django's stock form and this
+project's convention disagree about, or -- for the profile and the address book --
+gives the lengths and types a ModelForm reads off the model without ever saving one.
 """
 
+from dataclasses import fields
 from typing import TYPE_CHECKING, Any
 
 from django import forms
@@ -16,7 +18,8 @@ from django.forms.models import construct_instance
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
-from users.models import User, canonical_email
+from users.models import Address, User, canonical_email
+from users.services import AddressDetails
 
 # django-stubs types BaseUserCreationForm over the model it builds, but the class
 # itself implements no __class_getitem__, so the parameter can only be written where
@@ -24,8 +27,12 @@ from users.models import User, canonical_email
 # ModelForm.
 if TYPE_CHECKING:
     _UserCreationForm = BaseUserCreationForm[User]
+    _ProfileForm = forms.ModelForm[User]
+    _AddressForm = forms.ModelForm[Address]
 else:
     _UserCreationForm = BaseUserCreationForm
+    _ProfileForm = forms.ModelForm
+    _AddressForm = forms.ModelForm
 
 
 class LoginForm(AuthenticationForm):
@@ -110,3 +117,94 @@ class RegistrationForm(_UserCreationForm):
         except ValidationError as error:
             self._update_errors(error)  # type: ignore[attr-defined]
         self.validate_password_for_user(self.instance)  # type: ignore[attr-defined]
+
+
+class ProfileForm(_ProfileForm):
+    """Name and phone, the only account fields a customer edits from their own profile.
+
+    Meta.fields deliberately does not name "email": ADR 0008 makes the address the
+    account's identity, its login and where order mail goes, and moving it needs a
+    confirmation sent to the new address, which this task does not build (see
+    .workspace/STATE.md). A ModelForm reads only the fields it declares, so a POST body
+    carrying an "email" key besides -- typed by hand or a script -- changes nothing
+    users.services.update_profile ever sees.
+    """
+
+    class Meta:
+        model = User
+        fields = ("first_name", "last_name", "phone")
+        labels = {
+            "first_name": _("First name"),
+            "last_name": _("Last name"),
+            "phone": _("Phone"),
+        }
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].widget.attrs["autocomplete"] = "given-name"
+        self.fields["last_name"].widget.attrs["autocomplete"] = "family-name"
+        self.fields["phone"].widget.input_type = "tel"
+        self.fields["phone"].widget.attrs["autocomplete"] = "tel"
+
+
+# One list, read twice, the same trick orders.forms.CheckoutForm plays with
+# DeliveryDetails: these are the form's fields and they are the value object
+# users.services.create_address and update_address take. Deriving the second from the
+# first is what stops a column being added to the model and quietly never reaching
+# either the form or the service that saves it.
+ADDRESS_FIELDS = tuple(field.name for field in fields(AddressDetails))
+
+
+class AddressForm(_AddressForm):
+    """One address book entry -- everything but who owns it and whether it is the default.
+
+    A ModelForm over Address that never saves one, the same shape CheckoutForm takes
+    over Order: what Meta.model gives it is the lengths and the types the columns
+    already carry, not a save() this form is in no position to make. Ownership comes
+    from the signed-in customer in the view, never from a field here, and is_default is
+    changed only through its own action, users.views.address_set_default -- making one
+    address the default un-defaults another, and that swap has to be the atomic,
+    row-locked thing users.services.set_default_address does, not a checkbox a form
+    could leave half applied.
+    """
+
+    class Meta:
+        model = Address
+        fields = ADDRESS_FIELDS
+        labels = {
+            "recipient_name": _("Recipient"),
+            "recipient_phone": _("Recipient phone"),
+            "region": _("Region"),
+            "city": _("City or village"),
+            "street": _("Street"),
+            "building": _("Building"),
+            "apartment": _("Apartment"),
+            "postal_code": _("Postal code"),
+        }
+        help_texts = {
+            "apartment": _("Leave empty for a private house."),
+        }
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        for field_name, token in _ADDRESS_AUTOCOMPLETE.items():
+            self.fields[field_name].widget.attrs["autocomplete"] = token
+        self.fields["recipient_phone"].widget.input_type = "tel"
+        self.fields["postal_code"].widget.attrs["inputmode"] = "numeric"
+        self.fields["postal_code"].widget.attrs["spellcheck"] = "false"
+
+    def address_details(self) -> AddressDetails:
+        """The validated answers as the value object the address book service takes."""
+        return AddressDetails(**{name: self.cleaned_data[name] for name in ADDRESS_FIELDS})
+
+
+_ADDRESS_AUTOCOMPLETE = {
+    "recipient_name": "name",
+    "recipient_phone": "tel",
+    "region": "address-level1",
+    "city": "address-level2",
+    "street": "address-line1",
+    "building": "address-line2",
+    "apartment": "address-line3",
+    "postal_code": "postal-code",
+}
