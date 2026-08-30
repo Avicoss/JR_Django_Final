@@ -27,7 +27,10 @@ INSTALLED_APPS = [
     # Ahead of django.contrib.admin: modeltranslation swaps the admin's forms and media
     # for its own, and the admin only picks that up if modeltranslation loaded first.
     "modeltranslation",
-    "django.contrib.admin",
+    # core.admin_site.ShopAdminConfig, not the plain app: it points AdminSite at this
+    # shop's own subclass (ShopAdminSite, same module), where the analytics page of
+    # task 6.2 is mounted, through Django's documented AdminConfig.default_site hook.
+    "core.admin_site.ShopAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
