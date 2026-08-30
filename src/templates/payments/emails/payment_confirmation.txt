@@ -1,0 +1,5 @@
+{% load i18n %}{% blocktranslate with number=order.number %}Payment received for order {{ number }}{% endblocktranslate %}
+
+{% blocktranslate with amount=payment.amount|floatformat:"0g" %}We received your payment of {{ amount }} ₴. Your order is now being prepared.{% endblocktranslate %}
+
+{% translate "Delivery" %}: {{ order.shipping_method_name }}

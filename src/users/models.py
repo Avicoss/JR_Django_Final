@@ -115,3 +115,24 @@ class Address(TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.postal_code} {self.city}, {self.street} {self.building}"
+
+
+class PasswordResetRequest(TimestampedModel):
+    """One "send me a reset link", kept only as the outbox consumer's idempotency anchor.
+
+    The link itself -- uid, token, the built URL -- travels in the outbox payload
+    instead of being rebuilt here, the same way an order's confirmation email reads the
+    order's own snapshot rather than the catalogue: it has to read exactly as it did the
+    moment the customer asked, not as of whenever the worker gets to it. This row holds
+    nothing a reset needs; it exists so users.tasks.send_password_reset_email has
+    something to check before sending and write after, since delivery is at-least-once
+    (ADR 0004) and the same message can reach the consumer twice.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="password_reset_requests"
+    )
+    email_sent_at = models.DateTimeField(null=True, default=None)
+
+    def __str__(self) -> str:
+        return f"reset for {self.user_id}"

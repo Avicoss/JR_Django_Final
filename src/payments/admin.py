@@ -54,6 +54,7 @@ class PaymentAdmin(PaymentAdminBase):
         "currency",
         "provider_payment_id",
         "provider_event_id",
+        "confirmation_email_sent_at",
         "created_at",
         "updated_at",
     )

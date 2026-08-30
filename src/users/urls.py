@@ -2,7 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
 from users.forms import LoginForm
-from users.views import register, register_done
+from users.views import password_reset, password_reset_done, register, register_done
 
 app_name = "users"
 
@@ -38,5 +38,26 @@ urlpatterns = [
             template_name="users/password_change_done.html",
         ),
         name="password-change-done",
+    ),
+    # The request step is this app's own view, wired to send its link through the
+    # outbox (users.services.request_password_reset); the confirm and complete steps
+    # are Django's stock views unmodified, because nothing about verifying a token or
+    # saving the new password is specific to this project.
+    path("password/reset/", password_reset, name="password-reset"),
+    path("password/reset/done/", password_reset_done, name="password-reset-done"),
+    path(
+        "password/reset/confirm/<uidb64>/<token>/",
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="users/password_reset_confirm.html",
+            success_url=reverse_lazy("users:password-reset-complete"),
+        ),
+        name="password-reset-confirm",
+    ),
+    path(
+        "password/reset/complete/",
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name="users/password_reset_complete.html",
+        ),
+        name="password-reset-complete",
     ),
 ]

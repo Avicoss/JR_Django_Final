@@ -21,6 +21,7 @@ from decimal import Decimal
 import psycopg
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.utils import translation
 from django_fsm import ConcurrentTransition
 
 from cart.models import Cart, CartItem
@@ -28,6 +29,7 @@ from cart.selectors import list_cart_items
 from cart.services import clear_cart, lock_cart
 from core.exceptions import DomainError
 from core.money import Money
+from core.services import enqueue_message
 from inventory.services import release_reservation, reserve_stock
 from orders.models import Order, OrderItem, OrderStatus, generate_order_number
 from shipping.ports import ShippingAddress, ShippingLine, ShippingMethod
@@ -38,6 +40,11 @@ from users.models import User
 # of the driver's diagnostics below, so that catching a repeated checkout cannot quietly
 # start catching a collision of order numbers.
 IDEMPOTENCY_CONSTRAINT = "order_idempotency_key_unique"
+
+# Registered by orders.tasks under these exact names; read from here rather than typed
+# again there, so that renaming a task cannot leave the enqueue call naming the old one.
+ORDER_CONFIRMATION_TASK = "orders.send_order_confirmation"
+ADMIN_ORDER_NOTIFICATION_TASK = "orders.send_admin_order_notification"
 
 # Thirty-two bytes from the system CSPRNG, urlsafe-encoded. The key travels in a form
 # field and comes back from the browser, so it has to be unguessable and not merely
@@ -243,6 +250,12 @@ def _place_order_once(
         building=delivery.building,
         apartment=delivery.apartment,
         postal_code=delivery.postal_code,
+        # The language LocaleMiddleware set for this request, copied the same way the
+        # address is: a confirmation email is written by a Celery worker with no
+        # request of its own, sometimes days later for a payment confirmation, and the
+        # order is the only place that still remembers what language the customer was
+        # reading the site in.
+        language=translation.get_language() or settings.LANGUAGE_CODE,
     )
     OrderItem.objects.bulk_create(
         [
@@ -262,11 +275,12 @@ def _place_order_once(
         ]
     )
     clear_cart(cart)
-    # TODO(order-confirmation): task 3.6 writes the confirmation to the outbox here,
-    # inside this transaction (ADR 0004). It is left out deliberately rather than
-    # forgotten: nothing consumes orders.send_order_confirmation yet, and a message no
-    # consumer can accept would collect failed attempts until the dispatcher gave up on
-    # it and marked it dead.
+    # Written in the same transaction as the order (ADR 0004): if anything above this
+    # line rolls back, so does the message, and neither email is ever queued for an
+    # order that does not exist. If it commits, both are delivered even if Redis was
+    # unreachable at this exact moment.
+    enqueue_message(ORDER_CONFIRMATION_TASK, {"order_id": order.pk})
+    enqueue_message(ADMIN_ORDER_NOTIFICATION_TASK, {"order_id": order.pk})
     return order
 
 
