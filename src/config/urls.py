@@ -50,6 +50,7 @@ urlpatterns += i18n_patterns(
     path("", include("cart.urls")),
     path("", include("orders.urls")),
     path("", include("payments.urls")),
+    path("", include("reviews.urls")),
     path("account/", include("users.urls")),
     prefix_default_language=True,
 )

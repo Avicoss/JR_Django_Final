@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 20:01+0300\n"
+"POT-Creation-Date: 2026-08-30 20:45+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -129,11 +129,11 @@ msgstr "Есть в наличии"
 msgid "Out of stock"
 msgstr "Нет в наличии"
 
-#: src/orders/admin.py:93
+#: src/orders/admin.py:106
 msgid "Cancel the selected orders and release their stock"
 msgstr "Отменить выбранные заказы и снять резерв товара"
 
-#: src/orders/admin.py:104
+#: src/orders/admin.py:117
 #, python-format
 msgid "%(count)d order cancelled."
 msgid_plural "%(count)d orders cancelled."
@@ -142,7 +142,7 @@ msgstr[1] "%(count)d заказа отменено."
 msgstr[2] "%(count)d заказов отменено."
 msgstr[3] "%(count)d заказа отменено."
 
-#: src/orders/admin.py:111
+#: src/orders/admin.py:124
 #, python-format
 msgid ""
 "%(count)d order was left alone: it is already cancelled, or too far along to "
@@ -162,6 +162,44 @@ msgstr[2] ""
 msgstr[3] ""
 "%(count)d заказа оставлены без изменений: они уже отменены или зашли слишком "
 "далеко."
+
+#: src/orders/admin.py:134
+msgid "Mark the selected orders as shipped"
+msgstr "Отметить выбранные заказы как отправленные"
+
+#: src/orders/admin.py:138
+msgid "Mark the selected orders as delivered"
+msgstr "Отметить выбранные заказы как доставленные"
+
+#: src/orders/admin.py:158
+#, python-format
+msgid "%(count)d order updated."
+msgid_plural "%(count)d orders updated."
+msgstr[0] "%(count)d заказ обновлён."
+msgstr[1] "%(count)d заказа обновлено."
+msgstr[2] "%(count)d заказов обновлено."
+msgstr[3] "%(count)d заказа обновлено."
+
+#: src/orders/admin.py:165
+#, python-format
+msgid ""
+"%(count)d order was left alone: it is not in a state this action can move it "
+"from."
+msgid_plural ""
+"%(count)d orders were left alone: they are not in a state this action can "
+"move them from."
+msgstr[0] ""
+"%(count)d заказ оставлен без изменений: он не в том статусе, из которого "
+"доступно это действие."
+msgstr[1] ""
+"%(count)d заказа оставлены без изменений: они не в том статусе, из которого "
+"доступно это действие."
+msgstr[2] ""
+"%(count)d заказов оставлены без изменений: они не в том статусе, из "
+"которого доступно это действие."
+msgstr[3] ""
+"%(count)d заказа оставлены без изменений: они не в том статусе, из которого "
+"доступно это действие."
 
 #: src/orders/filters.py:20 src/templates/orders/detail.html:17
 #: src/templates/orders/partials/order_filters.html:9
@@ -349,6 +387,60 @@ msgstr "Заказа с таким номером нет"
 msgid "Not the amount the order owes"
 msgstr "Сумма не совпадает с суммой заказа"
 
+#: src/reviews/admin.py:56
+msgid "Publish the selected reviews"
+msgstr "Опубликовать выбранные отзывы"
+
+#: src/reviews/admin.py:60
+msgid "Reject the selected reviews"
+msgstr "Отклонить выбранные отзывы"
+
+#: src/reviews/admin.py:76
+#, python-format
+msgid "%(count)d review updated."
+msgid_plural "%(count)d reviews updated."
+msgstr[0] "%(count)d отзыв обновлён."
+msgstr[1] "%(count)d отзыва обновлено."
+msgstr[2] "%(count)d отзывов обновлено."
+msgstr[3] "%(count)d отзыва обновлено."
+
+#: src/reviews/forms.py:27
+msgid "Rating"
+msgstr "Оценка"
+
+#: src/reviews/forms.py:27
+#: src/templates/reviews/partials/reviews_section.html:44
+msgid "Your review"
+msgstr "Ваш отзыв"
+
+#: src/reviews/models.py:32
+msgid "Awaiting moderation"
+msgstr "На проверке"
+
+#: src/reviews/models.py:33
+msgid "Published"
+msgstr "Опубликован"
+
+#: src/reviews/models.py:34
+msgid "Rejected"
+msgstr "Отклонён"
+
+#: src/reviews/views.py:34
+msgid "Choose a rating from 1 to 5 and write a few words."
+msgstr "Выберите оценку от 1 до 5 и напишите несколько слов."
+
+#: src/reviews/views.py:47
+msgid "Only customers who have received this product may review it."
+msgstr "Оставить отзыв могут только покупатели, получившие этот товар."
+
+#: src/reviews/views.py:50
+msgid "You have already reviewed this product."
+msgstr "Вы уже оставили отзыв об этом товаре."
+
+#: src/reviews/views.py:52
+msgid "Thank you. Your review is awaiting moderation."
+msgstr "Спасибо. Ваш отзыв ожидает проверки."
+
 #: src/shipping/services.py:44
 msgid "Pickup from our store"
 msgstr "Самовывоз из нашего магазина"
@@ -504,11 +596,13 @@ msgstr "Страницы каталога"
 
 #: src/templates/catalog/partials/pagination.html:9
 #: src/templates/orders/partials/order_pagination.html:9
+#: src/templates/reviews/partials/review_pagination.html:8
 msgid "Previous"
 msgstr "Назад"
 
 #: src/templates/catalog/partials/pagination.html:31
 #: src/templates/orders/partials/order_pagination.html:31
+#: src/templates/reviews/partials/review_pagination.html:25
 msgid "Next"
 msgstr "Далее"
 
@@ -995,6 +1089,40 @@ msgstr ""
 "Мы вернули %(amount)s ₴ за отменённый заказ. Когда именно деньги появятся на "
 "счёте, зависит от вашего банка."
 
+#: src/templates/reviews/partials/review_pagination.html:5
+msgid "Review pages"
+msgstr "Страницы отзывов"
+
+#: src/templates/reviews/partials/reviews_section.html:5
+msgid "Reviews"
+msgstr "Отзывы"
+
+#: src/templates/reviews/partials/reviews_section.html:10
+#, python-format
+msgid "out of 5, %(counter)s review"
+msgid_plural "out of 5, %(counter)s reviews"
+msgstr[0] "из 5, %(counter)s отзыв"
+msgstr[1] "из 5, %(counter)s отзыва"
+msgstr[2] "из 5, %(counter)s отзывов"
+msgstr[3] "из 5, %(counter)s отзыва"
+
+#: src/templates/reviews/partials/reviews_section.html:25
+#, python-format
+msgid "Rated %(rating)s out of 5"
+msgstr "Оценка %(rating)s из 5"
+
+#: src/templates/reviews/partials/reviews_section.html:27
+msgid "Verified buyer"
+msgstr "Подтверждённый покупатель"
+
+#: src/templates/reviews/partials/reviews_section.html:39
+msgid "No reviews yet."
+msgstr "Отзывов пока нет."
+
+#: src/templates/reviews/partials/reviews_section.html:54
+msgid "Submit review"
+msgstr "Оставить отзыв"
+
 #: src/templates/users/account.html:25
 msgid "Customer since"
 msgstr "Клиент с"
@@ -1058,7 +1186,7 @@ msgstr "Добавить адрес"
 msgid "Edit address"
 msgstr "Изменить адрес"
 
-#: src/templates/users/address_form.html:32
+#: src/templates/users/address_form.html:43
 msgid "Save address"
 msgstr "Сохранить адрес"
 
@@ -1173,7 +1301,7 @@ msgstr ""
 msgid "This is your login. It cannot be changed here."
 msgstr "Это ваш логин. Здесь его нельзя изменить."
 
-#: src/templates/users/profile.html:35
+#: src/templates/users/profile.html:46
 msgid "Save changes"
 msgstr "Сохранить изменения"
 

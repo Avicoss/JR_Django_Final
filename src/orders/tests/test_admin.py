@@ -90,6 +90,75 @@ def test_an_order_cannot_be_typed_in_or_deleted_from_the_admin() -> None:
     assert client.post(f"{ORDER_LIST_URL}{order.pk}/delete/").status_code == 403
 
 
+def advance_from_the_admin(client: Client, action: str, *orders: Order) -> object:
+    return client.post(
+        ORDER_LIST_URL,
+        {
+            "action": action,
+            "_selected_action": [str(order.pk) for order in orders],
+            "index": "0",
+        },
+        follow=True,
+        headers={"accept-language": "en"},
+    )
+
+
+def test_the_shipped_action_moves_a_paid_order_and_nothing_else() -> None:
+    paid = an_order(status=OrderStatus.PAID)
+    pending = an_order(status=OrderStatus.PENDING)
+
+    page = advance_from_the_admin(
+        an_administrator(), "mark_selected_orders_shipped", paid, pending
+    ).content.decode()  # type: ignore[attr-defined]
+
+    paid.refresh_from_db()
+    pending.refresh_from_db()
+    assert paid.status == OrderStatus.SHIPPED
+    assert pending.status == OrderStatus.PENDING
+    assert "1 order updated." in page
+    assert "1 order was left alone" in page
+
+
+def test_the_delivered_action_moves_a_shipped_order_and_nothing_else() -> None:
+    shipped = an_order(status=OrderStatus.SHIPPED)
+    paid = an_order(status=OrderStatus.PAID)
+
+    page = advance_from_the_admin(
+        an_administrator(), "mark_selected_orders_delivered", shipped, paid
+    ).content.decode()  # type: ignore[attr-defined]
+
+    shipped.refresh_from_db()
+    paid.refresh_from_db()
+    assert shipped.status == OrderStatus.DELIVERED
+    assert paid.status == OrderStatus.PAID
+    assert "1 order updated." in page
+    assert "1 order was left alone" in page
+
+
+@pytest.mark.parametrize(
+    ("action", "forbidden_status"),
+    [
+        ("mark_selected_orders_shipped", OrderStatus.PENDING),
+        ("mark_selected_orders_shipped", OrderStatus.SHIPPED),
+        ("mark_selected_orders_shipped", OrderStatus.DELIVERED),
+        ("mark_selected_orders_shipped", OrderStatus.CANCELLED),
+        ("mark_selected_orders_delivered", OrderStatus.PENDING),
+        ("mark_selected_orders_delivered", OrderStatus.PAID),
+        ("mark_selected_orders_delivered", OrderStatus.DELIVERED),
+        ("mark_selected_orders_delivered", OrderStatus.CANCELLED),
+    ],
+)
+def test_neither_action_moves_an_order_it_does_not_start_from(
+    action: str, forbidden_status: str
+) -> None:
+    order = an_order(status=forbidden_status)
+
+    advance_from_the_admin(an_administrator(), action, order)
+
+    order.refresh_from_db()
+    assert order.status == forbidden_status
+
+
 def test_the_change_form_offers_no_way_to_rewrite_the_status_or_the_money() -> None:
     """The status field is protected (ADR 0010) and the money is a record of the past.
 

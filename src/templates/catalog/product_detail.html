@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n reviews_tags %}
 
 {% block title %}{{ product.name }} · {% translate "Fishing tackle shop" %}{% endblock %}
 
@@ -131,5 +131,7 @@
         {% endif %}
       </div>
     </div>
+
+    {% product_reviews product request %}
   </div>
 {% endblock %}

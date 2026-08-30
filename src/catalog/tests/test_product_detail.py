@@ -232,7 +232,12 @@ def test_the_query_count_does_not_grow_with_the_number_of_variants_or_images(
     record_movement(variant=variant, kind=MovementKind.RECEIPT, quantity=5)
     ProductImageFactory.create(product=product)
 
-    with django_assert_num_queries(5):
+    # Six, not five: task 4.3 added the reviews section, which the product page renders
+    # through reviews.templatetags.product_reviews. Even with no review to show it
+    # still pages an empty list, and Paginator's own count is the sixth query -- flat
+    # regardless of how many reviews exist, which test_the_query_count_does_not_grow_
+    # with_the_number_of_reviews in reviews/tests/test_product_page.py is what proves.
+    with django_assert_num_queries(6):
         client.get(_url("query-budget-lure"))
 
     for index in range(6):
@@ -240,5 +245,5 @@ def test_the_query_count_does_not_grow_with_the_number_of_variants_or_images(
         record_movement(variant=extra_variant, kind=MovementKind.RECEIPT, quantity=1)
         ProductImageFactory.create(product=product)
 
-    with django_assert_num_queries(5):
+    with django_assert_num_queries(6):
         client.get(_url("query-budget-lure"))

@@ -1,12 +1,21 @@
-"""Just enough admin to cancel an order. The rest of order administration is task 6.1."""
+"""Just enough admin to cancel an order and move it along the state machine.
+
+Cancelling and the two transitions below cover what the warehouse actually needs before
+a review can be tested end to end (task 4.3): a delivered order is what turns a purchase
+into a right to review, and nothing before this task ever needed to reach that state by
+hand. Everything else -- editing an order, filtering the list, printing a manifest -- is
+task 6.1.
+"""
 
 from typing import TYPE_CHECKING
 
 from django.contrib import admin, messages
+from django.db import transaction
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
+from django_fsm import ConcurrentTransition, TransitionNotAllowed
 
 from orders.models import Order, OrderItem
 from orders.services import cancel_order
@@ -56,7 +65,11 @@ class OrderAdmin(OrderAdminBase):
     list_select_related = ("customer",)
     date_hierarchy = "created_at"
     inlines = (OrderItemInline,)
-    actions = ("cancel_selected_orders",)
+    actions = (
+        "cancel_selected_orders",
+        "mark_selected_orders_shipped",
+        "mark_selected_orders_delivered",
+    )
     # Everything an order records about a sale that has already happened. status is here
     # for a second reason as well: the field is protected (ADR 0010), so the only way out
     # of one state is a transition method, and a form that offered a dropdown would raise
@@ -117,3 +130,64 @@ class OrderAdmin(OrderAdminBase):
                 % {"count": untouched_count},
                 level=messages.WARNING,
             )
+
+    @admin.action(description=_("Mark the selected orders as shipped"))
+    def mark_selected_orders_shipped(self, request: HttpRequest, queryset: QuerySet[Order]) -> None:
+        self._advance_selected(request, queryset, "mark_shipped")
+
+    @admin.action(description=_("Mark the selected orders as delivered"))
+    def mark_selected_orders_delivered(
+        self, request: HttpRequest, queryset: QuerySet[Order]
+    ) -> None:
+        self._advance_selected(request, queryset, "mark_delivered")
+
+    def _advance_selected(
+        self, request: HttpRequest, queryset: QuerySet[Order], transition_name: str
+    ) -> None:
+        """Move every selected order across one edge of the state machine, or leave it.
+
+        Identifiers rather than the loaded rows, the same reason cancel_selected_orders
+        reads them again: the list was drawn some time before the button was pressed,
+        and an order that has since moved on its own answers "no" here, not a crash.
+        """
+        order_ids = list(queryset.values_list("pk", flat=True))
+        moved_count = sum(_advance_order(order_id, transition_name) for order_id in order_ids)
+        untouched_count = len(order_ids) - moved_count
+        self.message_user(
+            request,
+            ngettext("%(count)d order updated.", "%(count)d orders updated.", moved_count)
+            % {"count": moved_count},
+        )
+        if untouched_count:
+            self.message_user(
+                request,
+                ngettext(
+                    "%(count)d order was left alone: it is not in a state this action "
+                    "can move it from.",
+                    "%(count)d orders were left alone: they are not in a state this "
+                    "action can move them from.",
+                    untouched_count,
+                )
+                % {"count": untouched_count},
+                level=messages.WARNING,
+            )
+
+
+def _advance_order(order_id: int, transition_name: str) -> bool:
+    """Call one no-argument transition method on one order, inside its own transaction.
+
+    True if this call is the one that moved it. Mirrors orders.services._cancel_and_release's
+    shape: the order is read fresh rather than trusted from the admin's queryset, so a
+    transition somebody else's click already made land -- or a status this edge does not
+    start from -- is TransitionNotAllowed, and a transition raced by another request at
+    the same instant is ConcurrentTransition (ADR 0010). Both are an ordinary "no", not a
+    reason to fail the rest of the selection.
+    """
+    try:
+        with transaction.atomic():
+            order = Order.objects.get(pk=order_id)
+            getattr(order, transition_name)()
+            order.save(update_fields=["status", "updated_at"])
+    except (TransitionNotAllowed, ConcurrentTransition):
+        return False
+    return True
