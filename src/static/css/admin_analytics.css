@@ -1,0 +1,98 @@
+/* The analytics page's own styling, loaded only there.
+ *
+ * Bar heights are picked from a fixed set of classes rather than an inline style
+ * attribute: ADR 0011 closes style-src the same way it closes script-src, with no
+ * 'unsafe-inline', so a style="" written by the template would be dropped by the
+ * browser without a console error, exactly like the eval Alpine never gets asked for.
+ * {% widthratio %} in the template buckets each day into one of eleven levels instead.
+ */
+
+.analytics-period {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 20px;
+}
+
+.analytics-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0 0 24px;
+}
+
+.analytics-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+    padding: 12px 16px;
+    border: 1px solid var(--hairline-color, #e3e3e3);
+    border-radius: 4px;
+}
+
+.analytics-figure__label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--body-quiet-color, #666);
+}
+
+.analytics-figure__value {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.analytics-daily__bar-cell {
+    width: 160px;
+}
+
+.analytics-bar {
+    display: block;
+    height: 10px;
+    background: var(--primary, #79aec8);
+}
+
+.analytics-bar[data-level="0"] {
+    width: 2%;
+}
+
+.analytics-bar[data-level="1"] {
+    width: 10%;
+}
+
+.analytics-bar[data-level="2"] {
+    width: 20%;
+}
+
+.analytics-bar[data-level="3"] {
+    width: 30%;
+}
+
+.analytics-bar[data-level="4"] {
+    width: 40%;
+}
+
+.analytics-bar[data-level="5"] {
+    width: 50%;
+}
+
+.analytics-bar[data-level="6"] {
+    width: 60%;
+}
+
+.analytics-bar[data-level="7"] {
+    width: 70%;
+}
+
+.analytics-bar[data-level="8"] {
+    width: 80%;
+}
+
+.analytics-bar[data-level="9"] {
+    width: 90%;
+}
+
+.analytics-bar[data-level="10"] {
+    width: 100%;
+}

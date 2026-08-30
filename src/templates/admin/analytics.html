@@ -1,0 +1,89 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "css/admin_analytics.css" %}">{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+    &rsaquo; {% translate "Sales analytics" %}
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="get" class="analytics-period">
+    <label for="id_placed_after">{% translate "From" %}</label>
+    <input type="date" id="id_placed_after" name="placed_after" value="{{ date_from|date:"Y-m-d" }}">
+    <label for="id_placed_before">{% translate "To" %}</label>
+    <input type="date" id="id_placed_before" name="placed_before" value="{{ date_to|date:"Y-m-d" }}">
+    <input type="submit" value="{% translate "Update" %}">
+</form>
+
+<div class="analytics-summary">
+    <div class="analytics-figure">
+        <span class="analytics-figure__label">{% translate "Revenue" %}</span>
+        <span class="analytics-figure__value">{{ summary.revenue|floatformat:"0g" }}&nbsp;&#8372;</span>
+    </div>
+    <div class="analytics-figure">
+        <span class="analytics-figure__label">{% translate "Orders" %}</span>
+        <span class="analytics-figure__value">{{ summary.order_count }}</span>
+    </div>
+    <div class="analytics-figure">
+        <span class="analytics-figure__label">{% translate "Average order value" %}</span>
+        <span class="analytics-figure__value">{{ summary.average_order_value|floatformat:"0g" }}&nbsp;&#8372;</span>
+    </div>
+</div>
+
+<h2>{% translate "Top products" %}</h2>
+{% if top_products %}
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{% translate "Product" %}</th>
+            <th scope="col">{% translate "Quantity sold" %}</th>
+            <th scope="col">{% translate "Revenue" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for product in top_products %}
+        <tr>
+            <td>{{ product.name }}</td>
+            <td>{{ product.quantity_sold }}</td>
+            <td>{{ product.revenue|floatformat:"0g" }}&nbsp;&#8372;</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>{% translate "No orders in this period." %}</p>
+{% endif %}
+
+<h2>{% translate "Orders and revenue by day" %}</h2>
+{% if daily_figures %}
+<table class="analytics-daily">
+    <thead>
+        <tr>
+            <th scope="col">{% translate "Day" %}</th>
+            <th scope="col">{% translate "Orders" %}</th>
+            <th scope="col">{% translate "Revenue" %}</th>
+            <th scope="col"></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in daily_figures %}
+        <tr>
+            <td>{{ row.day|date:"Y-m-d" }}</td>
+            <td>{{ row.order_count }}</td>
+            <td>{{ row.revenue|floatformat:"0g" }}&nbsp;&#8372;</td>
+            <td class="analytics-daily__bar-cell">
+                {% widthratio row.revenue max_daily_revenue 10 as level %}
+                <span class="analytics-bar" data-level="{{ level }}"></span>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>{% translate "No orders in this period." %}</p>
+{% endif %}
+{% endblock %}

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 01:06+0300\n"
+"POT-Creation-Date: 2026-08-31 01:45+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -103,7 +103,7 @@ msgstr "Бренд"
 msgid "In stock only"
 msgstr "Лише в наявності"
 
-#: src/catalog/seo.py:115
+#: src/catalog/seo.py:115 src/templates/admin/analytics.html:8
 msgid "Home"
 msgstr "Головна"
 
@@ -143,6 +143,11 @@ msgstr "Є в наявності"
 msgid "Out of stock"
 msgstr "Немає в наявності"
 
+#: src/core/admin_site.py:93 src/templates/admin/analytics.html:9
+#: src/templates/admin/shop_index.html:12
+msgid "Sales analytics"
+msgstr "Аналітика продажів"
+
 #: src/inventory/admin.py:41
 msgid "availability"
 msgstr "доступність"
@@ -156,7 +161,7 @@ msgstr "Все зарезервовано"
 msgid "SKU"
 msgstr "Артикул"
 
-#: src/inventory/admin.py:87
+#: src/inventory/admin.py:87 src/templates/admin/analytics.html:42
 msgid "Product"
 msgstr "Товар"
 
@@ -245,11 +250,13 @@ msgstr "Статус"
 msgid "Any status"
 msgstr "Будь-який статус"
 
-#: src/orders/filters.py:25 src/templates/orders/partials/order_filters.html:16
+#: src/orders/filters.py:25 src/templates/admin/analytics.html:15
+#: src/templates/orders/partials/order_filters.html:16
 msgid "From"
 msgstr "Від"
 
-#: src/orders/filters.py:31 src/templates/orders/partials/order_filters.html:19
+#: src/orders/filters.py:31 src/templates/admin/analytics.html:17
+#: src/templates/orders/partials/order_filters.html:19
 msgid "To"
 msgstr "До"
 
@@ -525,6 +532,45 @@ msgstr ""
 "Ви надіслали це забагато разів за короткий час. Зачекайте кілька хвилин і "
 "спробуйте ще раз."
 
+#: src/templates/admin/analytics.html:19
+#: src/templates/cart/partials/cart_panel.html:55
+msgid "Update"
+msgstr "Оновити"
+
+#: src/templates/admin/analytics.html:24 src/templates/admin/analytics.html:44
+#: src/templates/admin/analytics.html:68
+msgid "Revenue"
+msgstr "Виторг"
+
+#: src/templates/admin/analytics.html:28 src/templates/admin/analytics.html:67
+#: src/templates/orders/partials/order_results.html:6
+msgid "Orders"
+msgstr "Замовлення"
+
+#: src/templates/admin/analytics.html:32
+msgid "Average order value"
+msgstr "Середній чек"
+
+#: src/templates/admin/analytics.html:37
+msgid "Top products"
+msgstr "Топ-продукти"
+
+#: src/templates/admin/analytics.html:43
+msgid "Quantity sold"
+msgstr "Продана кількість"
+
+#: src/templates/admin/analytics.html:58 src/templates/admin/analytics.html:87
+msgid "No orders in this period."
+msgstr "За цей період немає замовлень."
+
+#: src/templates/admin/analytics.html:61
+msgid "Orders and revenue by day"
+msgstr "Замовлення та виторг за днями"
+
+#: src/templates/admin/analytics.html:66
+msgid "Day"
+msgstr "День"
+
 #: src/templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
 msgstr ""
@@ -576,10 +622,6 @@ msgstr "Наразі немає в наявності."
 #: src/templates/catalog/product_detail.html:107
 msgid "Quantity"
 msgstr "Кількість"
-
-#: src/templates/cart/partials/cart_panel.html:55
-msgid "Update"
-msgstr "Оновити"
 
 #: src/templates/cart/partials/cart_panel.html:63
 msgid "Remove"
@@ -1003,10 +1045,6 @@ msgstr "Оформлено"
 #: src/templates/orders/partials/order_pagination.html:5
 msgid "Order history pages"
 msgstr "Сторінки історії замовлень"
-
-#: src/templates/orders/partials/order_results.html:6
-msgid "Orders"
-msgstr "Замовлення"
 
 #: src/templates/orders/partials/order_results.html:8
 #, python-format

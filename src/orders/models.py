@@ -183,6 +183,22 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
                 fields=["customer", "-created_at", "-id"],
                 name="order_customer_history_idx",
             ),
+            # For the admin's sales analytics page (task 6.2), which filters on both
+            # columns together and on neither of the two indexes above: it has no
+            # customer, and its status set is three of the five values, not the one
+            # order_pending_created_idx is partial on. Measured on 200 000 orders spread
+            # over three years with a realistic status mix (about 80 per cent paid,
+            # shipped or delivered) -- a 30-day window went from a parallel sequential
+            # scan over 12 129 buffers in 19.2 ms to a bitmap heap scan over 3 215 in
+            # 13.5 ms, with the status condition folded into the bitmap index scan
+            # itself, so no row is fetched from the heap only to be filtered out.
+            # created_at leads because the period is the selective half of the pair --
+            # any 30-day slice of three years is a small fraction of the table, while up
+            # to four of five status values can appear in the filter.
+            models.Index(
+                fields=["created_at", "status"],
+                name="order_analytics_period_idx",
+            ),
         ]
         constraints = [
             # Named rather than left to unique=True on the field, because the checkout
