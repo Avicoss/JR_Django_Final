@@ -29,6 +29,9 @@
     </form>
 
     <p class="auth-page__aside">
+      <a href="{% url 'users:password-reset' %}">{% translate "Forgot your password?" %}</a>
+    </p>
+    <p class="auth-page__aside">
       {% translate "New here?" %}
       <a href="{% url 'users:register' %}">{% translate "Create an account" %}</a>
     </p>

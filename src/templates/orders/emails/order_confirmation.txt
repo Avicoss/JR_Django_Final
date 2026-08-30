@@ -1,0 +1,18 @@
+{% load i18n %}{% blocktranslate with number=order.number %}Order {{ number }}{% endblocktranslate %}
+
+{% translate "We have your order. Quote this number if you write to us about it." %}
+
+{% translate "Items" %}
+{% for item in order.items.all %}- {{ item.product_name }} ({{ item.variant_name }}) x{{ item.quantity }} -- {{ item.line_total.amount|floatformat:"0g" }} ₴
+{% endfor %}
+{% translate "Items" %}: {{ order.items_subtotal|floatformat:"0g" }} ₴
+{% translate "Delivery" %} ({{ order.shipping_method_name }}): {{ order.shipping_cost|floatformat:"0g" }} ₴
+{% translate "Total" %}: {{ order.total_price|floatformat:"0g" }} ₴
+
+{% translate "Delivery address" %}
+{{ order.recipient_name }}
+{{ order.recipient_phone }}
+{{ order.street }} {{ order.building }}{% if order.apartment %}, {% translate "apt." %} {{ order.apartment }}{% endif %}
+{{ order.postal_code }} {{ order.city }}, {{ order.region }}
+
+{% translate "We will write to" %} {{ order.contact_email }}

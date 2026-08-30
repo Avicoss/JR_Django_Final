@@ -14,7 +14,7 @@ sometimes after that, so a second copy is ordinary traffic and not an incident. 
 whole of that second defence is one unique index on the gateway's own event identifier
 -- the first INSERT wins, the second is refused by PostgreSQL, and the refusal is
 answered with the payment that already exists rather than with a second payment, a
-second transition and, once task 3.6 lands, a second confirmation email.
+second transition and a second confirmation email queued behind it.
 """
 
 import secrets
@@ -26,6 +26,7 @@ from django.utils import timezone
 
 from core.exceptions import DomainError
 from core.money import Money
+from core.services import enqueue_message
 from orders.models import Order, OrderStatus
 from payments.models import (
     Payment,
@@ -45,6 +46,10 @@ logger = structlog.get_logger(__name__)
 EVENT_CONSTRAINT = "payment_provider_event_id_unique"
 UNMATCHED_EVENT_CONSTRAINT = "unmatched_provider_event_id_unique"
 OPEN_ATTEMPT_CONSTRAINT = "one_open_payment_attempt_per_order"
+
+# Registered by payments.tasks under this exact name; read from here rather than typed
+# again there, so that renaming the task cannot leave the enqueue call naming the old one.
+PAYMENT_CONFIRMATION_TASK = "payments.send_payment_confirmation"
 
 # Thirty-two bytes from the system CSPRNG, urlsafe-encoded, the same as the checkout's
 # own key. It travels to the gateway and authorises opening a payment against one order,
@@ -194,10 +199,11 @@ def _record_once(notification: PaymentNotification) -> Payment:
         return payment
     order.mark_paid()
     order.save(update_fields=["status", "updated_at"])
-    # TODO(order-confirmation): task 3.6 writes the confirmation to the outbox here,
-    # inside this transaction (ADR 0004). It is left out deliberately rather than
-    # forgotten: nothing consumes the message yet, and one no consumer can accept would
-    # collect failed attempts until the dispatcher gave up on it and marked it dead.
+    # Written in the same transaction as the payment and the order transition (ADR
+    # 0004): if the notification turns out to be a duplicate the caller answers with
+    # (the IntegrityError branch of record_payment_notification), everything here,
+    # this message included, unwinds with it and no second confirmation is queued.
+    enqueue_message(PAYMENT_CONFIRMATION_TASK, {"payment_id": payment.pk})
     return payment
 
 

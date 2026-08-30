@@ -50,6 +50,11 @@ class Payment(TimestampedModel):
     # made loud instead. Refunding is a decision about money and belongs to a person
     # with a policy, not to this code (task 3.7).
     needs_manual_review = models.BooleanField(default=False)
+    # Set by payments.tasks.send_payment_confirmation once the email has actually gone
+    # out, never by anything else. Delivery is at-least-once (ADR 0004): the same
+    # message can reach the consumer twice, and this column, checked before sending and
+    # written after, is what makes the second arrival a no-op instead of a second email.
+    confirmation_email_sent_at = models.DateTimeField(null=True, default=None)
 
     class Meta:
         # Newest first: the admin opens on this table to answer "did this order pay",

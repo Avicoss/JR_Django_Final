@@ -217,6 +217,10 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="shop@example.com")
+# Where orders.tasks.send_admin_order_notification writes. A shop with more than one
+# person watching orders is a mailing list at this address, not a setting that grows a
+# second name.
+SHOP_ADMIN_EMAIL = env("SHOP_ADMIN_EMAIL", default="admin@example.com")
 
 CELERY_BROKER_URL = f"{REDIS_URL}/0"
 CELERY_RESULT_BACKEND = f"{REDIS_URL}/0"

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 17:15+0300\n"
+"POT-Creation-Date: 2026-08-30 17:40+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -271,11 +271,11 @@ msgstr "Успешный"
 msgid "Failed"
 msgstr "Неудачный"
 
-#: src/payments/models.py:116
+#: src/payments/models.py:121
 msgid "No order of that number"
 msgstr "Заказа с таким номером нет"
 
-#: src/payments/models.py:117
+#: src/payments/models.py:122
 msgid "Not the amount the order owes"
 msgstr "Сумма не совпадает с суммой заказа"
 
@@ -300,6 +300,10 @@ msgstr "Отделение перевозчика"
 #: src/templates/partials/site_footer.html:31 src/templates/users/login.html:4
 #: src/templates/users/password_change.html:4
 #: src/templates/users/password_change_done.html:4
+#: src/templates/users/password_reset.html:4
+#: src/templates/users/password_reset_complete.html:4
+#: src/templates/users/password_reset_confirm.html:4
+#: src/templates/users/password_reset_done.html:4
 #: src/templates/users/register.html:4 src/templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
@@ -374,6 +378,10 @@ msgstr "Сумма строки"
 
 #: src/templates/cart/partials/cart_panel.html:79
 #: src/templates/orders/detail.html:59
+#: src/templates/orders/emails/admin_order_notification.html:28
+#: src/templates/orders/emails/admin_order_notification.txt:8
+#: src/templates/orders/emails/order_confirmation.html:32
+#: src/templates/orders/emails/order_confirmation.txt:10
 #: src/templates/orders/partials/shipping_cost.html:19
 msgid "Total"
 msgstr "Итого"
@@ -557,6 +565,10 @@ msgstr ""
 msgid "Filters"
 msgstr "Фильтры"
 
+#: src/templates/emails/base.html:29
+msgid "This is an automated message; please do not reply to it."
+msgstr "Это автоматическое сообщение, не отвечайте на него."
+
 #: src/templates/home.html:8
 msgid "Everything for the next cast"
 msgstr "Всё для следующего заброса"
@@ -611,6 +623,10 @@ msgid "Your order"
 msgstr "Ваш заказ"
 
 #: src/templates/orders/checkout.html:120 src/templates/orders/detail.html:51
+#: src/templates/orders/emails/admin_order_notification.txt:5
+#: src/templates/orders/emails/order_confirmation.html:24
+#: src/templates/orders/emails/order_confirmation.txt:5
+#: src/templates/orders/emails/order_confirmation.txt:8
 msgid "Items"
 msgstr "Товары"
 
@@ -627,6 +643,8 @@ msgid "Your cart is empty, so there is nothing to check out yet."
 msgstr "Ваша корзина пуста, поэтому оформлять пока нечего."
 
 #: src/templates/orders/detail.html:4 src/templates/orders/detail.html:10
+#: src/templates/orders/emails/order_confirmation.html:7
+#: src/templates/orders/emails/order_confirmation.txt:1
 #, python-format
 msgid "Order %(number)s"
 msgstr "Заказ %(number)s"
@@ -636,6 +654,8 @@ msgid "Thank you"
 msgstr "Спасибо"
 
 #: src/templates/orders/detail.html:11
+#: src/templates/orders/emails/order_confirmation.html:8
+#: src/templates/orders/emails/order_confirmation.txt:3
 msgid "We have your order. Quote this number if you write to us about it."
 msgstr ""
 "Мы получили ваш заказ. Называйте этот номер, если будете писать нам о нём."
@@ -653,17 +673,58 @@ msgid "Pay for this order"
 msgstr "Оплатить заказ"
 
 #: src/templates/orders/detail.html:55 src/templates/orders/detail.html:65
+#: src/templates/orders/emails/admin_order_notification.html:24
+#: src/templates/orders/emails/order_confirmation.html:28
+#: src/templates/orders/emails/order_confirmation.txt:9
 #: src/templates/orders/partials/shipping_cost.html:9
+#: src/templates/payments/emails/payment_confirmation.html:9
+#: src/templates/payments/emails/payment_confirmation.txt:5
 msgid "Delivery"
 msgstr "Доставка"
 
 #: src/templates/orders/detail.html:70
+#: src/templates/orders/emails/admin_order_notification.html:36
+#: src/templates/orders/emails/admin_order_notification.txt:12
+#: src/templates/orders/emails/order_confirmation.html:41
+#: src/templates/orders/emails/order_confirmation.txt:15
 msgid "apt."
 msgstr "кв."
 
 #: src/templates/orders/detail.html:74
+#: src/templates/orders/emails/order_confirmation.html:45
+#: src/templates/orders/emails/order_confirmation.txt:18
 msgid "We will write to"
 msgstr "Мы напишем на"
+
+#: src/templates/orders/emails/admin_order_notification.html:4
+#: src/templates/orders/emails/admin_order_notification.html:7
+#: src/templates/orders/emails/admin_order_notification.txt:1
+#: src/templates/orders/emails/admin_order_notification_subject.txt:1
+#, python-format
+msgid "New order %(number)s"
+msgstr "Новый заказ %(number)s"
+
+#: src/templates/orders/emails/admin_order_notification.html:8
+#: src/templates/orders/emails/admin_order_notification.txt:3
+msgid "Customer"
+msgstr "Покупатель"
+
+#: src/templates/orders/emails/admin_order_notification.html:33
+#: src/templates/orders/emails/admin_order_notification.txt:10
+#: src/templates/orders/emails/order_confirmation.html:37
+#: src/templates/orders/emails/order_confirmation.txt:12
+msgid "Delivery address"
+msgstr "Адрес доставки"
+
+#: src/templates/orders/emails/admin_order_notification.txt:8
+msgid "delivery"
+msgstr "доставка"
+
+#: src/templates/orders/emails/order_confirmation.html:4
+#: src/templates/orders/emails/order_confirmation_subject.txt:1
+#, python-format
+msgid "Order %(number)s received"
+msgstr "Заказ %(number)s получен"
 
 #: src/templates/orders/partials/shipping_cost.html:12
 msgid "Free"
@@ -708,6 +769,7 @@ msgstr "Выйти"
 
 #: src/templates/partials/site_header.html:45 src/templates/users/login.html:4
 #: src/templates/users/login.html:9 src/templates/users/login.html:28
+#: src/templates/users/password_reset_complete.html:11
 #: src/templates/users/register.html:31
 #: src/templates/users/register_done.html:15
 msgid "Log in"
@@ -729,11 +791,64 @@ msgstr "Ищем…"
 msgid "Product categories"
 msgstr "Категории товаров"
 
+#: src/templates/payments/emails/payment_confirmation.html:4
+#: src/templates/payments/emails/payment_confirmation.html:7
+#: src/templates/payments/emails/payment_confirmation.txt:1
+#: src/templates/payments/emails/payment_confirmation_subject.txt:1
+#, python-format
+msgid "Payment received for order %(number)s"
+msgstr "Оплата заказа %(number)s получена"
+
+#: src/templates/payments/emails/payment_confirmation.html:8
+#: src/templates/payments/emails/payment_confirmation.txt:3
+#, python-format
+msgid ""
+"We received your payment of %(amount)s ₴. Your order is now being prepared."
+msgstr "Мы получили вашу оплату на сумму %(amount)s ₴. Заказ уже готовят."
+
+#: src/templates/users/emails/password_reset.html:4
+#: src/templates/users/emails/password_reset.html:7
+#: src/templates/users/emails/password_reset.txt:1
+#: src/templates/users/emails/password_reset_subject.txt:1
+#: src/templates/users/password_reset.html:4
+#: src/templates/users/password_reset.html:9
+#: src/templates/users/password_reset_confirm.html:29
+msgid "Reset your password"
+msgstr "Сброс пароля"
+
+#: src/templates/users/emails/password_reset.html:8
+#: src/templates/users/emails/password_reset.txt:3
+msgid ""
+"Somebody asked to reset the password for this account. If it was you, follow "
+"this link to choose a new one:"
+msgstr ""
+"Кто-то запросил сброс пароля для этого аккаунта. Если это были вы, "
+"перейдите по ссылке, чтобы выбрать новый:"
+
+#: src/templates/users/emails/password_reset.html:9
+#: src/templates/users/password_reset_confirm.html:4
+#: src/templates/users/password_reset_confirm.html:10
+msgid "Choose a new password"
+msgstr "Выбрать новый пароль"
+
+#: src/templates/users/emails/password_reset.html:10
+#: src/templates/users/emails/password_reset.txt:7
+msgid ""
+"If you did not ask for this, ignore this email and your password will stay "
+"the same."
+msgstr ""
+"Если вы не делали этот запрос, просто проигнорируйте это письмо — пароль "
+"останется прежним."
+
 #: src/templates/users/login.html:32
+msgid "Forgot your password?"
+msgstr "Забыли пароль?"
+
+#: src/templates/users/login.html:35
 msgid "New here?"
 msgstr "Впервые здесь?"
 
-#: src/templates/users/login.html:33 src/templates/users/register.html:4
+#: src/templates/users/login.html:36 src/templates/users/register.html:4
 #: src/templates/users/register.html:9
 msgid "Create an account"
 msgstr "Создать аккаунт"
@@ -752,6 +867,56 @@ msgstr "Пароль изменён"
 #: src/templates/users/password_change_done.html:10
 msgid "Your password has been updated."
 msgstr "Ваш пароль обновлён."
+
+#: src/templates/users/password_reset.html:11
+msgid ""
+"Enter the address you signed up with and we will send a link to choose a new "
+"password."
+msgstr ""
+"Укажите адрес, который использовали при регистрации, и мы отправим ссылку "
+"для установки нового пароля."
+
+#: src/templates/users/password_reset.html:24
+msgid "Send reset link"
+msgstr "Отправить ссылку"
+
+#: src/templates/users/password_reset.html:28
+#: src/templates/users/password_reset_done.html:15
+msgid "Back to log in"
+msgstr "Вернуться ко входу"
+
+#: src/templates/users/password_reset_complete.html:4
+#: src/templates/users/password_reset_complete.html:9
+msgid "Password reset"
+msgstr "Пароль сброшен"
+
+#: src/templates/users/password_reset_complete.html:10
+msgid "Your password has been set. You can log in with it now."
+msgstr "Ваш пароль установлен. Теперь вы можете войти с ним."
+
+#: src/templates/users/password_reset_confirm.html:23
+msgid "Set new password"
+msgstr "Установить новый пароль"
+
+#: src/templates/users/password_reset_confirm.html:27
+msgid "This link no longer works"
+msgstr "Эта ссылка больше не работает"
+
+#: src/templates/users/password_reset_confirm.html:28
+msgid "It may have already been used, or it has expired. Request a new one."
+msgstr "Возможно, она уже использована или истёк срок действия. Запросите новую."
+
+#: src/templates/users/password_reset_done.html:4
+#: src/templates/users/password_reset_done.html:11
+msgid "Check your email"
+msgstr "Проверьте почту"
+
+#: src/templates/users/password_reset_done.html:13
+msgid ""
+"If that address has an account, we have sent a link to reset its password."
+msgstr ""
+"Если на этот адрес зарегистрирован аккаунт, мы отправили ссылку для сброса "
+"пароля."
 
 #: src/templates/users/register.html:11
 msgid ""

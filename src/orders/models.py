@@ -109,6 +109,22 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
     # settings. A settings value is what the shop sells in today; an order has to keep
     # saying what it was actually paid in on the day a second currency appears.
     currency = models.CharField(max_length=3, default=settings.SHOP_CURRENCY)
+    # The language LocaleMiddleware had active for the request that placed this order,
+    # copied here for the same reason contact_email and recipient_name are: a
+    # confirmation is written by a Celery worker, which has no request and no session to
+    # read a language from, and a payment confirmation can be written days later, by
+    # which time nothing about the customer's current browsing says what language they
+    # checked out in. The order is the one place that memory survives.
+    language = models.CharField(
+        max_length=2, choices=settings.LANGUAGES, default=settings.LANGUAGE_CODE
+    )
+    # Set by the outbox consumers of ADR 0004 once the send has actually gone out, never
+    # by anything else. Delivery is at-least-once, so the same message can reach the
+    # consumer twice; the consumer's idempotency is this column, checked before sending
+    # and written after, not the outbox row, which only promises the message reached the
+    # broker.
+    confirmation_email_sent_at = models.DateTimeField(null=True, default=None)
+    admin_notification_sent_at = models.DateTimeField(null=True, default=None)
 
     # The account's address book can be edited or emptied after the order is placed, so
     # the confirmation and the courier both read these copies instead (ADR 0009's

@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block subject %}{% blocktranslate with number=order.number %}Payment received for order {{ number }}{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+  <h1>{% blocktranslate with number=order.number %}Payment received for order {{ number }}{% endblocktranslate %}</h1>
+  <p>{% blocktranslate with amount=payment.amount|floatformat:"0g" %}We received your payment of {{ amount }} ₴. Your order is now being prepared.{% endblocktranslate %}</p>
+  <p>{% translate "Delivery" %}: {{ order.shipping_method_name }}</p>
+{% endblock %}

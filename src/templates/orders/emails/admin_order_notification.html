@@ -1,0 +1,39 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block subject %}{% blocktranslate with number=order.number %}New order {{ number }}{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+  <h1>{% blocktranslate with number=order.number %}New order {{ number }}{% endblocktranslate %}</h1>
+  <p>{% translate "Customer" %}: <span translate="no">{{ order.contact_email }}</span>, {{ order.contact_phone }}</p>
+
+  <table>
+    {% for item in order.items.all %}
+      <tr>
+        <td>
+          {{ item.product_name }} ({{ item.variant_name }})<br>
+          <span translate="no">{{ item.variant_sku }}</span> &middot; {{ item.quantity }} &times; {{ item.unit_price|floatformat:"0g" }}&nbsp;&#8372;
+        </td>
+        <td style="text-align:right; white-space:nowrap;">{{ item.line_total.amount|floatformat:"0g" }}&nbsp;&#8372;</td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <table class="totals">
+    <tr>
+      <td>{% translate "Delivery" %} ({{ order.shipping_method_name }})</td>
+      <td style="text-align:right;">{{ order.shipping_cost|floatformat:"0g" }}&nbsp;&#8372;</td>
+    </tr>
+    <tr class="totals-final">
+      <td>{% translate "Total" %}</td>
+      <td style="text-align:right;">{{ order.total_price|floatformat:"0g" }}&nbsp;&#8372;</td>
+    </tr>
+  </table>
+
+  <h2>{% translate "Delivery address" %}</h2>
+  <p>
+    {{ order.recipient_name }}, {{ order.recipient_phone }}<br>
+    {{ order.street }} {{ order.building }}{% if order.apartment %}, {% translate "apt." %} {{ order.apartment }}{% endif %}<br>
+    {{ order.postal_code }} {{ order.city }}, {{ order.region }}
+  </p>
+{% endblock %}
