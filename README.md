@@ -58,6 +58,20 @@ cp .env.example .env
 The production settings refuse to start while `DJANGO_SECRET_KEY` still holds the
 placeholder from the example file.
 
+These have no default at all, and the application refuses to start without them:
+
+    DJANGO_SECRET_KEY        DATABASE_URL             REDIS_URL
+    AWS_ACCESS_KEY_ID        AWS_SECRET_ACCESS_KEY    AWS_STORAGE_BUCKET_NAME
+    EMAIL_HOST               PAYMENT_WEBHOOK_SECRET
+
+`PAYMENT_WEBHOOK_SECRET` is the only lock on the public payment webhook, which is
+unauthenticated by design because the caller is a payment gateway. A default the
+repository knows would be the same as no lock, so there is none.
+
+Compose reads `.env.example` as a fallback and therefore starts a fresh clone without
+any of them being set. Anything run outside Compose reads `.env` alone, and each of
+these has to be in it.
+
 ## Development
 
 ```
