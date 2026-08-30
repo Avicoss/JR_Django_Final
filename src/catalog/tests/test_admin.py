@@ -114,3 +114,30 @@ def test_the_variant_change_page_opens(admin_client: Client) -> None:
     response = admin_client.get(reverse("admin:catalog_productvariant_change", args=[variant.pk]))
 
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_the_product_list_can_be_filtered_by_category(admin_client: Client) -> None:
+    wanted_category = CategoryFactory.create(name="Reels", slug="reels")
+    wanted = ProductFactory.create(category=wanted_category)
+    ProductFactory.create(category=CategoryFactory.create(name="Rods", slug="rods"))
+
+    response = admin_client.get(
+        reverse("admin:catalog_product_changelist"), {"category__id__exact": wanted_category.pk}
+    )
+
+    assert [row.pk for row in response.context["cl"].result_list] == [wanted.pk]
+
+
+@pytest.mark.django_db
+def test_the_variant_list_can_be_filtered_by_product(admin_client: Client) -> None:
+    wanted_product = ProductFactory.create()
+    wanted_variant = ProductVariantFactory.create(product=wanted_product)
+    ProductVariantFactory.create()
+
+    response = admin_client.get(
+        reverse("admin:catalog_productvariant_changelist"),
+        {"product__id__exact": wanted_product.pk},
+    )
+
+    assert [row.pk for row in response.context["cl"].result_list] == [wanted_variant.pk]

@@ -35,6 +35,7 @@ class CategoryAdmin(CategoryAdminBase, TreeAdmin):
     # what the drag-and-drop change list posts to.
     form = movenodeform_factory(Category)
     list_display = ("name", "slug", "is_active")
+    list_filter = ("is_active",)
     search_fields = ("name", "slug")
     # The slug is one value for all three languages (ADR 0005), so it is filled from one
     # named column rather than from whichever language the editor happens to be in.
@@ -64,7 +65,7 @@ class ProductImageInline(ProductImageInlineBase):
 @admin.register(Product)
 class ProductAdmin(ProductAdminBase):
     list_display = ("name", "category", "brand", "is_active", "updated_at")
-    list_filter = ("is_active", "brand")
+    list_filter = ("is_active", "category", "brand")
     search_fields = ("name", "slug")
     list_select_related = ("category", "brand")
     autocomplete_fields = ("category", "brand")
@@ -76,7 +77,7 @@ class ProductAdmin(ProductAdminBase):
 @admin.register(ProductVariant)
 class ProductVariantAdmin(ProductVariantAdminBase):
     list_display = ("sku", "name", "product", "price", "is_active")
-    list_filter = ("is_active",)
+    list_filter = ("is_active", "product")
     search_fields = ("sku", "name", "product__name")
     list_select_related = ("product",)
     autocomplete_fields = ("product",)
