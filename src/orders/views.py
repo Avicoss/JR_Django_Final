@@ -9,6 +9,7 @@ hands it to orders.services.place_order and turns whatever comes back -- an orde
 typed refusal -- into a page.
 """
 
+from collections.abc import Mapping
 from typing import cast
 
 from django.contrib.auth.decorators import login_required
@@ -19,6 +20,7 @@ from django.views.decorators.http import require_http_methods
 
 from cart.selectors import CartContents, get_cart_contents
 from cart.services import get_cart
+from core.money import Money
 from inventory.services import InsufficientStock
 from orders.forms import CheckoutForm
 from orders.selectors import checkout_initial, get_customer_order
@@ -29,14 +31,24 @@ from orders.services import (
     new_idempotency_key,
     place_order,
 )
+from shipping.ports import (
+    AddressNotServiceable,
+    ShippingAddress,
+    ShippingLine,
+    UnknownShippingMethod,
+)
+from shipping.services import get_shipping_provider
 from users.models import User
 
 CHECKOUT_TEMPLATE = "orders/checkout.html"
+SHIPPING_COST_TEMPLATE = "orders/partials/shipping_cost.html"
 
-# The two families of refusal a customer can be told about: the checkout's own, and the
-# warehouse's. Anything else raised out of the service is a defect and belongs on the
-# error page, not in a sentence about the cart.
-CheckoutRefusal = CheckoutRefused | InsufficientStock
+# The families of refusal a customer can be told about: the checkout's own, the
+# warehouse's, and the carrier's. Anything else raised out of the service is a defect
+# and belongs on the error page, not in a sentence about the cart.
+CheckoutRefusal = (
+    CheckoutRefused | InsufficientStock | AddressNotServiceable | UnknownShippingMethod
+)
 
 
 @login_required
@@ -46,9 +58,41 @@ def checkout(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         return _place_the_order(request, customer)
     # Drawn once per rendering of the page, so that every form a customer has open is a
-    # separate intention to buy and every copy of one form is the same intention.
-    initial = checkout_initial(customer) | {"idempotency_key": new_idempotency_key()}
+    # separate intention to buy and every copy of one form is the same intention. The
+    # delivery method defaults to whichever the active driver lists first, so the page
+    # never assumes a code -- self_pickup among them -- that only the mock happens to
+    # offer.
+    initial = checkout_initial(customer) | {
+        "idempotency_key": new_idempotency_key(),
+        "shipping_method": _default_shipping_method_code(),
+    }
     return _render_checkout(request, customer, CheckoutForm(initial=initial))
+
+
+@login_required
+@require_http_methods(["POST"])
+def checkout_shipping_cost(request: HttpRequest) -> HttpResponse:
+    """The delivery cost htmx swaps in when the customer changes the method.
+
+    Reachable without JavaScript in the sense that nothing depends on it: the radio
+    buttons are ordinary form controls, and a plain POST of the whole form computes the
+    same figure through the same call inside place_order. This endpoint only saves the
+    round trip of a full page render when htmx is there to make it.
+    """
+    customer = _customer_of(request)
+    contents = get_cart_contents(get_cart(customer, request.session))
+    method_code = request.POST.get("shipping_method") or _default_shipping_method_code()
+    shipping_cost, shipping_error = _shipping_quote(method_code, request.POST, contents)
+    grand_total = contents.total + shipping_cost if shipping_cost is not None else None
+    return render(
+        request,
+        SHIPPING_COST_TEMPLATE,
+        {
+            "shipping_cost": shipping_cost,
+            "shipping_error": shipping_error,
+            "grand_total": grand_total,
+        },
+    )
 
 
 @login_required
@@ -71,8 +115,14 @@ def _place_the_order(request: HttpRequest, customer: User) -> HttpResponse:
             customer=customer,
             delivery=form.delivery_details(),
             idempotency_key=form.cleaned_data["idempotency_key"],
+            shipping_method_code=form.cleaned_data["shipping_method"],
         )
-    except (CheckoutRefused, InsufficientStock) as refusal:
+    except (
+        CheckoutRefused,
+        InsufficientStock,
+        AddressNotServiceable,
+        UnknownShippingMethod,
+    ) as refusal:
         return _render_checkout(request, customer, form, refusal=refusal)
     # A redirect and not a rendered page: the order exists now, and a customer who
     # reloads the answer must not be re-posting the form that placed it.
@@ -86,6 +136,13 @@ def _render_checkout(
     refusal: CheckoutRefusal | None = None,
 ) -> HttpResponse:
     contents = get_cart_contents(get_cart(customer, request.session))
+    # The same source the browser is about to submit: form.data once the page has been
+    # posted (valid or not), form.initial before it ever has. Either way this is a
+    # preview of the exact call place_order makes, not a second opinion of its own.
+    source: Mapping[str, object] = form.data if form.is_bound else form.initial
+    method_code = str(source.get("shipping_method") or _default_shipping_method_code())
+    shipping_cost, shipping_error = _shipping_quote(method_code, source, contents)
+    grand_total = contents.total + shipping_cost if shipping_cost is not None else None
     return render(
         request,
         CHECKOUT_TEMPLATE,
@@ -98,6 +155,9 @@ def _render_checkout(
             # read rather than by a second query.
             "cart_item_count": contents.item_count,
             "checkout_error": _refusal_message(refusal, contents) if refusal is not None else "",
+            "shipping_cost": shipping_cost,
+            "shipping_error": shipping_error,
+            "grand_total": grand_total,
         },
     )
 
@@ -112,7 +172,50 @@ def _refusal_message(refusal: CheckoutRefusal, contents: CartContents) -> str:
         ) % {"product": refusal.product_name, "variant": refusal.variant_name}
     if isinstance(refusal, IdempotencyKeyRejected):
         return gettext("This checkout form has expired. Reload the page and try again.")
+    if isinstance(refusal, (AddressNotServiceable, UnknownShippingMethod)):
+        return _shipping_refusal_message(refusal)
     return gettext("Your cart is empty, so there is nothing to order.")
+
+
+def _shipping_quote(
+    method_code: str, address_fields: Mapping[str, object], contents: CartContents
+) -> tuple[Money | None, str]:
+    """The cost to show for `method_code`, or the sentence to show instead of a price.
+
+    Calls the same port method place_order calls at submission, under the same
+    settings, so a figure shown here can never disagree with the one an order gets.
+    """
+    provider = get_shipping_provider()
+    address = ShippingAddress(
+        # The storefront collects no country (3.3's decision, unchanged here): the shop
+        # ships within Ukraine only, so every address this page can build is one.
+        country="UA",
+        region=str(address_fields.get("region", "")),
+        city=str(address_fields.get("city", "")),
+        street=str(address_fields.get("street", "")),
+        building=str(address_fields.get("building", "")),
+        postal_code=str(address_fields.get("postal_code", "")),
+    )
+    lines = [
+        ShippingLine(quantity=line.item.quantity, unit_price=line.item.variant.price_money)
+        for line in contents.lines
+    ]
+    try:
+        return provider.quote(method_code, lines=lines, address=address), ""
+    except (AddressNotServiceable, UnknownShippingMethod) as refusal:
+        return None, _shipping_refusal_message(refusal)
+
+
+def _shipping_refusal_message(refusal: AddressNotServiceable | UnknownShippingMethod) -> str:
+    if isinstance(refusal, UnknownShippingMethod):
+        return gettext("Choose a delivery method to continue.")
+    if refusal.reason == AddressNotServiceable.OUTSIDE_UKRAINE:
+        return gettext("We currently deliver within Ukraine only.")
+    return gettext("Courier delivery is only available within %(city)s.") % {"city": refusal.detail}
+
+
+def _default_shipping_method_code() -> str:
+    return get_shipping_provider().list_methods()[0].code
 
 
 def _stock_message(refusal: InsufficientStock, contents: CartContents) -> str:

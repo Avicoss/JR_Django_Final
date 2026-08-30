@@ -1,0 +1,22 @@
+{% load i18n %}
+{# Swapped in whole by htmx on every change of the delivery method, and rendered #}
+{# inline the first time the page loads without any script at all. Either way this #}
+{# is the same figure orders.services.place_order computes again at submission. #}
+{% if shipping_error %}
+  <p class="checkout-summary__line checkout-summary__line--error" role="alert">{{ shipping_error }}</p>
+{% else %}
+  <p class="checkout-summary__line">
+    <span>{% translate "Delivery" %}</span>
+    <span>
+      {% if shipping_cost.amount == 0 %}
+        {% translate "Free" %}
+      {% else %}
+        {{ shipping_cost.amount|floatformat:"0g" }}&nbsp;&#8372;
+      {% endif %}
+    </span>
+  </p>
+  <p class="checkout-summary__line checkout-summary__line--total">
+    <strong>{% translate "Total" %}</strong>
+    <strong>{{ grand_total.amount|floatformat:"0g" }}&nbsp;&#8372;</strong>
+  </p>
+{% endif %}

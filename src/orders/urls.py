@@ -1,6 +1,6 @@
 from django.urls import path
 
-from orders.views import checkout, order_detail
+from orders.views import checkout, checkout_shipping_cost, order_detail
 
 app_name = "orders"
 
@@ -9,5 +9,8 @@ app_name = "orders"
 # fifty random bits rather than an integer somebody can walk.
 urlpatterns = [
     path("checkout/", checkout, name="checkout"),
+    # htmx-only: recomputes the delivery cost when the method changes, without a page
+    # reload. A plain POST to `checkout` above works identically without this route.
+    path("checkout/shipping-cost/", checkout_shipping_cost, name="checkout-shipping-cost"),
     path("orders/<str:number>/", order_detail, name="detail"),
 ]

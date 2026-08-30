@@ -1,10 +1,13 @@
 import threading
 from collections.abc import Sequence
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
 from django.contrib.sessions.backends.db import SessionStore
 from django.db import IntegrityError, connection
+from django.utils.translation import override
+from pytest_django.fixtures import Settings
 
 from cart.models import Cart, CartItem
 from cart.services import add_to_cart, get_or_create_cart
@@ -22,10 +25,17 @@ from orders.services import (
     new_idempotency_key,
     place_order,
 )
+from shipping.ports import AddressNotServiceable, UnknownShippingMethod
+from shipping.services import CARRIER_BRANCH, COURIER, SELF_PICKUP
 from users.models import User
 from users.tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
+
+# Free and address-independent, so tests that are not about shipping at all -- most of
+# this file -- get the same items_subtotal-equals-total arithmetic they had before
+# shipping existed. Tests of the shipping figure itself pick their own method.
+SHIPPING_METHOD = SELF_PICKUP
 
 DELIVERY = DeliveryDetails(
     contact_email="taras@example.com",
@@ -68,7 +78,11 @@ def test_a_cart_becomes_an_order_with_the_stock_reserved_and_the_lines_gone() ->
     cart = a_cart_of(customer, (rod, 2), (reel, 1))
 
     order = place_order(
-        cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
     )
 
     assert order.customer == customer
@@ -86,7 +100,11 @@ def test_the_order_copies_the_address_and_the_contacts_it_was_given() -> None:
     cart = a_cart_of(customer, (a_variant(), 1))
 
     order = place_order(
-        cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
     )
 
     assert order.contact_email == DELIVERY.contact_email
@@ -108,7 +126,11 @@ def test_the_total_is_the_sum_of_the_lines_and_the_database_agrees() -> None:
     cart = a_cart_of(customer, (rod, 2), (reel, 1))
 
     order = place_order(
-        cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
     )
 
     expected = Decimal("2450.00") * 2 + Decimal("1799.50")
@@ -129,7 +151,11 @@ def test_the_lines_keep_reading_after_the_product_is_renamed_and_the_variant_wit
     variant = a_variant(on_hand=5)
     cart = a_cart_of(customer, (variant, 1))
     order = place_order(
-        cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
     )
     line = order.items.get()
     name_when_bought = line.product_name
@@ -154,8 +180,20 @@ def test_the_same_form_posted_twice_places_one_order() -> None:
     cart = a_cart_of(customer, (variant, 2))
     key = new_idempotency_key()
 
-    first = place_order(cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=key)
-    second = place_order(cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=key)
+    first = place_order(
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=key,
+        shipping_method_code=SHIPPING_METHOD,
+    )
+    second = place_order(
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=key,
+        shipping_method_code=SHIPPING_METHOD,
+    )
 
     assert first.pk == second.pk
     assert Order.objects.count() == 1
@@ -189,7 +227,11 @@ def test_two_threads_posting_one_form_place_one_order_and_reserve_once() -> None
         try:
             both_ready.wait(timeout=30)
             placed = place_order(
-                cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=key
+                cart=cart,
+                customer=customer,
+                delivery=DELIVERY,
+                idempotency_key=key,
+                shipping_method_code=SHIPPING_METHOD,
             )
         # Broad on purpose and only here: the thread has to hand whatever went wrong
         # back to the assertions below, which are where a human sees it.
@@ -226,11 +268,18 @@ def test_somebody_elses_key_does_not_hand_over_their_order() -> None:
         customer=somebody,
         delivery=DELIVERY,
         idempotency_key=key,
+        shipping_method_code=SHIPPING_METHOD,
     )
     attackers_cart = a_cart_of(attacker, (a_variant(), 1))
 
     with pytest.raises(IdempotencyKeyRejected):
-        place_order(cart=attackers_cart, customer=attacker, delivery=DELIVERY, idempotency_key=key)
+        place_order(
+            cart=attackers_cart,
+            customer=attacker,
+            delivery=DELIVERY,
+            idempotency_key=key,
+            shipping_method_code=SHIPPING_METHOD,
+        )
 
     assert Order.objects.count() == 1
     assert Order.objects.get().customer == somebody
@@ -249,7 +298,11 @@ def test_a_line_the_warehouse_cannot_cover_leaves_absolutely_nothing_behind() ->
 
     with pytest.raises(InsufficientStock) as refusal:
         place_order(
-            cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+            cart=cart,
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
         )
 
     assert refusal.value.variant_sku == short.sku
@@ -281,6 +334,7 @@ def test_two_customers_racing_for_the_last_unit_leave_one_order() -> None:
                 customer=customer,
                 delivery=DELIVERY,
                 idempotency_key=new_idempotency_key(),
+                shipping_method_code=SHIPPING_METHOD,
             )
         # Broad on purpose and only here, for the reason the double-submit test gives.
         except Exception as raised:
@@ -316,7 +370,11 @@ def test_a_variant_withdrawn_while_it_sat_in_the_cart_stops_the_checkout_by_name
 
     with pytest.raises(VariantNoLongerSold) as refusal:
         place_order(
-            cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+            cart=cart,
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
         )
 
     assert refusal.value.variant_sku == withdrawn.sku
@@ -333,7 +391,11 @@ def test_an_empty_cart_has_nothing_to_order() -> None:
 
     with pytest.raises(EmptyCart):
         place_order(
-            cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+            cart=cart,
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
         )
 
     assert not Order.objects.exists()
@@ -346,6 +408,7 @@ def test_a_customer_who_never_opened_a_cart_has_nothing_to_order() -> None:
             customer=UserFactory.create(),
             delivery=DELIVERY,
             idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
         )
 
     assert not Order.objects.exists()
@@ -358,7 +421,11 @@ def test_the_reservation_names_the_order_it_was_made_for() -> None:
     cart = a_cart_of(customer, (variant, 1))
 
     order = place_order(
-        cart=cart, customer=customer, delivery=DELIVERY, idempotency_key=new_idempotency_key()
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
     )
 
     movement = StockMovement.objects.get(kind=MovementKind.RESERVATION)
@@ -398,7 +465,11 @@ def test_two_carts_racing_with_one_key_leave_one_order_and_refuse_the_other(
         failure: BaseException | None = None
         try:
             place_order(
-                cart=carts[customer], customer=customer, delivery=DELIVERY, idempotency_key=key
+                cart=carts[customer],
+                customer=customer,
+                delivery=DELIVERY,
+                idempotency_key=key,
+                shipping_method_code=SHIPPING_METHOD,
             )
         # Broad on purpose and only here, for the reason the double-submit test gives.
         except Exception as raised:
@@ -444,6 +515,7 @@ def test_a_refusal_that_is_not_about_the_key_is_not_dressed_up_as_a_repeat(
         customer=first,
         delivery=DELIVERY,
         idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
     )
 
     with pytest.raises(IntegrityError, match="number"):
@@ -452,6 +524,118 @@ def test_a_refusal_that_is_not_about_the_key_is_not_dressed_up_as_a_repeat(
             customer=second,
             delivery=DELIVERY,
             idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
         )
 
     assert Order.objects.count() == 1
+
+
+def _priced(customer: User, price: str, *, quantity: int = 1) -> Cart:
+    variant = a_variant(on_hand=quantity + 5)
+    variant.price = Decimal(price)
+    variant.save(update_fields=["price"])
+    return a_cart_of(customer, (variant, quantity))
+
+
+def test_a_priced_shipping_method_adds_its_cost_to_the_total() -> None:
+    customer = UserFactory.create()
+    cart = _priced(customer, "100.00")
+
+    # Pinned rather than left to whatever language the process happens to have
+    # active: shipping.services builds the name with gettext(), eager and
+    # therefore sensitive to the active language at the moment place_order runs,
+    # which a test outside any request has no other reason to hold still.
+    with override("en"):
+        order = place_order(
+            cart=cart,
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=CARRIER_BRANCH,
+        )
+
+    # Base fee 70 plus 5 per item, one item, from the mock's default settings.
+    assert order.shipping_cost == Decimal("75.00")
+    assert order.total_price == order.items_subtotal + order.shipping_cost
+    assert order.shipping_method_name == "Carrier branch pickup point"
+
+
+def test_free_shipping_kicks_in_exactly_at_the_threshold_and_above(settings: Settings) -> None:
+    customer = UserFactory.create()
+    below = place_order(
+        cart=_priced(customer, "1499.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=CARRIER_BRANCH,
+    )
+    at = place_order(
+        cart=_priced(customer, "1500.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=CARRIER_BRANCH,
+    )
+
+    assert below.shipping_cost > Decimal("0.00")
+    assert at.shipping_cost == Decimal("0.00")
+
+
+def test_courier_is_refused_outside_the_city_it_serves() -> None:
+    customer = UserFactory.create()
+    cart = a_cart_of(customer, (a_variant(), 1))
+    elsewhere = replace(DELIVERY, city="Lviv")
+
+    with pytest.raises(AddressNotServiceable) as refusal:
+        place_order(
+            cart=cart,
+            customer=customer,
+            delivery=elsewhere,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=COURIER,
+        )
+
+    assert refusal.value.reason == AddressNotServiceable.OUTSIDE_COURIER_CITY
+    assert not Order.objects.exists()
+    # The refusal happened before anything was reserved.
+    assert CartItem.objects.filter(cart=cart).exists()
+
+
+def test_an_unknown_shipping_method_is_refused_by_name() -> None:
+    customer = UserFactory.create()
+    cart = a_cart_of(customer, (a_variant(), 1))
+
+    with pytest.raises(UnknownShippingMethod) as refusal:
+        place_order(
+            cart=cart,
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code="teleport",
+        )
+
+    assert refusal.value.method_code == "teleport"
+    assert not Order.objects.exists()
+
+
+def test_the_shipping_snapshot_survives_a_later_change_to_the_tariff_settings(
+    settings: Settings,
+) -> None:
+    """A tariff is a setting a shop tunes for a season; an order is what it charged."""
+    customer = UserFactory.create()
+    order = place_order(
+        cart=_priced(customer, "100.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=CARRIER_BRANCH,
+    )
+    charged = order.shipping_cost
+    charged_name = order.shipping_method_name
+
+    settings.SHIPPING_CARRIER_BASE_FEE = Decimal("999.00")
+    settings.SHIPPING_CARRIER_PER_ITEM_FEE = Decimal("999.00")
+
+    order.refresh_from_db()
+    assert order.shipping_cost == charged
+    assert order.shipping_method_name == charged_name

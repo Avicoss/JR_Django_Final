@@ -53,6 +53,7 @@
 
     <div class="order-delivery">
       <h2>{% translate "Delivery" %}</h2>
+      <p class="order-delivery__method">{{ order.shipping_method_name }}</p>
       <p class="order-delivery__address">
         {{ order.recipient_name }}<br>
         {{ order.recipient_phone }}<br>

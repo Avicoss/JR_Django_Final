@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 09:34+0300\n"
+"POT-Creation-Date: 2026-08-30 10:59+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -114,7 +114,7 @@ msgid ""
 msgstr "Перевірте написання, спробуйте коротше слово або перегляньте каталог."
 
 #: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:90
-#: src/templates/orders/checkout.html:121
+#: src/templates/orders/checkout.html:135
 msgid "Browse the catalogue"
 msgstr "Переглянути каталог"
 
@@ -128,55 +128,59 @@ msgstr "Є в наявності"
 msgid "Out of stock"
 msgstr "Немає в наявності"
 
-#: src/orders/forms.py:49
+#: src/orders/forms.py:52
 msgid "This checkout form has expired. Reload the page."
 msgstr "Ця форма оформлення застаріла. Оновіть сторінку."
 
-#: src/orders/forms.py:56 src/users/forms.py:46 src/users/forms.py:84
+#: src/orders/forms.py:58
+msgid "Delivery method"
+msgstr "Спосіб доставки"
+
+#: src/orders/forms.py:64 src/users/forms.py:46 src/users/forms.py:84
 msgid "Email"
 msgstr "Електронна пошта"
 
-#: src/orders/forms.py:57
+#: src/orders/forms.py:65
 msgid "Phone"
 msgstr "Телефон"
 
-#: src/orders/forms.py:58
+#: src/orders/forms.py:66
 msgid "Recipient"
 msgstr "Отримувач"
 
-#: src/orders/forms.py:59
+#: src/orders/forms.py:67
 msgid "Recipient phone"
 msgstr "Телефон отримувача"
 
-#: src/orders/forms.py:60
+#: src/orders/forms.py:68
 msgid "Region"
 msgstr "Область"
 
-#: src/orders/forms.py:61
+#: src/orders/forms.py:69
 msgid "City or village"
 msgstr "Місто або село"
 
-#: src/orders/forms.py:62
+#: src/orders/forms.py:70
 msgid "Street"
 msgstr "Вулиця"
 
-#: src/orders/forms.py:63
+#: src/orders/forms.py:71
 msgid "Building"
 msgstr "Будинок"
 
-#: src/orders/forms.py:64
+#: src/orders/forms.py:72
 msgid "Apartment"
 msgstr "Квартира"
 
-#: src/orders/forms.py:65
+#: src/orders/forms.py:73
 msgid "Postal code"
 msgstr "Поштовий індекс"
 
-#: src/orders/forms.py:68
+#: src/orders/forms.py:76
 msgid "The order confirmation is sent here."
 msgstr "Сюди надійде підтвердження замовлення."
 
-#: src/orders/forms.py:69
+#: src/orders/forms.py:77
 msgid "Leave empty for a private house."
 msgstr "Для приватного будинку залиште порожнім."
 
@@ -200,7 +204,7 @@ msgstr "Доставлено"
 msgid "Cancelled"
 msgstr "Скасовано"
 
-#: src/orders/views.py:111
+#: src/orders/views.py:171
 #, python-format
 msgid ""
 "%(product)s (%(variant)s) is no longer sold. Remove it from your cart to "
@@ -209,21 +213,34 @@ msgstr ""
 "%(product)s (%(variant)s) більше не продається. Видаліть цю позицію з "
 "кошика, щоб продовжити."
 
-#: src/orders/views.py:114
+#: src/orders/views.py:174
 msgid "This checkout form has expired. Reload the page and try again."
 msgstr "Ця форма оформлення застаріла. Оновіть сторінку і спробуйте ще раз."
 
-#: src/orders/views.py:115
+#: src/orders/views.py:177
 msgid "Your cart is empty, so there is nothing to order."
 msgstr "Кошик порожній, тож замовляти нічого."
 
-#: src/orders/views.py:127
+#: src/orders/views.py:211
+msgid "Choose a delivery method to continue."
+msgstr "Оберіть спосіб доставки, щоб продовжити."
+
+#: src/orders/views.py:213
+msgid "We currently deliver within Ukraine only."
+msgstr "Наразі ми доставляємо лише в межах України."
+
+#: src/orders/views.py:214
+#, python-format
+msgid "Courier delivery is only available within %(city)s."
+msgstr "Курʼєрська доставка доступна лише в межах %(city)s."
+
+#: src/orders/views.py:230
 #, python-format
 msgid "%(product)s has just sold out. Remove it from your cart to continue."
 msgstr ""
 "%(product)s щойно розкупили. Видаліть цю позицію з кошика, щоб продовжити."
 
-#: src/orders/views.py:131
+#: src/orders/views.py:234
 #, python-format
 msgid "Only %(count)d of %(product)s is left. Lower the quantity to continue."
 msgid_plural ""
@@ -240,6 +257,19 @@ msgstr[2] ""
 msgstr[3] ""
 "Залишилося лише %(count)d одиниці %(product)s. Зменште кількість, щоб "
 "продовжити."
+
+#: src/shipping/services.py:44
+msgid "Pickup from our store"
+msgstr "Самовивіз з нашого магазину"
+
+#: src/shipping/services.py:47
+#, python-format
+msgid "Courier within %(city)s"
+msgstr "Курʼєр у межах %(city)s"
+
+#: src/shipping/services.py:49
+msgid "Carrier branch pickup point"
+msgstr "Відділення перевізника"
 
 #: src/templates/base.html:14 src/templates/cart/detail.html:4
 #: src/templates/catalog/product_detail.html:4
@@ -286,12 +316,12 @@ msgid "SKU"
 msgstr "Артикул"
 
 #: src/templates/cart/partials/cart_panel.html:36
-#: src/templates/orders/checkout.html:83
+#: src/templates/orders/checkout.html:102
 msgid "No longer sold. Remove it to continue."
 msgstr "Більше не продається. Видаліть, щоб продовжити."
 
 #: src/templates/cart/partials/cart_panel.html:38
-#: src/templates/orders/checkout.html:85
+#: src/templates/orders/checkout.html:104
 #, python-format
 msgid "Only %(counter)s left in stock."
 msgid_plural "Only %(counter)s left in stock."
@@ -301,7 +331,7 @@ msgstr[2] "Залишилося лише %(counter)s штук."
 msgstr[3] "Залишилося лише %(counter)s штуки."
 
 #: src/templates/cart/partials/cart_panel.html:40
-#: src/templates/orders/checkout.html:87
+#: src/templates/orders/checkout.html:106
 msgid "Out of stock at the moment."
 msgstr "Наразі немає в наявності."
 
@@ -323,7 +353,8 @@ msgid "Line total"
 msgstr "Сума рядка"
 
 #: src/templates/cart/partials/cart_panel.html:79
-#: src/templates/orders/checkout.html:111 src/templates/orders/detail.html:49
+#: src/templates/orders/detail.html:49
+#: src/templates/orders/partials/shipping_cost.html:19
 msgid "Total"
 msgstr "Разом"
 
@@ -336,7 +367,7 @@ msgid "Check out"
 msgstr "Оформити замовлення"
 
 #: src/templates/cart/partials/cart_panel.html:84
-#: src/templates/orders/detail.html:67
+#: src/templates/orders/detail.html:68
 #: src/templates/users/password_change_done.html:11
 msgid "Continue shopping"
 msgstr "Продовжити покупки"
@@ -548,36 +579,31 @@ msgstr "Як з вами звʼязатися"
 msgid "Where it goes"
 msgstr "Куди доставити"
 
-#: src/templates/orders/checkout.html:66
+#: src/templates/orders/checkout.html:74
+msgid "How it gets to you"
+msgstr "Як до вас це потрапить"
+
+#: src/templates/orders/checkout.html:85
 msgid "Place the order"
 msgstr "Оформити замовлення"
 
-#: src/templates/orders/checkout.html:71
+#: src/templates/orders/checkout.html:90
 msgid "Your order"
 msgstr "Ваше замовлення"
 
-#: src/templates/orders/checkout.html:101 src/templates/orders/detail.html:41
+#: src/templates/orders/checkout.html:120 src/templates/orders/detail.html:41
 msgid "Items"
 msgstr "Товари"
 
-#: src/templates/orders/checkout.html:107 src/templates/orders/detail.html:45
-#: src/templates/orders/detail.html:55
-msgid "Delivery"
-msgstr "Доставка"
-
-#: src/templates/orders/checkout.html:108
-msgid "agreed after the order is placed"
-msgstr "узгоджується після оформлення"
-
-#: src/templates/orders/checkout.html:114
+#: src/templates/orders/checkout.html:128
 msgid "Change the cart"
 msgstr "Змінити кошик"
 
-#: src/templates/orders/checkout.html:119
+#: src/templates/orders/checkout.html:133
 msgid "There is nothing to order"
 msgstr "Замовляти нічого"
 
-#: src/templates/orders/checkout.html:120
+#: src/templates/orders/checkout.html:134
 msgid "Your cart is empty, so there is nothing to check out yet."
 msgstr "Ваш кошик порожній, тож оформлювати поки нічого."
 
@@ -600,13 +626,22 @@ msgstr ""
 msgid "Status"
 msgstr "Статус"
 
-#: src/templates/orders/detail.html:59
+#: src/templates/orders/detail.html:45 src/templates/orders/detail.html:55
+#: src/templates/orders/partials/shipping_cost.html:9
+msgid "Delivery"
+msgstr "Доставка"
+
+#: src/templates/orders/detail.html:60
 msgid "apt."
 msgstr "кв."
 
-#: src/templates/orders/detail.html:63
+#: src/templates/orders/detail.html:64
 msgid "We will write to"
 msgstr "Ми напишемо на"
+
+#: src/templates/orders/partials/shipping_cost.html:12
+msgid "Free"
+msgstr "Безкоштовно"
 
 #: src/templates/partials/language_switcher.html:15
 msgid "Change language"
@@ -733,6 +768,9 @@ msgstr "Права доступу"
 #: src/users/admin.py:39
 msgid "Important dates"
 msgstr "Важливі дати"
+
+#~ msgid "agreed after the order is placed"
+#~ msgstr "узгоджується після оформлення"
 
 #~ msgid "Delivery is calculated at checkout."
 #~ msgstr "Вартість доставки розраховується при оформленні замовлення."

@@ -97,6 +97,12 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
 
     items_subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     shipping_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    # The delivery method's name, copied at checkout the way variant_name is on
+    # OrderItem, and for the same reason: shipping.ports.ShippingMethod.code is an
+    # identifier the active driver assigns, and the driver behind SHIPPING_PROVIDER can
+    # change (ADR 0006). A code copied here would go unreadable the day it does; the
+    # name printed on the day of the order never can, because nothing looks it up again.
+    shipping_method_name = models.CharField(max_length=100, default="")
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     total_price = models.DecimalField(max_digits=12, decimal_places=2)
     # Stored on the row, unlike a variant's price, which takes its currency from the

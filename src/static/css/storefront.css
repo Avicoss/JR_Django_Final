@@ -1771,6 +1771,34 @@ a {
     font-size: var(--step-1);
 }
 
+.checkout-summary__line--error {
+    display: block;
+    color: var(--out-of-stock);
+}
+
+.checkout-shipping {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.checkout-shipping__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.checkout-shipping__option:has(input:checked) {
+    border-color: var(--ink);
+}
+
+.checkout-shipping__option input {
+    accent-color: var(--ink);
+}
+
 .checkout-summary__back {
     display: inline-block;
     margin-top: var(--space-2);
@@ -1878,6 +1906,11 @@ a {
     margin: 0 0 var(--space-1);
     font-family: var(--font-display);
     font-size: var(--step-1);
+}
+
+.order-delivery__method {
+    margin: 0 0 var(--space-1);
+    font-weight: 600;
 }
 
 .order-delivery__address,

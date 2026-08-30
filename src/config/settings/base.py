@@ -1,5 +1,6 @@
 """Settings shared by every environment. Values come from the environment only."""
 
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -257,6 +258,22 @@ ANONYMOUS_CART_RETENTION_DAYS = env.int("ANONYMOUS_CART_RETENTION_DAYS", default
 # card from the next room; short enough that goods do not stay off the shelf all day
 # because somebody closed the tab. The reservation is real stock nobody else can buy.
 PENDING_ORDER_TIMEOUT_MINUTES = env.int("PENDING_ORDER_TIMEOUT_MINUTES", default=30)
+
+# The active delivery driver (ADR 0006), read the way STORAGES and EMAIL_BACKEND are:
+# an import path, so a Nova Poshta driver replacing the mock is a settings change and
+# nothing in checkout has to move.
+SHIPPING_PROVIDER = env("SHIPPING_PROVIDER", default="shipping.services.MockShippingProvider")
+# Decimal(str), never Decimal(float): env() hands back a string, which is the one
+# representation of a decimal number that never rounds on the way in.
+SHIPPING_FREE_THRESHOLD = Decimal(env("SHIPPING_FREE_THRESHOLD_UAH", default="1500"))
+# The one city the mock's courier fleet reaches. Spelled the way the storefront's own
+# test fixtures and demo addresses spell it, in Latin script: a real carrier resolves a
+# typed city against its own directory, which is exactly the lookup this mock does not
+# attempt.
+SHIPPING_COURIER_CITY = env("SHIPPING_COURIER_CITY", default="Kyiv")
+SHIPPING_COURIER_FEE = Decimal(env("SHIPPING_COURIER_FEE_UAH", default="90"))
+SHIPPING_CARRIER_BASE_FEE = Decimal(env("SHIPPING_CARRIER_BASE_FEE_UAH", default="70"))
+SHIPPING_CARRIER_PER_ITEM_FEE = Decimal(env("SHIPPING_CARRIER_PER_ITEM_FEE_UAH", default="5"))
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

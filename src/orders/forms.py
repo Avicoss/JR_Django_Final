@@ -2,17 +2,20 @@
 
 What it may not say is who is buying, what is in the cart or what any of it costs. The
 customer comes from the session, the lines come from their cart and the prices come from
-the catalogue, and no field here can influence any of the three.
+the catalogue, and no field here can influence any of the three. The delivery method is
+named by its code, the same as any other choice on this form; the price behind that code
+is never carried here; orders.services.place_order looks it up itself.
 """
 
 from dataclasses import fields
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from orders.models import Order
 from orders.services import DeliveryDetails
+from shipping.services import get_shipping_provider
 
 # One list, read twice: these are the form's fields and they are the value object the
 # service is called with. Deriving the second from the first is what stops a field being
@@ -48,6 +51,11 @@ class CheckoutForm(_OrderModelForm):
         widget=forms.HiddenInput,
         error_messages={"required": _("This checkout form has expired. Reload the page.")},
     )
+    # Choices are drawn from the active driver in __init__, not listed here, so that a
+    # method the mock stops offering -- or the Nova Poshta driver ADR 0006 anticipates,
+    # with a different set entirely -- changes what this field accepts without a line of
+    # this form's own code moving.
+    shipping_method = forms.ChoiceField(label=_("Delivery method"), widget=forms.RadioSelect)
 
     class Meta:
         model = Order
@@ -71,6 +79,10 @@ class CheckoutForm(_OrderModelForm):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
+        shipping_method_field = cast(forms.ChoiceField, self.fields["shipping_method"])
+        shipping_method_field.choices = [
+            (method.code, method.name) for method in get_shipping_provider().list_methods()
+        ]
         # autocomplete tokens, so that a browser fills the address in the way the
         # customer has already taught it to. They belong on the widget rather than in
         # the template: the template renders whichever fields the form has.

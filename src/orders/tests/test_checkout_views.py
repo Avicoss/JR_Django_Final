@@ -13,6 +13,7 @@ from cart.models import Cart, CartItem
 from catalog.models import ProductVariant
 from orders.models import Order
 from orders.tests.test_checkout import a_variant
+from shipping.services import SELF_PICKUP
 from users.models import User
 from users.tests.factories import AddressFactory, UserFactory
 
@@ -34,6 +35,9 @@ FILLED_IN = {
     "building": "22",
     "apartment": "7",
     "postal_code": "01001",
+    # Free and address-independent, so a test that is not about shipping gets
+    # the same total it had before shipping existed.
+    "shipping_method": SELF_PICKUP,
 }
 
 
