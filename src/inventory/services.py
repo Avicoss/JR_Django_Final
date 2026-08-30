@@ -1,4 +1,4 @@
-"""Everything that changes stock: the ledger write primitive and the two operations on it.
+"""Everything that changes stock: the ledger write primitive and the operations on it.
 
 Reserving and releasing walk several stock rows and take a row lock on each one. They
 take them in a single fixed order for every caller -- see `_in_lock_order`, which is the
@@ -6,7 +6,10 @@ most important function in this module.
 
 Nothing here knows what an order is. These are warehouse operations over a set of lines,
 and deciding when to apply one -- at checkout, on a cancellation, when an unpaid order
-runs out of time -- belongs to the module that owns the order (ADR 0003).
+runs out of time -- belongs to the module that owns the order (ADR 0003). Receiving a
+delivery is `record_movement` with MovementKind.RECEIPT and needs nothing else; a
+stocktake needs `apply_stocktake`, because turning a counted number into a movement is a
+read of the level followed by a write of it and therefore has to happen under the lock.
 """
 
 from collections.abc import Sequence
@@ -54,6 +57,29 @@ class InsufficientStock(InsufficientResource):
         self.variant_sku = variant_sku
         self.requested = requested
         self.available = available
+
+
+class StocktakeBelowReservation(InsufficientResource):
+    """A count came out lower than what open orders have already been promised.
+
+    The database refuses that write -- `stock_reserved_within_on_hand` is the same
+    constraint that bans overselling, read from the other end -- and this is what the
+    refusal means to the person who counted: the shelf disagrees with the shop's
+    promises, and the reservations have to be released before the level can come down.
+
+    Carries the sku and the reservation it collided with for the reason InsufficientStock
+    carries its figures: the caller has to name the variant and the number, and reading
+    either back out of a message string, or asking the warehouse a second time, would
+    answer from a different moment than the one that said no.
+    """
+
+    def __init__(self, variant_sku: str, counted_quantity: int, reserved: int) -> None:
+        super().__init__(
+            f"{variant_sku}: {counted_quantity} counted, {reserved} reserved for open orders"
+        )
+        self.variant_sku = variant_sku
+        self.counted_quantity = counted_quantity
+        self.reserved = reserved
 
 
 def record_movement(
@@ -124,6 +150,50 @@ def release_reservation(lines: Sequence[StockLine], note: str = "") -> None:
     with transaction.atomic():
         for variant, quantity in _in_lock_order(lines):
             record_movement(variant, MovementKind.RELEASE, quantity, note=note)
+
+
+def apply_stocktake(
+    variant: ProductVariant, counted_quantity: int, note: str = ""
+) -> StockMovement | None:
+    """Record the difference between a counted shelf and what the ledger believed.
+
+    The count itself is never written. What is appended is the correction that explains
+    it -- a surplus or a shortage, both positive, because the kind carries the direction
+    (ADR 0003) -- so the level stays a number the movements add up to. A count that
+    agrees with the ledger records nothing and returns None: zero is not a legal
+    movement quantity, and "nothing happened" is also the truth.
+
+    The lock is taken here rather than left to record_movement, which takes it again
+    inside this transaction at no cost. Reading the level and then writing a difference
+    derived from it is exactly the read-then-write that has to happen under one lock; a
+    receipt taken between the two would otherwise be counted twice or not at all.
+
+    Raises StocktakeBelowReservation when the correction would push the shelf under what
+    open orders hold. Translating that refusal is the caller's job everywhere else in
+    this module, but a stocktake has only one thing the constraint can mean, and every
+    caller would write the same handler.
+    """
+    with transaction.atomic():
+        # get_or_create first, for the reason record_movement gives: a variant the
+        # warehouse has never held has no row to lock, and counting one onto the shelf
+        # for the first time is exactly when that happens.
+        StockItem.objects.get_or_create(variant=variant)
+        stock_item = StockItem.objects.select_for_update().get(variant=variant)
+        difference = counted_quantity - stock_item.quantity_on_hand
+        if difference == 0:
+            return None
+        kind = MovementKind.STOCKTAKE_SURPLUS if difference > 0 else MovementKind.STOCKTAKE_SHORTAGE
+        try:
+            return record_movement(variant, kind, abs(difference), note=note)
+        except IntegrityError as refusal:
+            if _refused_by(refusal) != OVER_RESERVATION_CONSTRAINT:
+                raise
+            # quantity_reserved as it was read under this lock: record_movement's own
+            # atomic block is a savepoint inside this one, so its write is gone but
+            # nothing this transaction read before it has changed.
+            raise StocktakeBelowReservation(
+                variant.sku, counted_quantity, stock_item.quantity_reserved
+            ) from refusal
 
 
 def _in_lock_order(lines: Sequence[StockLine]) -> list[StockLine]:

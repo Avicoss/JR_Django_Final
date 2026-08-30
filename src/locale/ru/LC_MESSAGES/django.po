@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 01:45+0300\n"
+"POT-Creation-Date: 2026-08-31 02:42+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -61,6 +61,23 @@ msgstr[1] "В наличии осталось только %(count)d едини�
 msgstr[2] "В наличии осталось только %(count)d единиц."
 msgstr[3] "В наличии осталось только %(count)d единицы."
 
+#: src/catalog/admin.py:87
+msgid "Activate the selected products"
+msgstr "Активировать выбранные товары"
+
+#: src/catalog/admin.py:91
+msgid "Deactivate the selected products"
+msgstr "Деактивировать выбранные товары"
+
+#: src/catalog/admin.py:108
+#, python-format
+msgid "%(count)d product updated."
+msgid_plural "%(count)d products updated."
+msgstr[0] "%(count)d товар обновлён."
+msgstr[1] "%(count)d товара обновлено."
+msgstr[2] "%(count)d товаров обновлено."
+msgstr[3] "%(count)d товара обновлено."
+
 #: src/catalog/filters.py:28
 msgid "Newest first"
 msgstr "Сначала новые"
@@ -103,6 +120,7 @@ msgid "In stock only"
 msgstr "Только в наличии"
 
 #: src/catalog/seo.py:115 src/templates/admin/analytics.html:8
+#: src/templates/admin/inventory/stock_action.html:10
 msgid "Home"
 msgstr "Главная"
 
@@ -137,43 +155,107 @@ msgstr "Смотреть каталог"
 msgid "In stock"
 msgstr "Есть в наличии"
 
-#: src/catalog/views.py:306 src/inventory/admin.py:48
+#: src/catalog/views.py:306 src/inventory/admin.py:81
 #: src/templates/catalog/product_detail.html:92
 #: src/templates/partials/product_card.html:30
 msgid "Out of stock"
 msgstr "Нет в наличии"
 
-#: src/core/admin_site.py:93 src/templates/admin/analytics.html:9
-#: src/templates/admin/shop_index.html:12
+#: src/core/admin_site.py:114 src/templates/admin/analytics.html:9
+#: src/templates/admin/shop_index.html:16
 msgid "Sales analytics"
 msgstr "Аналитика продаж"
 
-#: src/inventory/admin.py:41
+#: src/inventory/admin.py:74
 msgid "availability"
 msgstr "доступность"
 
-#: src/inventory/admin.py:49
+#: src/inventory/admin.py:82
 msgid "Everything reserved"
 msgstr "Всё зарезервировано"
 
-#: src/inventory/admin.py:83 src/templates/cart/partials/cart_panel.html:32
+#: src/inventory/admin.py:116 src/templates/cart/partials/cart_panel.html:32
 #: src/templates/catalog/product_detail.html:86
 msgid "SKU"
 msgstr "Артикул"
 
-#: src/inventory/admin.py:87 src/templates/admin/analytics.html:42
+#: src/inventory/admin.py:120 src/templates/admin/analytics.html:42
 msgid "Product"
 msgstr "Товар"
 
-#: src/inventory/admin.py:91
+#: src/inventory/admin.py:124
 msgid "Available"
 msgstr "Доступно"
 
-#: src/orders/admin.py:106
+#: src/inventory/admin.py:190
+msgid "Receive stock for the selected variants"
+msgstr "Оприходовать запас для выбранных вариантов"
+
+#: src/inventory/admin.py:203
+msgid "Receive stock"
+msgstr "Оприходование запаса"
+
+#: src/inventory/admin.py:204
+msgid "How many of each selected variant arrived."
+msgstr "Сколько единиц каждого выбранного варианта поступило."
+
+#: src/inventory/admin.py:217
+msgid "Record a stocktake for the selected variants"
+msgstr "Записать инвентаризацию для выбранных вариантов"
+
+#: src/inventory/admin.py:229
+msgid "Record a stocktake"
+msgstr "Запись инвентаризации"
+
+#: src/inventory/admin.py:231
+msgid ""
+"How many of each selected variant were counted on the shelf. What is "
+"recorded is the difference against the ledger, never the count itself."
+msgstr "Сколько единиц каждого выбранного варианта насчитано на полке. Записывается разница с журналом движений, а не само насчитанное количество."
+
+#: src/inventory/admin.py:247
+#, python-format
+msgid "%(count)d variant was already at that level, so nothing was recorded."
+msgid_plural ""
+"%(count)d variants were already at that level, so nothing was recorded."
+msgstr[0] "%(count)d вариант уже был на этом уровне, поэтому ничего не записано."
+msgstr[1] "%(count)d варианта уже были на этом уровне, поэтому ничего не записано."
+msgstr[2] "%(count)d вариантов уже были на этом уровне, поэтому ничего не записано."
+msgstr[3] "%(count)d варианта уже было на этом уровне, поэтому ничего не записано."
+
+#: src/inventory/admin.py:319
+#, python-format
+msgid "Stock updated for %(count)d variant."
+msgid_plural "Stock updated for %(count)d variants."
+msgstr[0] "Запас обновлён для %(count)d варианта."
+msgstr[1] "Запас обновлён для %(count)d вариантов."
+msgstr[2] "Запас обновлён для %(count)d вариантов."
+msgstr[3] "Запас обновлён для %(count)d варианта."
+
+#: src/inventory/admin.py:329
+#, python-format
+msgid ""
+"%(sku)s was left alone: %(counted)d counted, but %(reserved)d are already "
+"reserved for open orders. Release those reservations first."
+msgstr "%(sku)s оставлен без изменений: насчитано %(counted)d, но %(reserved)d уже зарезервировано под открытые заказы. Сначала снимите эти резервы."
+
+#: src/inventory/forms.py:15
+msgid "Quantity received"
+msgstr "Полученное количество"
+
+#: src/inventory/forms.py:18 src/inventory/forms.py:23
+msgid "Note"
+msgstr "Примечание"
+
+#: src/inventory/forms.py:22
+msgid "Counted quantity"
+msgstr "Насчитанное количество"
+
+#: src/orders/admin.py:120
 msgid "Cancel the selected orders and release their stock"
 msgstr "Отменить выбранные заказы и снять резерв товара"
 
-#: src/orders/admin.py:117
+#: src/orders/admin.py:133
 #, python-format
 msgid "%(count)d order cancelled."
 msgid_plural "%(count)d orders cancelled."
@@ -182,7 +264,7 @@ msgstr[1] "%(count)d заказа отменено."
 msgstr[2] "%(count)d заказов отменено."
 msgstr[3] "%(count)d заказа отменено."
 
-#: src/orders/admin.py:124
+#: src/orders/admin.py:140
 #, python-format
 msgid ""
 "%(count)d order was left alone: it is already cancelled, or too far along to "
@@ -203,15 +285,15 @@ msgstr[3] ""
 "%(count)d заказа оставлены без изменений: они уже отменены или зашли слишком "
 "далеко."
 
-#: src/orders/admin.py:134
+#: src/orders/admin.py:150
 msgid "Mark the selected orders as shipped"
 msgstr "Отметить выбранные заказы как отправленные"
 
-#: src/orders/admin.py:138
+#: src/orders/admin.py:154
 msgid "Mark the selected orders as delivered"
 msgstr "Отметить выбранные заказы как доставленные"
 
-#: src/orders/admin.py:158
+#: src/orders/admin.py:174
 #, python-format
 msgid "%(count)d order updated."
 msgid_plural "%(count)d orders updated."
@@ -220,7 +302,7 @@ msgstr[1] "%(count)d заказа обновлено."
 msgstr[2] "%(count)d заказов обновлено."
 msgstr[3] "%(count)d заказа обновлено."
 
-#: src/orders/admin.py:165
+#: src/orders/admin.py:181
 #, python-format
 msgid ""
 "%(count)d order was left alone: it is not in a state this action can move it "
@@ -429,15 +511,15 @@ msgstr "Заказа с таким номером нет"
 msgid "Not the amount the order owes"
 msgstr "Сумма не совпадает с суммой заказа"
 
-#: src/reviews/admin.py:56
+#: src/reviews/admin.py:61
 msgid "Publish the selected reviews"
 msgstr "Опубликовать выбранные отзывы"
 
-#: src/reviews/admin.py:60
+#: src/reviews/admin.py:65
 msgid "Reject the selected reviews"
 msgstr "Отклонить выбранные отзывы"
 
-#: src/reviews/admin.py:76
+#: src/reviews/admin.py:81
 #, python-format
 msgid "%(count)d review updated."
 msgid_plural "%(count)d reviews updated."
@@ -572,6 +654,16 @@ msgstr "Заказы и выручка по дням"
 msgid "Day"
 msgstr "День"
 
+#: src/templates/admin/inventory/stock_action.html:29
+#: src/templates/catalog/partials/filter_form.html:50
+#: src/templates/orders/partials/order_filters.html:29
+msgid "Apply"
+msgstr "Применить"
+
+#: src/templates/admin/inventory/stock_action.html:30
+msgid "Cancel"
+msgstr "Отменить"
+
 #: src/templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
 msgstr ""
@@ -668,11 +760,6 @@ msgstr "Всё, что вы добавите, останется здесь, п�
 #: src/templates/catalog/partials/filter_form.html:20
 msgid "Price, ₴"
 msgstr "Цена, ₴"
-
-#: src/templates/catalog/partials/filter_form.html:50
-#: src/templates/orders/partials/order_filters.html:29
-msgid "Apply"
-msgstr "Применить"
 
 #: src/templates/catalog/partials/filter_form.html:51
 #: src/templates/orders/partials/order_filters.html:30

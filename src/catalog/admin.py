@@ -1,11 +1,17 @@
 from typing import TYPE_CHECKING
 
 from django.contrib import admin
+from django.db.models import QuerySet
+from django.http import HttpRequest
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from modeltranslation.admin import TabbedTranslationAdmin, TranslationTabularInline
 from treebeard.admin import TreeAdmin
 from treebeard.forms import movenodeform_factory
 
 from catalog.models import Brand, Category, Product, ProductImage, ProductVariant
+from inventory.admin import RECEIVE_STOCK_ACTION, STOCKTAKE_ACTION, StockActionsMixin
 
 if TYPE_CHECKING:
     # django-stubs models these classes as generic; the runtime classes are not
@@ -72,12 +78,47 @@ class ProductAdmin(ProductAdminBase):
     prepopulated_fields = {"slug": ("name_uk",)}
     readonly_fields = ("created_at", "updated_at")
     inlines = (ProductVariantInline, ProductImageInline)
+    actions = ("activate_selected_products", "deactivate_selected_products")
+
+    # change_product, which whoever may edit a product already holds: taking a product
+    # off the shop and putting it back is the same field they can already tick on the
+    # change page, done to a hundred rows at once. A right of its own would be a right
+    # nobody is missing.
+    @admin.action(description=_("Activate the selected products"), permissions=["change"])
+    def activate_selected_products(self, request: HttpRequest, queryset: QuerySet[Product]) -> None:
+        self._set_visibility(request, queryset, is_active=True)
+
+    @admin.action(description=_("Deactivate the selected products"), permissions=["change"])
+    def deactivate_selected_products(
+        self, request: HttpRequest, queryset: QuerySet[Product]
+    ) -> None:
+        self._set_visibility(request, queryset, is_active=False)
+
+    def _set_visibility(
+        self, request: HttpRequest, queryset: QuerySet[Product], *, is_active: bool
+    ) -> None:
+        # One UPDATE rather than a save() per row: is_active is a plain column, nothing
+        # in this app hooks a product's save, and the search documents are built from
+        # name and description, which this does not touch. updated_at is written by hand
+        # because auto_now belongs to save() and never fires on a queryset update, and
+        # the column above it in list_display would otherwise report the wrong day.
+        updated_count = queryset.update(is_active=is_active, updated_at=timezone.now())
+        self.message_user(
+            request,
+            ngettext("%(count)d product updated.", "%(count)d products updated.", updated_count)
+            % {"count": updated_count},
+        )
 
 
 @admin.register(ProductVariant)
-class ProductVariantAdmin(ProductVariantAdminBase):
+class ProductVariantAdmin(StockActionsMixin, ProductVariantAdminBase):
     list_display = ("sku", "name", "product", "price", "is_active")
     list_filter = ("is_active", "product")
     search_fields = ("sku", "name", "product__name")
     list_select_related = ("product",)
     autocomplete_fields = ("product",)
+    # The warehouse's two stock actions, offered on the catalogue's own list of variants
+    # because it is the only list that holds a variant with no stock row behind it yet,
+    # which is what a first delivery of a new SKU is. Both ask for a right the catalogue
+    # does not hold, so this widens nothing -- see inventory.admin.StockActionsMixin.
+    actions = (RECEIVE_STOCK_ACTION, STOCKTAKE_ACTION)
