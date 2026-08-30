@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 00:25+0300\n"
+"POT-Creation-Date: 2026-08-31 01:06+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -16,6 +16,18 @@ msgstr ""
 "11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % "
 "100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
 "(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
+
+#: src/cart/admin.py:55
+msgid "Owner"
+msgstr "Власник"
+
+#: src/cart/admin.py:57
+msgid "Anonymous"
+msgstr "Анонім"
+
+#: src/cart/admin.py:59
+msgid "Lines"
+msgstr "Рядки"
 
 #: src/cart/forms.py:28
 msgid "This item is no longer in the catalogue."
@@ -95,25 +107,25 @@ msgstr "Лише в наявності"
 msgid "Home"
 msgstr "Головна"
 
-#: src/catalog/views.py:189
+#: src/catalog/views.py:184
 msgid "Start typing to search the catalogue"
 msgstr "Почніть вводити запит, щоб знайти потрібне в каталозі"
 
-#: src/catalog/views.py:191
+#: src/catalog/views.py:186
 msgid "Enter a product name, a brand, or a word from its description."
 msgstr "Введіть назву товару, бренд або слово з опису."
 
-#: src/catalog/views.py:194
+#: src/catalog/views.py:189
 #, python-format
 msgid "Nothing found for “%(query)s”"
 msgstr "За запитом «%(query)s» нічого не знайдено"
 
-#: src/catalog/views.py:198
+#: src/catalog/views.py:193
 msgid ""
 "Check the spelling, try a shorter word, or browse the catalogue instead."
 msgstr "Перевірте написання, спробуйте коротше слово або перегляньте каталог."
 
-#: src/catalog/views.py:201 src/templates/429.html:16
+#: src/catalog/views.py:196 src/templates/429.html:16
 #: src/templates/cart/partials/cart_panel.html:90
 #: src/templates/orders/checkout.html:135
 #: src/templates/orders/partials/order_results.html:40
@@ -125,10 +137,32 @@ msgstr "Переглянути каталог"
 msgid "In stock"
 msgstr "Є в наявності"
 
-#: src/catalog/views.py:306 src/templates/catalog/product_detail.html:92
+#: src/catalog/views.py:306 src/inventory/admin.py:48
+#: src/templates/catalog/product_detail.html:92
 #: src/templates/partials/product_card.html:30
 msgid "Out of stock"
 msgstr "Немає в наявності"
+
+#: src/inventory/admin.py:41
+msgid "availability"
+msgstr "доступність"
+
+#: src/inventory/admin.py:49
+msgid "Everything reserved"
+msgstr "Все зарезервовано"
+
+#: src/inventory/admin.py:83 src/templates/cart/partials/cart_panel.html:32
+#: src/templates/catalog/product_detail.html:86
+msgid "SKU"
+msgstr "Артикул"
+
+#: src/inventory/admin.py:87
+msgid "Product"
+msgstr "Товар"
+
+#: src/inventory/admin.py:91
+msgid "Available"
+msgstr "Доступно"
 
 #: src/orders/admin.py:106
 msgid "Cancel the selected orders and release their stock"
@@ -488,8 +522,8 @@ msgid ""
 "You have sent this too many times in a short while. Wait a few minutes and "
 "try again."
 msgstr ""
-"Ви надіслали це забагато разів за короткий час. Зачекайте кілька хвилин "
-"і спробуйте ще раз."
+"Ви надіслали це забагато разів за короткий час. Зачекайте кілька хвилин і "
+"спробуйте ще раз."
 
 #: src/templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
@@ -517,11 +551,6 @@ msgstr[0] "%(counter)s товар у кошику"
 msgstr[1] "%(counter)s товари у кошику"
 msgstr[2] "%(counter)s товарів у кошику"
 msgstr[3] "%(counter)s товару у кошику"
-
-#: src/templates/cart/partials/cart_panel.html:32
-#: src/templates/catalog/product_detail.html:86
-msgid "SKU"
-msgstr "Артикул"
 
 #: src/templates/cart/partials/cart_panel.html:36
 #: src/templates/orders/checkout.html:102
@@ -1374,22 +1403,22 @@ msgstr "Ім'я"
 msgid "Last name"
 msgstr "Прізвище"
 
-#: src/users/views.py:118
+#: src/users/views.py:158
 msgid "Your profile has been updated."
 msgstr "Профіль оновлено."
 
-#: src/users/views.py:145
+#: src/users/views.py:185
 msgid "Address added."
 msgstr "Адресу додано."
 
-#: src/users/views.py:160
+#: src/users/views.py:200
 msgid "Address updated."
 msgstr "Адресу оновлено."
 
-#: src/users/views.py:178
+#: src/users/views.py:218
 msgid "Address removed."
 msgstr "Адресу видалено."
 
-#: src/users/views.py:187
+#: src/users/views.py:227
 msgid "Default address updated."
 msgstr "Основну адресу оновлено."
