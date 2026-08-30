@@ -58,6 +58,15 @@ A dead message is a message nobody received. The ceiling converts a silent stall
 visible row, which is an improvement, but it still needs someone to look. Dead messages
 accumulating is an operational signal, not a resolved state.
 
+There is one gap this table does not close, and it is a deployment gap rather than a
+design one. The dispatcher marks a row published once the broker has accepted it. A
+worker that does not know the task then answers the delivery with an unregistered-task
+error, and the row already reads as delivered — the message is gone, and the outbox says
+it arrived. Workers therefore learn a new consumer **before** the code that enqueues it
+starts running, and a worker already up is restarted when a consumer is added. This was
+found the honest way: an order was cancelled, the refund never left, and the outbox
+showed success.
+
 Publishing happens while the batch holds its row locks, so the broker connection is
 given an explicit timeout. A broker that hangs instead of failing would otherwise keep
 the transaction open, holding connections and blocking vacuum.

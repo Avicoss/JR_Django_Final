@@ -12,11 +12,12 @@ typed refusal -- into a page.
 from collections.abc import Mapping
 from typing import cast
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext, ngettext
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from cart.selectors import CartContents, get_cart_contents
 from cart.services import get_cart
@@ -28,6 +29,7 @@ from orders.services import (
     CheckoutRefused,
     IdempotencyKeyRejected,
     VariantNoLongerSold,
+    cancel_unpaid_order,
     new_idempotency_key,
     place_order,
 )
@@ -103,6 +105,28 @@ def order_detail(request: HttpRequest, number: str) -> HttpResponse:
         # 403 on the first would confirm that the number is real.
         raise Http404
     return render(request, "orders/detail.html", {"order": order})
+
+
+@login_required
+@require_POST
+def cancel_order(request: HttpRequest, number: str) -> HttpResponse:
+    """Take back one of this customer's orders while it is still unpaid.
+
+    POST only, and never a link: this releases stock and ends an order, which is not
+    something a browser or a link scanner may do by following an address.
+    """
+    order = get_customer_order(_customer_of(request), number)
+    if order is None:
+        # Somebody else's order and an order that does not exist answer identically, the
+        # same as order_detail above. A 403 on the first would confirm the number is real.
+        raise Http404
+    if cancel_unpaid_order(order.pk):
+        messages.success(request, gettext("Your order has been cancelled."))
+    else:
+        # A second click, a payment that landed first, or a page open since before the
+        # order shipped. The order page below says which, and none of them is an error.
+        messages.info(request, gettext("This order can no longer be cancelled."))
+    return redirect("orders:detail", number=order.number)
 
 
 def _place_the_order(request: HttpRequest, customer: User) -> HttpResponse:

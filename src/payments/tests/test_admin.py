@@ -7,7 +7,7 @@ from django.test import Client
 
 from orders.models import OrderStatus
 from orders.tests.factories import OrderFactory
-from payments.models import Payment, PaymentStatus
+from payments.models import Payment, PaymentStatus, Refund
 from payments.tests.factories import PaymentFactory
 from users.models import User
 from users.tests.factories import UserFactory
@@ -15,6 +15,7 @@ from users.tests.factories import UserFactory
 pytestmark = pytest.mark.django_db
 
 PAYMENT_LIST_URL = "/admin/payments/payment/"
+REFUND_LIST_URL = "/admin/payments/refund/"
 
 
 def an_administrator() -> Client:
@@ -85,3 +86,35 @@ def test_the_flag_is_the_one_thing_a_human_may_change() -> None:
     # Everything else stayed where it was: the form has no field to change it with.
     assert payment.amount == Decimal(payment.order.total_price)
     assert payment.status == PaymentStatus.SUCCEEDED
+
+
+def test_a_refund_is_listed_under_the_order_it_belongs_to() -> None:
+    payment = a_payment(needs_manual_review=False, order_status=OrderStatus.CANCELLED)
+    refund = Refund.objects.create(
+        payment=payment,
+        amount=payment.amount,
+        currency=payment.currency,
+        provider_refund_id="mockrefund_listed",
+    )
+
+    page = an_administrator().get(REFUND_LIST_URL, headers={"accept-language": "en"})
+
+    assert page.status_code == 200
+    assert payment.order.number in page.content.decode()
+    assert str(refund) == f"mockrefund_listed {refund.amount} {refund.currency}"
+
+
+def test_a_refund_cannot_be_typed_in_or_deleted_by_hand() -> None:
+    # A refund is written by the consumer that received the gateway's answer. One typed
+    # in here would be a record of money nobody sent back.
+    payment = a_payment(needs_manual_review=False)
+    refund = Refund.objects.create(
+        payment=payment,
+        amount=payment.amount,
+        currency=payment.currency,
+        provider_refund_id="mockrefund_fixed",
+    )
+    client = an_administrator()
+
+    assert client.get(f"{REFUND_LIST_URL}add/").status_code == 403
+    assert client.post(f"{REFUND_LIST_URL}{refund.pk}/delete/").status_code == 403

@@ -7,6 +7,10 @@ The second and third of those are where money is lost, so this driver reproduces
 exactly: the same signature scheme, the same replay window, and `signed_notification()`
 so that both outcomes and the repeat can be delivered on demand.
 
+Refunding is the one call here that neither signs nor verifies anything: a real gateway
+answers it over HTTP and may refuse, so `refund()` is written to be repeatable under one
+key rather than to be safe to repeat by luck.
+
 The one thing it does not reproduce is a hosted payment page. There is nothing to type a
 card into, so `create_intent()` sends the customer straight back where they came from; a
 real driver returns the gateway's own address there instead, and nothing else in this
@@ -55,6 +59,14 @@ class MockPaymentProvider(PaymentProvider):
         # payment, not two the customer could both be charged for.
         digest = hashlib.sha256(idempotency_key.encode()).hexdigest()[:24]
         return PaymentIntent(provider_payment_id=f"mockpay_{digest}", redirect_url=return_url)
+
+    def refund(self, *, provider_payment_id: str, amount: Money, idempotency_key: str) -> str:
+        # Derived from the key for the reason create_intent derives the payment id from
+        # it: asking twice under one key is one refund at the gateway, and the shop finds
+        # that out by getting the same identifier back rather than by being charged for
+        # its own lost response.
+        digest = hashlib.sha256(idempotency_key.encode()).hexdigest()[:24]
+        return f"mockrefund_{digest}"
 
     def parse_notification(self, *, body: bytes, headers: Mapping[str, str]) -> PaymentNotification:
         timestamp = headers.get(TIMESTAMP_HEADER, "")

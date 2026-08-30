@@ -44,11 +44,13 @@ class Payment(TimestampedModel):
     # notification arriving twice is designed behaviour: the second INSERT loses to the
     # unique index below and the shop acknowledges it without acting on it again.
     provider_event_id = models.CharField(max_length=128)
-    # Money arrived for an order that was in no position to receive it -- cancelled
-    # while the customer was paying, or already paid by another attempt. The money is
-    # real and the order is not going to be moved, so the discrepancy is recorded and
-    # made loud instead. Refunding is a decision about money and belongs to a person
-    # with a policy, not to this code (task 3.7).
+    # Money the shop is holding for something it did not sell. Two ways in, and the
+    # same answer to both: money arrived for an order in no position to receive it --
+    # cancelled while the customer was paying, or already paid by another attempt -- or
+    # the order was cancelled and the gateway then refused to send the money back. The
+    # sum is real either way, the order is not going to be moved to account for it, and
+    # no amount of retrying settles it, so the row says so, sorts to the top of the
+    # admin and waits for somebody with a policy.
     needs_manual_review = models.BooleanField(default=False)
     # Set by payments.tasks.send_payment_confirmation once the email has actually gone
     # out, never by anything else. Delivery is at-least-once (ADR 0004): the same
@@ -161,3 +163,54 @@ class UnmatchedNotification(TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.provider_event_id} {self.reason}"
+
+
+class Refund(TimestampedModel):
+    """Money sent back for one payment, written once the gateway has agreed to send it.
+
+    The row hangs off the payment and not off the order, because an order can have more
+    than one attempt behind it and only what actually went through can be given back. It
+    is written after the gateway has answered, never before, for the reason Payment is:
+    a row created in advance and filled in later turns the unique constraint below into
+    decoration, because a repeated UPDATE of the same row with the same values breaks
+    nothing and a test of "twice is once" would pass while proving nothing.
+
+    That constraint is therefore the whole of the idempotency. A second cancellation, or
+    a second delivery of the outbox message that asks for the refund, is a second INSERT,
+    and PostgreSQL is what refuses it. The gateway has its own half: the key the shop
+    sends is derived from the payment rather than drawn, so even a call whose answer was
+    lost on the way back asks for the same refund rather than a second one.
+
+    A foreign key rather than a one-to-one, though today there is at most one row per
+    payment. TODO(order-refunds): partial refunds are not supported, and when they are
+    the constraint below is what relaxes -- the column and the relation stay as they are.
+    """
+
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refunds")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    # Copied off the payment rather than off the order or the settings, the same as
+    # Payment.currency: what is being sent back is the money that arrived, in the
+    # currency it arrived in.
+    currency = models.CharField(max_length=3)
+    # The gateway's own name for the refund, and the thread from this row back to the
+    # money. Not unique: two gateways could pick the same string, and the guarantee that
+    # matters is one refund per payment, which the constraint below states directly.
+    provider_refund_id = models.CharField(max_length=128)
+    # Set by payments.tasks.send_refund_confirmation once the email has actually gone
+    # out, never by anything else. Same shape and same reason as the column of that name
+    # on Payment: delivery is at-least-once (ADR 0004), and this is what makes a second
+    # delivery a no-op rather than a second email.
+    confirmation_email_sent_at = models.DateTimeField(null=True, default=None)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            # Named rather than left to a generated name, because refund_payment
+            # recognises this one refusal out of psycopg's diagnostics and answers it
+            # with the refund that already exists.
+            models.UniqueConstraint(fields=["payment"], name="one_refund_per_payment"),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="refund_amount_positive"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.provider_refund_id} {self.amount} {self.currency}"

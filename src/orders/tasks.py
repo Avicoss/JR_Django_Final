@@ -93,6 +93,41 @@ def send_admin_order_notification(message_id: str, order_id: int) -> None:
     )
 
 
+# mypy sees an untyped decorator here because celery ships no type information.
+@shared_task(name="orders.send_order_cancellation")  # type: ignore[untyped-decorator]
+def send_order_cancellation(message_id: str, order_id: int) -> None:
+    """Tell the customer their order is off, once, however many times this is delivered.
+
+    Queued by every cancellation there is -- the customer's own, the shop's, and the
+    timeout that reclaims stock nobody paid for -- because from the customer's side those
+    are one event: an order they placed is not going to arrive. An order that quietly
+    stopped existing is the version of this that costs the shop a phone call.
+
+    The email says nothing about a refund. Whether money goes back is a fact about a
+    payment, this module knows nothing about payments, and by the time the gateway has
+    actually sent it there is a second thing worth saying -- which payments.tasks says,
+    in a message of its own.
+
+    Same idempotency shape as the two above and for the same reason: checked before
+    sending, written after.
+    """
+    order = _get_order(order_id)
+    if order.cancellation_email_sent_at is not None:
+        logger.info("orders.cancellation_already_sent", message_id=message_id, order_id=order_id)
+        return
+    _send_order_email(
+        order,
+        language=order.language,
+        subject_template="orders/emails/order_cancellation_subject.txt",
+        text_template="orders/emails/order_cancellation.txt",
+        html_template="orders/emails/order_cancellation.html",
+        to=[order.contact_email],
+    )
+    Order.objects.filter(pk=order_id, cancellation_email_sent_at__isnull=True).update(
+        cancellation_email_sent_at=timezone.now()
+    )
+
+
 def _get_order(order_id: int) -> Order:
     # The lines are the one relation these templates cross; everything else they read
     # -- the address, the totals, the currency -- already lives on the row itself.

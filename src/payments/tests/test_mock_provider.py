@@ -59,6 +59,23 @@ def test_an_intent_asked_for_twice_under_one_key_is_one_payment() -> None:
     assert intent_under("the-same-key") != intent_under("another-key")
 
 
+def test_a_refund_asked_for_twice_under_one_key_is_one_refund() -> None:
+    # The same guarantee as the intent above, and it is worth more here: a repeated
+    # create can only cost the customer a second payment page, while a repeated refund
+    # under two keys would take the money out of the shop's account twice.
+    provider = MockPaymentProvider()
+
+    def refund_under(idempotency_key: str) -> str:
+        return provider.refund(
+            provider_payment_id="mockpay_abc",
+            amount=A_HUNDRED_HRYVNIA,
+            idempotency_key=idempotency_key,
+        )
+
+    assert refund_under("the-same-key") == refund_under("the-same-key")
+    assert refund_under("the-same-key") != refund_under("another-key")
+
+
 def test_the_customer_is_sent_where_the_shop_asked_because_this_mock_hosts_no_page() -> None:
     # A real driver returns the gateway's own address here. That this one does not is the
     # single thing about the payment flow the mock cannot reproduce, and it is contained
