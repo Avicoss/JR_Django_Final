@@ -15,6 +15,7 @@ class OrderFactory(DjangoModelFactory[Order]):
     customer = SubFactory(UserFactory)
     items_subtotal = Decimal("2450.00")
     shipping_cost = Decimal("70.00")
+    shipping_method_name = "Carrier branch pickup point"
     discount_amount = Decimal("0.00")
     # Not a constant: the row-level check constraint refuses any order whose total does
     # not follow from the other three, so a factory that hardcoded it would break the

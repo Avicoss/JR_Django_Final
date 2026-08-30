@@ -62,6 +62,25 @@
             </div>
           </fieldset>
 
+          {# A plain radio group: it posts with the rest of the form with no script at #}
+          {# all. htmx enhances it here only, listening for the "change" every radio #}
+          {# bubbles up to this fieldset, and recomputes the price below without a #}
+          {# reload; hx-include carries the address fields along, since the courier #}
+          {# method's price depends on the city typed above. #}
+          <fieldset class="checkout-fieldset checkout-shipping"
+                     hx-post="{% url 'orders:checkout-shipping-cost' %}"
+                     hx-trigger="change" hx-include="closest form"
+                     hx-target="#checkout-shipping-summary" hx-swap="innerHTML">
+            <legend>{% translate "How it gets to you" %}</legend>
+            {% for radio in form.shipping_method %}
+              <label class="checkout-shipping__option">
+                {{ radio.tag }}
+                <span>{{ radio.choice_label }}</span>
+              </label>
+            {% endfor %}
+            {{ form.shipping_method.errors }}
+          </fieldset>
+
           <button class="button button--primary checkout-form__submit" type="submit">
             {% translate "Place the order" %}
           </button>
@@ -101,16 +120,11 @@
             <span>{% translate "Items" %}</span>
             <span>{{ cart_total.amount|floatformat:"0g" }}&nbsp;&#8372;</span>
           </p>
-          {# Not a figure yet. The carrier port and its price arrive in task 3.4; until #}
-          {# then the order carries a delivery cost of zero and says so. #}
-          <p class="checkout-summary__line checkout-summary__line--quiet">
-            <span>{% translate "Delivery" %}</span>
-            <span>{% translate "agreed after the order is placed" %}</span>
-          </p>
-          <p class="checkout-summary__line checkout-summary__line--total">
-            <strong>{% translate "Total" %}</strong>
-            <strong>{{ cart_total.amount|floatformat:"0g" }}&nbsp;&#8372;</strong>
-          </p>
+          {# Rendered once here for a page that has never touched htmx, and replaced #}
+          {# whole by the same partial whenever the delivery method changes. #}
+          <div id="checkout-shipping-summary" aria-live="polite" aria-atomic="true">
+            {% include "orders/partials/shipping_cost.html" %}
+          </div>
           <a class="checkout-summary__back" href="{% url 'cart:detail' %}">{% translate "Change the cart" %}</a>
         </aside>
       </div>

@@ -136,6 +136,11 @@ guarantees are tested with real concurrency, not by trusting the code.
 Coverage is a signal, not a goal. Three tests on the stock invariant are worth more
 than eighty percent coverage of getters.
 
+A test that asserts text a customer would read pins the language it expects. Without
+that it passes only while the catalogue is empty, because `gettext` hands back the
+English source, and it starts failing the day somebody translates the string — which
+makes finishing a translation look like breaking a feature.
+
 ## 11. Things not to build
 
 - an interface, base class or factory with one implementation and no second one on

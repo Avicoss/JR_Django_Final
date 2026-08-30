@@ -30,6 +30,8 @@ from core.exceptions import DomainError
 from core.money import Money
 from inventory.services import release_reservation, reserve_stock
 from orders.models import Order, OrderItem, OrderStatus, generate_order_number
+from shipping.ports import ShippingAddress, ShippingLine, ShippingMethod
+from shipping.services import get_shipping_provider
 from users.models import User
 
 # The constraint that says one idempotency key places one order. Recognised by name out
@@ -113,6 +115,7 @@ def place_order(
     customer: User,
     delivery: DeliveryDetails,
     idempotency_key: str,
+    shipping_method_code: str,
 ) -> Order:
     """Turn a cart into an order, or change nothing whatsoever.
 
@@ -125,12 +128,20 @@ def place_order(
     first of them placed rather than placing a second, and a key that names somebody
     else's order is refused instead of answered.
 
-    Raises EmptyCart, VariantNoLongerSold, IdempotencyKeyRejected, and InsufficientStock
-    from the warehouse naming the line it could not meet.
+    shipping_method_code names one of shipping.services.get_shipping_provider()'s
+    methods; its cost is computed here, from the cart and the delivery address this
+    call was given, and never taken from a caller's own figure -- a checkout page shows
+    a preview of the same computation, not a number the order later has to trust.
+
+    Raises EmptyCart, VariantNoLongerSold, IdempotencyKeyRejected, InsufficientStock
+    from the warehouse naming the line it could not meet, and shipping.ports'
+    UnknownShippingMethod or AddressNotServiceable for a method this address cannot use.
     """
     try:
         with transaction.atomic():
-            return _place_order_once(cart, customer, delivery, idempotency_key)
+            return _place_order_once(
+                cart, customer, delivery, idempotency_key, shipping_method_code
+            )
     except IntegrityError as refusal:
         if _refused_by(refusal) != IDEMPOTENCY_CONSTRAINT:
             raise
@@ -167,7 +178,11 @@ def release_expired_reservations(placed_before: datetime) -> int:
 
 
 def _place_order_once(
-    cart: Cart | None, customer: User, delivery: DeliveryDetails, idempotency_key: str
+    cart: Cart | None,
+    customer: User,
+    delivery: DeliveryDetails,
+    idempotency_key: str,
+    shipping_method_code: str,
 ) -> Order:
     if cart is None:
         raise EmptyCart("A customer who has never opened a cart has nothing to order.")
@@ -199,6 +214,10 @@ def _place_order_once(
             )
 
     items_subtotal = _subtotal_of(lines)
+    # Computed before the stock is touched: an address a shipping method cannot reach
+    # is a reason to stop, not a reason to reserve goods first and unwind after.
+    shipping_method, shipping_cost = _quote_shipping(shipping_method_code, lines, delivery)
+    total_price = items_subtotal + shipping_cost
     # Drawn here rather than left to the column default, because the stock movements are
     # written before the row exists and have to name the order they belong to. A
     # movement holds no foreign key to an order (ADR 0003), so this note is the only
@@ -210,12 +229,10 @@ def _place_order_once(
         idempotency_key=idempotency_key,
         customer=customer,
         items_subtotal=items_subtotal.amount,
-        # Zero until task 3.4 gives the shop a carrier to ask. The row constraint tying
-        # the total to its parts holds either way, which is why the arithmetic can be
-        # complete here while the figure is still empty.
-        shipping_cost=Decimal("0.00"),
+        shipping_cost=shipping_cost.amount,
+        shipping_method_name=shipping_method.name,
         discount_amount=Decimal("0.00"),
-        total_price=items_subtotal.amount,
+        total_price=total_price.amount,
         contact_email=delivery.contact_email,
         contact_phone=delivery.contact_phone,
         recipient_name=delivery.recipient_name,
@@ -258,6 +275,33 @@ def _subtotal_of(lines: Sequence[CartItem]) -> Money:
     for line in lines:
         subtotal = subtotal + line.variant.price_money * line.quantity
     return subtotal
+
+
+def _quote_shipping(
+    method_code: str, lines: Sequence[CartItem], delivery: DeliveryDetails
+) -> tuple[ShippingMethod, Money]:
+    """The chosen method and its price, computed fresh from this cart and this address.
+
+    Never the figure a form carried: a checkout page can only show a preview of this
+    same call, so a customer's browser has no number of its own to disagree with it.
+    """
+    provider = get_shipping_provider()
+    address = ShippingAddress(
+        # The storefront collects no country (3.3's decision, unchanged here): the shop
+        # ships within Ukraine only, so every address checkout builds is one.
+        country="UA",
+        region=delivery.region,
+        city=delivery.city,
+        street=delivery.street,
+        building=delivery.building,
+        postal_code=delivery.postal_code,
+    )
+    shipping_lines = [
+        ShippingLine(quantity=line.quantity, unit_price=line.variant.price_money) for line in lines
+    ]
+    cost = provider.quote(method_code, lines=shipping_lines, address=address)
+    method = next(method for method in provider.list_methods() if method.code == method_code)
+    return method, cost
 
 
 def _owned_by(order: Order, customer: User) -> Order:
