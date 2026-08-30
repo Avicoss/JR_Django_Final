@@ -79,9 +79,8 @@
         <span>{% translate "Total" %}</span>
         <strong>{{ cart_total.amount|floatformat:"0g" }}&nbsp;&#8372;</strong>
       </p>
-      {# Delivery and payment are chosen at checkout, which is task 3.3. Saying so here #}
-      {# is cheaper than a customer discovering it on the next screen. #}
-      <p class="cart-summary__note">{% translate "Delivery is calculated at checkout." %}</p>
+      <p class="cart-summary__note">{% translate "Delivery is agreed after the order is placed." %}</p>
+      <a class="button button--primary cart-summary__checkout" href="{% url 'orders:checkout' %}">{% translate "Check out" %}</a>
       <a class="button button--quiet" href="{% url 'catalog:product-list' %}">{% translate "Continue shopping" %}</a>
     </div>
   {% else %}

@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from django_fsm import ConcurrentTransitionMixin, FSMField, transition
 
 from catalog.models import ProductVariant
@@ -29,11 +30,15 @@ def generate_order_number() -> str:
 
 
 class OrderStatus(models.TextChoices):
-    PENDING = "pending"
-    PAID = "paid"
-    SHIPPED = "shipped"
-    DELIVERED = "delivered"
-    CANCELLED = "cancelled"
+    # Labels rather than the ones TextChoices derives from the names, because a customer
+    # reads them on the order page and the admin reads them in the change list. "Pending"
+    # is also the wrong word for what it means to the shop, which is that the money has
+    # not arrived yet.
+    PENDING = "pending", _("Awaiting payment")
+    PAID = "paid", _("Paid")
+    SHIPPED = "shipped", _("Shipped")
+    DELIVERED = "delivered", _("Delivered")
+    CANCELLED = "cancelled", _("Cancelled")
 
 
 # ConcurrentTransitionMixin adds optimistic locking on the state field: a save whose
@@ -55,6 +60,23 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
     """
 
     number = models.CharField(max_length=11, unique=True, default=generate_order_number)
+    # What makes placing an order safe to repeat. The storefront draws one of these when
+    # it renders the checkout page and puts it in the form, so a double click, a retried
+    # request and a second tab holding the same form all arrive carrying the same value
+    # and the second of them creates nothing.
+    #
+    # Nullable because an order placed from anywhere else -- the admin, an import, a
+    # telephone order typed in by staff -- has no form behind it and therefore no key,
+    # and PostgreSQL lets a unique index hold as many nulls as it likes. The constraint
+    # below is what actually refuses the duplicate; a check in Python would only hold
+    # for as long as two requests never overlapped, which is the one case that matters.
+    #
+    # DJ001 exempts a nullable CharField that carries unique=True and cannot see that
+    # the same uniqueness is declared in Meta below, where the constraint can be given
+    # a name of its own instead of one derived from the table and the column.
+    idempotency_key = models.CharField(  # noqa: DJ001
+        max_length=64, null=True, blank=True, default=None
+    )
     # PROTECT: a customer with orders is a customer with an accounting history, and
     # deleting them would take the shop's own record of the sale with them.
     customer = models.ForeignKey(
@@ -121,6 +143,13 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
             ),
         ]
         constraints = [
+            # Named rather than left to unique=True on the field, because the checkout
+            # has to recognise this one refusal by name out of psycopg's diagnostics and
+            # answer it with the order that already exists. A generated name would work
+            # until somebody renamed the column.
+            models.UniqueConstraint(
+                fields=["idempotency_key"], name="order_idempotency_key_unique"
+            ),
             models.CheckConstraint(
                 condition=models.Q(items_subtotal__gte=0), name="order_items_subtotal_not_negative"
             ),
