@@ -1,4 +1,5 @@
-"""What the JWT endpoints accept.
+"""What the JWT endpoints accept, plus TokenPairSerializer, which documents what one of
+them returns.
 
 Neither serializer here decides anything about an account. Who may sign in is settled by
 Django's own authentication backends, exactly as it is for the storefront's login form;
@@ -36,6 +37,19 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs: dict[str, Any]) -> dict[str, str]:
         attrs[self.username_field] = canonical_email(attrs[self.username_field])
         return super().validate(attrs)
+
+
+class TokenPairSerializer(serializers.Serializer[Any]):
+    """The access and refresh pair LoginView answers with. Never instantiated at
+    runtime -- it exists only so the schema has a response shape to show.
+
+    simplejwt's TokenObtainPairSerializer assembles that response dict by hand inside
+    validate() instead of declaring output fields, so there is nothing else for
+    drf-spectacular to read the response shape off.
+    """
+
+    access = serializers.CharField()
+    refresh = serializers.CharField()
 
 
 class RegistrationSerializer(serializers.Serializer[User]):

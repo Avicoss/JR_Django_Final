@@ -12,6 +12,12 @@ the one place a domain refusal becomes a response.
 from typing import Any, cast
 
 from django.db.models import QuerySet
+from drf_spectacular.utils import (
+    OpenApiExample,
+    OpenApiResponse,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import status
 from rest_framework.generics import ListCreateAPIView, get_object_or_404
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
@@ -20,6 +26,7 @@ from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from catalog.models import Product
+from core.api.serializers import ErrorResponseSerializer
 from reviews.api.serializers import ReviewCreateSerializer, ReviewSerializer
 from reviews.models import Review
 from reviews.selectors import list_published_reviews
@@ -27,6 +34,39 @@ from reviews.services import create_review
 from users.models import User
 
 
+@extend_schema_view(
+    # filters=False: this view sets no filterset_class or filterset_fields, so
+    # DjangoFilterBackend, present only because it is the project's default, filters
+    # nothing here -- and without this, generating its schema calls get_queryset(),
+    # which reads self.kwargs["product_id"] and has no URL to take it from.
+    get=extend_schema(responses={200: ReviewSerializer}, filters=False),
+    post=extend_schema(
+        request=ReviewCreateSerializer,
+        responses={
+            201: ReviewSerializer,
+            403: OpenApiResponse(
+                response=ErrorResponseSerializer,
+                description=(
+                    "No delivered order for this product exists on this account yet. "
+                    'code: "not_eligible_to_review".'
+                ),
+            ),
+            409: OpenApiResponse(
+                response=ErrorResponseSerializer,
+                description=(
+                    'This account has already reviewed this product. code: "already_reviewed".'
+                ),
+            ),
+        },
+        examples=[
+            OpenApiExample(
+                "Review a product from a delivered order",
+                value={"rating": 5, "body": "Held a two kilo pike without complaint."},
+                request_only=True,
+            ),
+        ],
+    ),
+)
 class ProductReviewListCreateView(ListCreateAPIView[Review]):
     # Reading is open, writing needs an account. Deliberately DRF's own class over a
     # get_permissions() branching on request.method == "GET": that spelling closed HEAD

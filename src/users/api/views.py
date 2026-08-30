@@ -7,6 +7,7 @@ project wants and there is nothing project-specific about either.
 
 from typing import Any
 
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.generics import GenericAPIView
 from rest_framework.permissions import AllowAny
@@ -14,11 +15,49 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from users.api.serializers import EmailTokenObtainPairSerializer, RegistrationSerializer
+from users.api.serializers import (
+    EmailTokenObtainPairSerializer,
+    RegistrationSerializer,
+    TokenPairSerializer,
+)
 from users.models import User
 from users.services import register_user
 
 
+@extend_schema(
+    responses={
+        200: TokenPairSerializer,
+        401: OpenApiResponse(
+            description=(
+                "The address or the password is wrong. Both cases answer identically -- "
+                '"No active account found with the given credentials" -- so the response '
+                "cannot be used to learn which one it was."
+            ),
+        ),
+        429: OpenApiResponse(
+            description=(
+                "django-axes has locked this address out after repeated failed attempts "
+                "(ADR 0013). Retrying immediately does not help: the lockout holds for "
+                "AXES_COOLOFF_HOURS regardless of whether the next attempt is correct."
+            ),
+        ),
+    },
+    examples=[
+        OpenApiExample(
+            "Sign in",
+            value={"email": "olena@example.com", "password": "correct horse battery staple"},
+            request_only=True,
+        ),
+        OpenApiExample(
+            "Token pair",
+            value={
+                "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                "refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            },
+            response_only=True,
+        ),
+    ],
+)
 class LoginView(TokenObtainPairView):
     """Exchange an address and a password for an access and a refresh token."""
 
@@ -59,6 +98,32 @@ class RegisterView(GenericAPIView[User]):
     permission_classes = (AllowAny,)
     authentication_classes = ()
 
+    @extend_schema(
+        responses={
+            201: OpenApiResponse(
+                description=(
+                    "An account now exists for this address. No body: which of the two "
+                    "possible outcomes occurred is the one fact this endpoint does not "
+                    "disclose."
+                ),
+            ),
+            400: OpenApiResponse(
+                description=(
+                    "The password fails Django's own validators -- too short, too common "
+                    "or too close to the address -- the same rules the storefront's "
+                    "registration form is held to. Standard field-error shape: "
+                    '`{"password": [messages]}`.'
+                ),
+            ),
+        },
+        examples=[
+            OpenApiExample(
+                "Register",
+                value={"email": "olena@example.com", "password": "correct horse battery staple"},
+                request_only=True,
+            ),
+        ],
+    )
     def post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)

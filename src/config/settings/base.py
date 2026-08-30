@@ -341,10 +341,33 @@ SIMPLE_JWT = {
     "UPDATE_LAST_LOGIN": True,
 }
 
+# The one place the authorisation process is written down for an API client -- see
+# ADR 0013, which this restates only as far as a client needs to act on it.
+_API_DESCRIPTION = (
+    "Authentication is a JSON Web Token pair, obtained by POSTing an address and a "
+    "password to /api/users/login/ and sent back on every later request as "
+    "`Authorization: Bearer <access>`.\n\n"
+    "An access token is verified from its signature alone and never reaches the "
+    "database, so nothing can revoke one already issued -- it simply works until it "
+    "expires, five minutes after it was handed out. POST /api/users/refresh/ trades a "
+    "refresh token for a new pair; the one spent is blacklisted in the same call, so "
+    "each refresh token works once. POST /api/users/logout/ blacklists a refresh token "
+    "outright."
+)
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Fishing tackle shop API",
+    "DESCRIPTION": _API_DESCRIPTION,
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Off globally, but only one endpoint in the whole API is affected: PATCH
+    # /api/cart/ is the sole PATCH here that takes a body at all, and CartView.patch is
+    # a full replace of a line's quantity, not a partial update -- both sku and
+    # quantity are read every time. The split "Patched*" component with every field
+    # made optional describes a request this API refuses; the other PATCH,
+    # /api/orders/<number>/, already declares request=None and generates no such
+    # component either way.
+    "COMPONENT_SPLIT_PATCH": False,
 }
 
 # Product photographs are served straight from object storage -- MinIO locally, a CDN in
