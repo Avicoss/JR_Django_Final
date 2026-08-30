@@ -1,13 +1,19 @@
 import pytest
 from django.core.cache import cache
 from django.test import Client
+from pytest_django.fixtures import Settings
 
 from catalog.tests.factories import ProductFactory
-from catalog.views import SEARCH_SUGGESTIONS_LIMIT, SEARCH_SUGGESTIONS_RATE
+from catalog.views import SEARCH_SUGGESTIONS_LIMIT
 
 pytestmark = pytest.mark.django_db
 
 SUGGESTIONS = "/en/search/suggestions/"
+TOO_MANY_REQUESTS = 429
+
+# Smaller than the configured rate only to keep the test short; what is under test is
+# that the number a deployment configures is the number enforced.
+SUGGESTIONS_RATE = "5/min"
 
 
 def test_a_matching_term_lists_the_product(client: Client) -> None:
@@ -49,13 +55,18 @@ def test_an_unusual_query_does_not_break_the_endpoint(client: Client) -> None:
         assert client.get(SUGGESTIONS, {"q": term}).status_code == 200
 
 
-def test_the_endpoint_is_rate_limited(client: Client) -> None:
+def test_the_endpoint_is_rate_limited(client: Client, settings: Settings) -> None:
     """Unauthenticated and fired on every keystroke: a cost has to sit somewhere."""
-    # django-ratelimit counts through the process-wide cache, which earlier tests in
-    # this module have already spent requests against.
+    # The throttle counts through the process-wide cache, which earlier tests in this
+    # module have already spent requests against. The test settings leave every scope
+    # without a rate, the way they switch axes off, so this supplies its own.
     cache.clear()
-    limit = int(SEARCH_SUGGESTIONS_RATE.split("/")[0])
+    settings.REST_FRAMEWORK = {
+        **settings.REST_FRAMEWORK,
+        "DEFAULT_THROTTLE_RATES": {"search-suggestions": SUGGESTIONS_RATE},
+    }
+    limit = int(SUGGESTIONS_RATE.split("/")[0])
     for _ in range(limit):
         assert client.get(SUGGESTIONS, {"q": "reel"}).status_code == 200
 
-    assert client.get(SUGGESTIONS, {"q": "reel"}).status_code == 403
+    assert client.get(SUGGESTIONS, {"q": "reel"}).status_code == TOO_MANY_REQUESTS

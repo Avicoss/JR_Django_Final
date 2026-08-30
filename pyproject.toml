@@ -28,7 +28,6 @@ dependencies = [
     "sentry-sdk>=2.20",
     "django-axes>=7.0",
     "django-csp>=4.0",
-    "django-ratelimit>=4.1",
     "gunicorn>=23.0",
     "whitenoise>=6.9",
     "Pillow>=11.1",
@@ -88,7 +87,7 @@ untyped_calls_exclude = [
 
 # None of these ship type information.
 [[tool.mypy.overrides]]
-module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*", "django_ratelimit.*"]
+module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*"]
 ignore_missing_imports = true
 
 # Category inherits from MP_Node and CategoryAdmin from TreeAdmin, ProductFilter from
