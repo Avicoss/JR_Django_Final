@@ -3,17 +3,18 @@ from datetime import timedelta
 
 import pytest
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import connection
 from django.test import override_settings
 from django.utils import timezone
-from django_fsm import ConcurrentTransition, TransitionNotAllowed
 
+from core.models import OutboxMessage
 from inventory.models import MovementKind, StockItem, StockMovement
-from inventory.services import release_reservation, reserve_stock
+from inventory.services import reserve_stock
 from inventory.tests.test_ledger import replay_from_zero
 from inventory.tests.test_reservation import a_variant_holding, counters_of
 from orders import services
 from orders.models import Order, OrderStatus
+from orders.services import ORDER_CANCELLATION_TASK, cancel_unpaid_order
 from orders.tasks import expire_pending_orders
 from orders.tests.factories import OrderFactory, OrderItemFactory
 
@@ -152,10 +153,12 @@ def test_an_order_paid_while_the_timeout_was_running_is_not_cancelled(
     the_payment_has_landed = threading.Event()
     cancel_one_order = services._cancel_and_release
 
-    def cancel_once_the_payment_has_landed(order_id: int) -> bool:
+    def cancel_once_the_payment_has_landed(
+        order_id: int, *, cancellable_from: frozenset[str], reason: str
+    ) -> bool:
         the_task_has_its_list.set()
         assert the_payment_has_landed.wait(timeout=30)
-        return cancel_one_order(order_id)
+        return cancel_one_order(order_id, cancellable_from=cancellable_from, reason=reason)
 
     monkeypatch.setattr(services, "_cancel_and_release", cancel_once_the_payment_has_landed)
     cancelled_by_the_timeout: list[int] = []
@@ -187,35 +190,27 @@ def test_an_order_paid_while_the_timeout_was_running_is_not_cancelled(
 @within_a_known_timeout
 @pytest.mark.django_db(transaction=True)
 def test_a_customer_and_the_timeout_cancelling_at_once_release_the_stock_only_once() -> None:
+    """Two cancellations of one order, started together, and one release of its stock.
+
+    The customer presses cancel at the moment the minute-by-minute timeout reaches the
+    same order. Both go through orders.services, so both take the order row first and
+    the stock rows after; the one that loses the optimistic lock on the status has not
+    touched the warehouse when it finds out. A second release here would put two units
+    back on a shelf that only ever gave up one, which is stock invented out of nothing.
+    """
     order = an_order_holding_stock()
     variant = order.items.get().variant
     both_ready = threading.Barrier(2)
-    customer_outcome: dict[str, BaseException | None] = {}
+    cancelled_by_the_customer: list[bool] = []
     cancelled_by_the_timeout: list[int] = []
 
     def cancel_as_the_customer() -> None:
         try:
             both_ready.wait(timeout=30)
-            with transaction.atomic():
-                # What the customer-facing cancellation of stage 3.7 will do, in the
-                # order the timeout uses as well: the state machine first, the stock
-                # after. One lock order for both callers is what keeps them from
-                # deadlocking against each other.
-                mine = Order.objects.get(pk=order.pk)
-                mine.cancel()
-                mine.save(update_fields=["status", "updated_at"])
-                release_reservation(
-                    [
-                        (item.variant, item.quantity)
-                        for item in mine.items.select_related("variant")
-                    ],
-                    note="cancelled by the customer",
-                )
-            customer_outcome["customer"] = None
-        # Broad on purpose and only here: the thread hands whatever went wrong back to
-        # the assertions below, which are where a human sees it.
-        except Exception as failure:
-            customer_outcome["customer"] = failure
+            # The customer's own service, not a re-spelling of what it does: it takes
+            # the same path through _cancel_and_release the timeout takes, so what this
+            # test exercises is one lock order and one release rather than two lookalikes.
+            cancelled_by_the_customer.append(cancel_unpaid_order(order.pk))
         finally:
             connection.close()
 
@@ -236,27 +231,37 @@ def test_a_customer_and_the_timeout_cancelling_at_once_release_the_stock_only_on
         thread.join(timeout=30)
 
     assert not any(thread.is_alive() for thread in threads), "a cancellation never finished"
+    # Both came back with an answer rather than with an exception. Without this the
+    # assertions below would also be satisfied by a second release that the ledger's own
+    # check constraint killed on its way in: the transaction rolls back, the counters
+    # come out right, and the only trace of the defect is a dead thread.
+    assert len(cancelled_by_the_customer) == 1, cancelled_by_the_customer
+    assert len(cancelled_by_the_timeout) == 1, cancelled_by_the_timeout
 
     order.refresh_from_db()
     assert order.status == OrderStatus.CANCELLED
     stock_item = StockItem.objects.get(variant=variant)
     assert (stock_item.quantity_on_hand, stock_item.quantity_reserved) == (10, 0)
+    assert (stock_item.quantity_on_hand, stock_item.quantity_reserved) == replay_from_zero(
+        stock_item
+    )
     # The whole point: two cancellations, one release. A second one would hand the shop
     # two units of stock it never had.
     assert stock_item.movements.filter(kind=MovementKind.RELEASE).count() == 1
-
-    customer_won = customer_outcome["customer"] is None
-    assert customer_won != (cancelled_by_the_timeout == [1]), (
-        customer_outcome,
+    # Exactly one of the two did the cancelling, and it is the one that says so. The
+    # loser was refused by the optimistic lock if it read the order before the winner
+    # committed and by the status check if it read it after; either way it changed
+    # nothing, released nothing, and queued no second email about it.
+    assert cancelled_by_the_customer[0] != (cancelled_by_the_timeout == [1]), (
+        cancelled_by_the_customer,
         cancelled_by_the_timeout,
     )
-    if not customer_won:
-        # Refused by the optimistic lock if it read the order before the timeout
-        # committed, by the state machine if it read it after. Either way it released
-        # nothing.
-        assert isinstance(
-            customer_outcome["customer"], ConcurrentTransition | TransitionNotAllowed
-        ), customer_outcome
+    assert (
+        OutboxMessage.objects.filter(
+            task_name=ORDER_CANCELLATION_TASK, payload={"order_id": order.pk}
+        ).count()
+        == 1
+    )
 
 
 def test_the_timeout_is_on_the_beat_schedule() -> None:

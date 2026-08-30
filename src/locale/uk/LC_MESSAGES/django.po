@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 17:40+0300\n"
+"POT-Creation-Date: 2026-08-30 18:53+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -17,31 +17,31 @@ msgstr ""
 "100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || "
 "(n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
 
-#: src/cart/forms.py:28
+#: cart/forms.py:28
 msgid "This item is no longer in the catalogue."
 msgstr "Цього товару більше немає в каталозі."
 
-#: src/cart/views.py:50
+#: cart/views.py:50
 msgid "Added to your cart."
 msgstr "Додано до кошика."
 
-#: src/cart/views.py:60
+#: cart/views.py:60
 msgid "Your cart is empty."
 msgstr "Ваш кошик порожній."
 
-#: src/cart/views.py:65
+#: cart/views.py:65
 msgid "Cart updated."
 msgstr "Кошик оновлено."
 
-#: src/cart/views.py:76
+#: cart/views.py:76
 msgid "Removed from your cart."
 msgstr "Видалено з кошика."
 
-#: src/cart/views.py:147
+#: cart/views.py:147
 msgid "This item is out of stock."
 msgstr "Цього товару немає в наявності."
 
-#: src/cart/views.py:149
+#: cart/views.py:149
 #, python-format
 msgid "Only %(count)d of this item is left in stock."
 msgid_plural "Only %(count)d of this item are left in stock."
@@ -50,161 +50,193 @@ msgstr[1] "У наявності залишилося лише %(count)d оди�
 msgstr[2] "У наявності залишилося лише %(count)d одиниць."
 msgstr[3] "У наявності залишилося лише %(count)d одиниці."
 
-#: src/catalog/filters.py:28
+#: catalog/filters.py:28
 msgid "Newest first"
 msgstr "Спочатку нові"
 
-#: src/catalog/filters.py:29
+#: catalog/filters.py:29
 msgid "Price: low to high"
 msgstr "Ціна: від дешевих"
 
-#: src/catalog/filters.py:30
+#: catalog/filters.py:30
 msgid "Price: high to low"
 msgstr "Ціна: від дорогих"
 
-#: src/catalog/filters.py:31
+#: catalog/filters.py:31
 msgid "Most popular"
 msgstr "Найпопулярніші"
 
-#: src/catalog/filters.py:39
+#: catalog/filters.py:39
 msgid "Most relevant"
 msgstr "За релевантністю"
 
-#: src/catalog/filters.py:55 src/catalog/filters.py:132
-#: src/templates/catalog/partials/filter_form.html:15
+#: catalog/filters.py:55 catalog/filters.py:132
+#: templates/catalog/partials/filter_form.html:15
 msgid "Sort by"
 msgstr "Сортування"
 
-#: src/catalog/filters.py:60 src/templates/catalog/partials/filter_form.html:22
+#: catalog/filters.py:60 templates/catalog/partials/filter_form.html:22
 msgid "Price from"
 msgstr "Ціна від"
 
-#: src/catalog/filters.py:68 src/templates/catalog/partials/filter_form.html:25
+#: catalog/filters.py:68 templates/catalog/partials/filter_form.html:25
 msgid "Price to"
 msgstr "Ціна до"
 
-#: src/catalog/filters.py:77 src/templates/catalog/partials/filter_form.html:35
+#: catalog/filters.py:77 templates/catalog/partials/filter_form.html:35
 msgid "Brand"
 msgstr "Бренд"
 
-#: src/catalog/filters.py:86 src/templates/catalog/partials/filter_form.html:45
+#: catalog/filters.py:86 templates/catalog/partials/filter_form.html:45
 msgid "In stock only"
 msgstr "Лише в наявності"
 
-#: src/catalog/seo.py:115
+#: catalog/seo.py:115
 msgid "Home"
 msgstr "Головна"
 
-#: src/catalog/views.py:189
+#: catalog/views.py:189
 msgid "Start typing to search the catalogue"
 msgstr "Почніть вводити запит, щоб знайти потрібне в каталозі"
 
-#: src/catalog/views.py:191
+#: catalog/views.py:191
 msgid "Enter a product name, a brand, or a word from its description."
 msgstr "Введіть назву товару, бренд або слово з опису."
 
-#: src/catalog/views.py:194
+#: catalog/views.py:194
 #, python-format
 msgid "Nothing found for “%(query)s”"
 msgstr "За запитом «%(query)s» нічого не знайдено"
 
-#: src/catalog/views.py:198
+#: catalog/views.py:198
 msgid ""
 "Check the spelling, try a shorter word, or browse the catalogue instead."
 msgstr "Перевірте написання, спробуйте коротше слово або перегляньте каталог."
 
-#: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:90
-#: src/templates/orders/checkout.html:135
+#: catalog/views.py:201 templates/cart/partials/cart_panel.html:90
+#: templates/orders/checkout.html:135
 msgid "Browse the catalogue"
 msgstr "Переглянути каталог"
 
-#: src/catalog/views.py:306 src/templates/catalog/product_detail.html:90
-#: src/templates/partials/product_card.html:28
+#: catalog/views.py:306 templates/catalog/product_detail.html:90
+#: templates/partials/product_card.html:28
 msgid "In stock"
 msgstr "Є в наявності"
 
-#: src/catalog/views.py:306 src/templates/catalog/product_detail.html:92
-#: src/templates/partials/product_card.html:30
+#: catalog/views.py:306 templates/catalog/product_detail.html:92
+#: templates/partials/product_card.html:30
 msgid "Out of stock"
 msgstr "Немає в наявності"
 
-#: src/orders/forms.py:52
+#: orders/admin.py:93
+msgid "Cancel the selected orders and release their stock"
+msgstr "Скасувати обрані замовлення та зняти резерв товару"
+
+#: orders/admin.py:104
+#, python-format
+msgid "%(count)d order cancelled."
+msgid_plural "%(count)d orders cancelled."
+msgstr[0] "%(count)d замовлення скасовано."
+msgstr[1] "%(count)d замовлення скасовано."
+msgstr[2] "%(count)d замовлень скасовано."
+msgstr[3] "%(count)d замовлення скасовано."
+
+#: orders/admin.py:111
+#, python-format
+msgid "%(count)d order was left alone: it is already cancelled, or too far along to cancel."
+msgid_plural "%(count)d orders were left alone: they are already cancelled, or too far along to cancel."
+msgstr[0] "%(count)d замовлення залишено без змін: воно вже скасоване або зайшло надто далеко."
+msgstr[1] "%(count)d замовлення залишено без змін: вони вже скасовані або зайшли надто далеко."
+msgstr[2] "%(count)d замовлень залишено без змін: вони вже скасовані або зайшли надто далеко."
+msgstr[3] "%(count)d замовлення залишено без змін: вони вже скасовані або зайшли надто далеко."
+
+#: orders/forms.py:52
 msgid "This checkout form has expired. Reload the page."
 msgstr "Ця форма оформлення застаріла. Оновіть сторінку."
 
-#: src/orders/forms.py:58
+#: orders/forms.py:58
 msgid "Delivery method"
 msgstr "Спосіб доставки"
 
-#: src/orders/forms.py:64 src/users/forms.py:46 src/users/forms.py:84
+#: orders/forms.py:64 users/forms.py:46 users/forms.py:84
 msgid "Email"
 msgstr "Електронна пошта"
 
-#: src/orders/forms.py:65
+#: orders/forms.py:65
 msgid "Phone"
 msgstr "Телефон"
 
-#: src/orders/forms.py:66
+#: orders/forms.py:66
 msgid "Recipient"
 msgstr "Отримувач"
 
-#: src/orders/forms.py:67
+#: orders/forms.py:67
 msgid "Recipient phone"
 msgstr "Телефон отримувача"
 
-#: src/orders/forms.py:68
+#: orders/forms.py:68
 msgid "Region"
 msgstr "Область"
 
-#: src/orders/forms.py:69
+#: orders/forms.py:69
 msgid "City or village"
 msgstr "Місто або село"
 
-#: src/orders/forms.py:70
+#: orders/forms.py:70
 msgid "Street"
 msgstr "Вулиця"
 
-#: src/orders/forms.py:71
+#: orders/forms.py:71
 msgid "Building"
 msgstr "Будинок"
 
-#: src/orders/forms.py:72
+#: orders/forms.py:72
 msgid "Apartment"
 msgstr "Квартира"
 
-#: src/orders/forms.py:73
+#: orders/forms.py:73
 msgid "Postal code"
 msgstr "Поштовий індекс"
 
-#: src/orders/forms.py:76
+#: orders/forms.py:76
 msgid "The order confirmation is sent here."
 msgstr "Сюди надійде підтвердження замовлення."
 
-#: src/orders/forms.py:77
+#: orders/forms.py:77
 msgid "Leave empty for a private house."
 msgstr "Для приватного будинку залиште порожнім."
 
-#: src/orders/models.py:37
+#: orders/models.py:37
 msgid "Awaiting payment"
 msgstr "Очікує оплати"
 
-#: src/orders/models.py:38
+#: orders/models.py:38
 msgid "Paid"
 msgstr "Оплачено"
 
-#: src/orders/models.py:39
+#: orders/models.py:39
 msgid "Shipped"
 msgstr "Відправлено"
 
-#: src/orders/models.py:40
+#: orders/models.py:40
 msgid "Delivered"
 msgstr "Доставлено"
 
-#: src/orders/models.py:41
+#: orders/models.py:41
 msgid "Cancelled"
 msgstr "Скасовано"
 
-#: src/orders/views.py:171
+#: orders/views.py:124
+#
+msgid "Your order has been cancelled."
+msgstr "Ваше замовлення скасовано."
+
+#: orders/views.py:128
+#
+msgid "This order can no longer be cancelled."
+msgstr "Це замовлення вже не можна скасувати."
+
+#: orders/views.py:195
 #, python-format
 msgid ""
 "%(product)s (%(variant)s) is no longer sold. Remove it from your cart to "
@@ -213,34 +245,34 @@ msgstr ""
 "%(product)s (%(variant)s) більше не продається. Видаліть цю позицію з "
 "кошика, щоб продовжити."
 
-#: src/orders/views.py:174
+#: orders/views.py:198
 msgid "This checkout form has expired. Reload the page and try again."
 msgstr "Ця форма оформлення застаріла. Оновіть сторінку і спробуйте ще раз."
 
-#: src/orders/views.py:177
+#: orders/views.py:201
 msgid "Your cart is empty, so there is nothing to order."
 msgstr "Кошик порожній, тож замовляти нічого."
 
-#: src/orders/views.py:211
+#: orders/views.py:235
 msgid "Choose a delivery method to continue."
 msgstr "Оберіть спосіб доставки, щоб продовжити."
 
-#: src/orders/views.py:213
+#: orders/views.py:237
 msgid "We currently deliver within Ukraine only."
 msgstr "Наразі ми доставляємо лише в межах України."
 
-#: src/orders/views.py:214
+#: orders/views.py:238
 #, python-format
 msgid "Courier delivery is only available within %(city)s."
 msgstr "Курʼєрська доставка доступна лише в межах %(city)s."
 
-#: src/orders/views.py:230
+#: orders/views.py:254
 #, python-format
 msgid "%(product)s has just sold out. Remove it from your cart to continue."
 msgstr ""
 "%(product)s щойно розкупили. Видаліть цю позицію з кошика, щоб продовжити."
 
-#: src/orders/views.py:234
+#: orders/views.py:258
 #, python-format
 msgid "Only %(count)d of %(product)s is left. Lower the quantity to continue."
 msgid_plural ""
@@ -258,74 +290,79 @@ msgstr[3] ""
 "Залишилося лише %(count)d одиниці %(product)s. Зменште кількість, щоб "
 "продовжити."
 
-#: src/payments/admin.py:61
+#: payments/admin.py:64
 msgid "Order status"
 msgstr "Статус замовлення"
 
-#: src/payments/models.py:11
+#: payments/admin.py:152
+#
+msgid "Order number"
+msgstr "Номер замовлення"
+
+#: payments/models.py:11
 msgid "Succeeded"
 msgstr "Успішний"
 
-#: src/payments/models.py:12
+#: payments/models.py:12
 msgid "Failed"
 msgstr "Невдалий"
 
-#: src/payments/models.py:121
+#: payments/models.py:123
 msgid "No order of that number"
 msgstr "Замовлення з таким номером немає"
 
-#: src/payments/models.py:122
+#: payments/models.py:124
 msgid "Not the amount the order owes"
 msgstr "Сума не збігається з сумою замовлення"
 
-#: src/shipping/services.py:44
+#: shipping/services.py:44
 msgid "Pickup from our store"
 msgstr "Самовивіз з нашого магазину"
 
-#: src/shipping/services.py:47
+#: shipping/services.py:47
 #, python-format
 msgid "Courier within %(city)s"
 msgstr "Курʼєр у межах %(city)s"
 
-#: src/shipping/services.py:49
+#: shipping/services.py:49
 msgid "Carrier branch pickup point"
 msgstr "Відділення перевізника"
 
-#: src/templates/base.html:14 src/templates/cart/detail.html:4
-#: src/templates/catalog/product_detail.html:4
-#: src/templates/catalog/product_list.html:4
-#: src/templates/catalog/search_results.html:4 src/templates/home.html:7
-#: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
-#: src/templates/partials/site_footer.html:31 src/templates/users/login.html:4
-#: src/templates/users/password_change.html:4
-#: src/templates/users/password_change_done.html:4
-#: src/templates/users/password_reset.html:4
-#: src/templates/users/password_reset_complete.html:4
-#: src/templates/users/password_reset_confirm.html:4
-#: src/templates/users/password_reset_done.html:4
-#: src/templates/users/register.html:4 src/templates/users/register_done.html:4
+#: templates/base.html:14 templates/cart/detail.html:4
+#: templates/catalog/product_detail.html:4
+#: templates/catalog/product_list.html:4
+#: templates/catalog/search_results.html:4 templates/home.html:7
+#: templates/orders/checkout.html:4 templates/orders/detail.html:4
+#: templates/partials/site_footer.html:31 templates/users/login.html:4
+#: templates/users/password_change.html:4
+#: templates/users/password_change_done.html:4
+#: templates/users/password_reset.html:4
+#: templates/users/password_reset_complete.html:4
+#: templates/users/password_reset_confirm.html:4
+#: templates/users/password_reset_done.html:4 templates/users/register.html:4
+#: templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рибальських снастей"
 
-#: src/templates/base.html:15
+#: templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
 msgstr ""
 "Вудлища, котушки, волосіні та приманки для спінінга, фідера й поплавцевої "
 "ловлі."
 
-#: src/templates/base.html:43
+#: templates/base.html:43
 msgid "Skip to content"
 msgstr "Перейти до вмісту"
 
-#: src/templates/cart/detail.html:4 src/templates/cart/detail.html:9
+#: templates/cart/detail.html:4 templates/cart/detail.html:9
 msgid "Your cart"
 msgstr "Ваш кошик"
 
-#: src/templates/cart/partials/add_status.html:6
+#: templates/cart/partials/add_status.html:6
 msgid "Go to the cart"
 msgstr "Перейти до кошика"
 
-#: src/templates/cart/partials/cart_count.html:12
+#: templates/cart/partials/cart_count.html:12
 #, python-format
 msgid "%(counter)s item in the cart"
 msgid_plural "%(counter)s items in the cart"
@@ -334,18 +371,18 @@ msgstr[1] "%(counter)s товари у кошику"
 msgstr[2] "%(counter)s товарів у кошику"
 msgstr[3] "%(counter)s товару у кошику"
 
-#: src/templates/cart/partials/cart_panel.html:32
-#: src/templates/catalog/product_detail.html:86
+#: templates/cart/partials/cart_panel.html:32
+#: templates/catalog/product_detail.html:86
 msgid "SKU"
 msgstr "Артикул"
 
-#: src/templates/cart/partials/cart_panel.html:36
-#: src/templates/orders/checkout.html:102
+#: templates/cart/partials/cart_panel.html:36
+#: templates/orders/checkout.html:102
 msgid "No longer sold. Remove it to continue."
 msgstr "Більше не продається. Видаліть, щоб продовжити."
 
-#: src/templates/cart/partials/cart_panel.html:38
-#: src/templates/orders/checkout.html:104
+#: templates/cart/partials/cart_panel.html:38
+#: templates/orders/checkout.html:104
 #, python-format
 msgid "Only %(counter)s left in stock."
 msgid_plural "Only %(counter)s left in stock."
@@ -354,90 +391,90 @@ msgstr[1] "Залишилося лише %(counter)s штуки."
 msgstr[2] "Залишилося лише %(counter)s штук."
 msgstr[3] "Залишилося лише %(counter)s штуки."
 
-#: src/templates/cart/partials/cart_panel.html:40
-#: src/templates/orders/checkout.html:106
+#: templates/cart/partials/cart_panel.html:40
+#: templates/orders/checkout.html:106
 msgid "Out of stock at the moment."
 msgstr "Наразі немає в наявності."
 
-#: src/templates/cart/partials/cart_panel.html:51
-#: src/templates/catalog/product_detail.html:107
+#: templates/cart/partials/cart_panel.html:51
+#: templates/catalog/product_detail.html:107
 msgid "Quantity"
 msgstr "Кількість"
 
-#: src/templates/cart/partials/cart_panel.html:55
+#: templates/cart/partials/cart_panel.html:55
 msgid "Update"
 msgstr "Оновити"
 
-#: src/templates/cart/partials/cart_panel.html:63
+#: templates/cart/partials/cart_panel.html:63
 msgid "Remove"
 msgstr "Видалити"
 
-#: src/templates/cart/partials/cart_panel.html:69
+#: templates/cart/partials/cart_panel.html:69
 msgid "Line total"
 msgstr "Сума рядка"
 
-#: src/templates/cart/partials/cart_panel.html:79
-#: src/templates/orders/detail.html:59
-#: src/templates/orders/emails/admin_order_notification.html:28
-#: src/templates/orders/emails/admin_order_notification.txt:8
-#: src/templates/orders/emails/order_confirmation.html:32
-#: src/templates/orders/emails/order_confirmation.txt:10
-#: src/templates/orders/partials/shipping_cost.html:19
+#: templates/cart/partials/cart_panel.html:79 templates/orders/detail.html:66
+#: templates/orders/emails/admin_order_notification.html:28
+#: templates/orders/emails/admin_order_notification.txt:8
+#: templates/orders/emails/order_cancellation.html:24
+#: templates/orders/emails/order_cancellation.txt:8
+#: templates/orders/emails/order_confirmation.html:32
+#: templates/orders/emails/order_confirmation.txt:10
+#: templates/orders/partials/shipping_cost.html:19
 msgid "Total"
 msgstr "Разом"
 
-#: src/templates/cart/partials/cart_panel.html:82
+#: templates/cart/partials/cart_panel.html:82
 msgid "Delivery is agreed after the order is placed."
 msgstr "Доставку узгоджуємо після оформлення замовлення."
 
-#: src/templates/cart/partials/cart_panel.html:83
+#: templates/cart/partials/cart_panel.html:83
 msgid "Check out"
 msgstr "Оформити замовлення"
 
-#: src/templates/cart/partials/cart_panel.html:84
-#: src/templates/orders/detail.html:78
-#: src/templates/users/password_change_done.html:11
+#: templates/cart/partials/cart_panel.html:84 templates/orders/detail.html:85
+#: templates/users/password_change_done.html:11
 msgid "Continue shopping"
 msgstr "Продовжити покупки"
 
-#: src/templates/cart/partials/cart_panel.html:88
+#: templates/cart/partials/cart_panel.html:88
 msgid "Your cart is empty"
 msgstr "Ваш кошик порожній"
 
-#: src/templates/cart/partials/cart_panel.html:89
+#: templates/cart/partials/cart_panel.html:89
 msgid "Everything you add to it stays here until you are ready to order."
 msgstr ""
 "Усе, що ви додасте, зберігатиметься тут, доки ви не оформите замовлення."
 
-#: src/templates/catalog/partials/filter_form.html:20
+#: templates/catalog/partials/filter_form.html:20
 msgid "Price, ₴"
 msgstr "Ціна, ₴"
 
-#: src/templates/catalog/partials/filter_form.html:50
+#: templates/catalog/partials/filter_form.html:50
 msgid "Apply"
 msgstr "Застосувати"
 
-#: src/templates/catalog/partials/filter_form.html:51
+#: templates/catalog/partials/filter_form.html:51
 msgid "Reset"
 msgstr "Скинути"
 
-#: src/templates/catalog/partials/pagination.html:5
+#: templates/catalog/partials/pagination.html:5
 msgid "Catalogue pages"
 msgstr "Сторінки каталогу"
 
-#: src/templates/catalog/partials/pagination.html:9
+#: templates/catalog/partials/pagination.html:9
 msgid "Previous"
 msgstr "Назад"
 
-#: src/templates/catalog/partials/pagination.html:31
+#: templates/catalog/partials/pagination.html:31
 msgid "Next"
 msgstr "Далі"
 
-#: src/templates/catalog/partials/product_results.html:6
+#: templates/catalog/partials/product_results.html:6
 msgid "Products"
 msgstr "Товари"
 
-#: src/templates/catalog/partials/product_results.html:8
+#: templates/catalog/partials/product_results.html:8
 #, python-format
 msgid "%(found)s product"
 msgid_plural "%(found)s products"
@@ -446,15 +483,15 @@ msgstr[1] "%(found)s товари"
 msgstr[2] "%(found)s товарів"
 msgstr[3] "%(found)s товару"
 
-#: src/templates/catalog/partials/product_results.html:10
+#: templates/catalog/partials/product_results.html:10
 msgid "Updating…"
 msgstr "Оновлюємо…"
 
-#: src/templates/catalog/partials/product_results.html:24
+#: templates/catalog/partials/product_results.html:24
 msgid "Nothing here matches those filters"
 msgstr "За цими фільтрами нічого немає"
 
-#: src/templates/catalog/partials/product_results.html:25
+#: templates/catalog/partials/product_results.html:25
 msgid ""
 "Widen the price range, or drop a brand or the in-stock tick, and the shelf "
 "fills up again."
@@ -462,54 +499,53 @@ msgstr ""
 "Розширте діапазон цін або зніміть бренд чи позначку наявності — і полиця "
 "знову наповниться."
 
-#: src/templates/catalog/partials/product_results.html:26
+#: templates/catalog/partials/product_results.html:26
 msgid "Reset the filters"
 msgstr "Скинути фільтри"
 
-#: src/templates/catalog/partials/search_suggestions.html:5
+#: templates/catalog/partials/search_suggestions.html:5
 msgid "Suggestions"
 msgstr "Підказки"
 
-#: src/templates/catalog/partials/search_suggestions.html:13
+#: templates/catalog/partials/search_suggestions.html:13
 msgid "No matches"
 msgstr "Нічого не знайдено"
 
-#: src/templates/catalog/product_detail.html:15
+#: templates/catalog/product_detail.html:15
 msgid "Breadcrumb"
 msgstr "Хлібні крихти"
 
-#: src/templates/catalog/product_detail.html:69
+#: templates/catalog/product_detail.html:69
 msgid "Variant"
 msgstr "Варіант"
 
-#: src/templates/catalog/product_detail.html:114
+#: templates/catalog/product_detail.html:114
 msgid "Add to cart"
 msgstr "Додати в кошик"
 
-#: src/templates/catalog/product_detail.html:128
+#: templates/catalog/product_detail.html:128
 msgid "Description"
 msgstr "Опис"
 
-#: src/templates/catalog/product_list.html:4
-#: src/templates/catalog/product_list.html:9
-#: src/templates/partials/site_footer.html:10
-#: src/templates/partials/site_footer.html:11
-#: src/templates/partials/site_header.html:24
+#: templates/catalog/product_list.html:4 templates/catalog/product_list.html:9
+#: templates/partials/site_footer.html:10
+#: templates/partials/site_footer.html:11
+#: templates/partials/site_header.html:24
 msgid "Catalogue"
 msgstr "Каталог"
 
-#: src/templates/catalog/product_list.html:12
+#: templates/catalog/product_list.html:12
 msgid "Everything in this branch of the catalogue, subcategories included."
 msgstr "Усе з цієї гілки каталогу, разом із підкатегоріями."
 
-#: src/templates/catalog/product_list.html:14
-#: src/templates/catalog/product_list.html:56
-#: src/templates/partials/category_nav.html:5
-#: src/templates/partials/site_footer.html:16
+#: templates/catalog/product_list.html:14
+#: templates/catalog/product_list.html:56
+#: templates/partials/category_nav.html:5
+#: templates/partials/site_footer.html:16
 msgid "All tackle"
 msgstr "Усі снасті"
 
-#: src/templates/catalog/product_list.html:15
+#: templates/catalog/product_list.html:15
 msgid ""
 "Narrow the shelf by category, price, brand and availability, then sort what "
 "is left the way you shop."
@@ -517,43 +553,43 @@ msgstr ""
 "Звузьте полицю за категорією, ціною, брендом і наявністю, а потім "
 "відсортуйте те, що лишилось, так, як вам зручно."
 
-#: src/templates/catalog/product_list.html:20
+#: templates/catalog/product_list.html:20
 msgid "Subcategories"
 msgstr "Підкатегорії"
 
-#: src/templates/catalog/product_list.html:42
+#: templates/catalog/product_list.html:42
 msgid "Categories and filters"
 msgstr "Категорії та фільтри"
 
-#: src/templates/catalog/product_list.html:48
+#: templates/catalog/product_list.html:48
 msgid "Catalogue categories"
 msgstr "Категорії каталогу"
 
-#: src/templates/catalog/product_list.html:49
+#: templates/catalog/product_list.html:49
 msgid "Category"
 msgstr "Категорія"
 
-#: src/templates/catalog/search_results.html:4
+#: templates/catalog/search_results.html:4
 #, python-format
 msgid "Search: %(query)s"
 msgstr "Пошук: %(query)s"
 
-#: src/templates/catalog/search_results.html:15
-#: src/templates/partials/site_header.html:75
+#: templates/catalog/search_results.html:15
+#: templates/partials/site_header.html:75
 msgid "Search"
 msgstr "Пошук"
 
-#: src/templates/catalog/search_results.html:17
+#: templates/catalog/search_results.html:17
 #, python-format
 msgid "Results for “%(query)s”"
 msgstr "Результати за запитом «%(query)s»"
 
-#: src/templates/catalog/search_results.html:19
-#: src/templates/partials/site_header.html:62
+#: templates/catalog/search_results.html:19
+#: templates/partials/site_header.html:62
 msgid "Search the catalogue"
 msgstr "Пошук по каталогу"
 
-#: src/templates/catalog/search_results.html:25
+#: templates/catalog/search_results.html:25
 #, python-format
 msgid ""
 "No exact matches for “%(query)s”. Showing results that look similar — maybe "
@@ -562,19 +598,19 @@ msgstr ""
 "Точних збігів за запитом «%(query)s» немає. Показано схожі варіанти — "
 "можливо, ви шукали саме це."
 
-#: src/templates/catalog/search_results.html:39
+#: templates/catalog/search_results.html:39
 msgid "Filters"
 msgstr "Фільтри"
 
-#: src/templates/emails/base.html:29
+#: templates/emails/base.html:29
 msgid "This is an automated message; please do not reply to it."
 msgstr "Це автоматичне повідомлення, не відповідайте на нього."
 
-#: src/templates/home.html:8
+#: templates/home.html:8
 msgid "Everything for the next cast"
 msgstr "Усе для наступного закиду"
 
-#: src/templates/home.html:10
+#: templates/home.html:10
 msgid ""
 "Rods, reels, lines, hooks and lures, with the stock figure you see taken "
 "from the warehouse ledger rather than from a promise."
@@ -582,260 +618,296 @@ msgstr ""
 "Вудлища, котушки, волосіні, гачки та приманки. Залишок, який ви бачите, "
 "узятий зі складського журналу, а не з обіцянки."
 
-#: src/templates/home.html:16
+#: templates/home.html:16
 msgid "New in the catalogue"
 msgstr "Нове в каталозі"
 
-#: src/templates/home.html:18
+#: templates/home.html:18
 #, python-format
 msgid "Newest %(shown)s of %(total)s"
 msgstr "Найновіші %(shown)s із %(total)s"
 
-#: src/templates/home.html:26 src/templates/partials/category_nav.html:11
+#: templates/home.html:26 templates/partials/category_nav.html:11
 msgid "The catalogue is empty"
 msgstr "Каталог порожній"
 
-#: src/templates/orders/checkout.html:4 src/templates/orders/checkout.html:9
+#: templates/orders/checkout.html:4 templates/orders/checkout.html:9
 msgid "Checkout"
 msgstr "Оформлення замовлення"
 
-#: src/templates/orders/checkout.html:43
+#: templates/orders/checkout.html:43
 msgid "Fields marked * are required."
 msgstr "Поля, позначені *, обовʼязкові."
 
-#: src/templates/orders/checkout.html:46
+#: templates/orders/checkout.html:46
 msgid "How we reach you"
 msgstr "Як з вами звʼязатися"
 
-#: src/templates/orders/checkout.html:52
+#: templates/orders/checkout.html:52
 msgid "Where it goes"
 msgstr "Куди доставити"
 
-#: src/templates/orders/checkout.html:74
+#: templates/orders/checkout.html:74
 msgid "How it gets to you"
 msgstr "Як до вас це потрапить"
 
-#: src/templates/orders/checkout.html:85
+#: templates/orders/checkout.html:85
 msgid "Place the order"
 msgstr "Оформити замовлення"
 
-#: src/templates/orders/checkout.html:90
+#: templates/orders/checkout.html:90
 msgid "Your order"
 msgstr "Ваше замовлення"
 
-#: src/templates/orders/checkout.html:120 src/templates/orders/detail.html:51
-#: src/templates/orders/emails/admin_order_notification.txt:5
-#: src/templates/orders/emails/order_confirmation.html:24
-#: src/templates/orders/emails/order_confirmation.txt:5
-#: src/templates/orders/emails/order_confirmation.txt:8
+#: templates/orders/checkout.html:120 templates/orders/detail.html:58
+#: templates/orders/emails/admin_order_notification.txt:5
+#: templates/orders/emails/order_cancellation.txt:5
+#: templates/orders/emails/order_confirmation.html:24
+#: templates/orders/emails/order_confirmation.txt:5
+#: templates/orders/emails/order_confirmation.txt:8
 msgid "Items"
 msgstr "Товари"
 
-#: src/templates/orders/checkout.html:128
+#: templates/orders/checkout.html:128
 msgid "Change the cart"
 msgstr "Змінити кошик"
 
-#: src/templates/orders/checkout.html:133
+#: templates/orders/checkout.html:133
 msgid "There is nothing to order"
 msgstr "Замовляти нічого"
 
-#: src/templates/orders/checkout.html:134
+#: templates/orders/checkout.html:134
 msgid "Your cart is empty, so there is nothing to check out yet."
 msgstr "Ваш кошик порожній, тож оформлювати поки нічого."
 
-#: src/templates/orders/detail.html:4 src/templates/orders/detail.html:10
-#: src/templates/orders/emails/order_confirmation.html:7
-#: src/templates/orders/emails/order_confirmation.txt:1
+#: templates/orders/detail.html:4 templates/orders/detail.html:10
+#: templates/orders/emails/order_confirmation.html:7
+#: templates/orders/emails/order_confirmation.txt:1
 #, python-format
 msgid "Order %(number)s"
 msgstr "Замовлення %(number)s"
 
-#: src/templates/orders/detail.html:9
+#: templates/orders/detail.html:9
 msgid "Thank you"
 msgstr "Дякуємо"
 
-#: src/templates/orders/detail.html:11
-#: src/templates/orders/emails/order_confirmation.html:8
-#: src/templates/orders/emails/order_confirmation.txt:3
+#: templates/orders/detail.html:11
+#: templates/orders/emails/order_confirmation.html:8
+#: templates/orders/emails/order_confirmation.txt:3
 msgid "We have your order. Quote this number if you write to us about it."
 msgstr ""
 "Ми отримали ваше замовлення. Називайте цей номер, якщо писатимете нам про "
 "нього."
 
-#: src/templates/orders/detail.html:15
+#: templates/orders/detail.html:15
 msgid "Status"
 msgstr "Статус"
 
-#: src/templates/orders/detail.html:24
+#: templates/orders/detail.html:24
 msgid "Your items are held for you until this order is paid."
 msgstr ""
 "Ваші товари зарезервовані за вами, доки це замовлення не буде оплачено."
 
-#: src/templates/orders/detail.html:25
+#: templates/orders/detail.html:25
 msgid "Pay for this order"
 msgstr "Оплатити замовлення"
 
-#: src/templates/orders/detail.html:55 src/templates/orders/detail.html:65
-#: src/templates/orders/emails/admin_order_notification.html:24
-#: src/templates/orders/emails/order_confirmation.html:28
-#: src/templates/orders/emails/order_confirmation.txt:9
-#: src/templates/orders/partials/shipping_cost.html:9
-#: src/templates/payments/emails/payment_confirmation.html:9
-#: src/templates/payments/emails/payment_confirmation.txt:5
+#: templates/orders/detail.html:32
+#
+msgid "Cancel this order"
+msgstr "Скасувати замовлення"
+
+#: templates/orders/detail.html:62 templates/orders/detail.html:72
+#: templates/orders/emails/admin_order_notification.html:24
+#: templates/orders/emails/order_confirmation.html:28
+#: templates/orders/emails/order_confirmation.txt:9
+#: templates/orders/partials/shipping_cost.html:9
+#: templates/payments/emails/payment_confirmation.html:9
+#: templates/payments/emails/payment_confirmation.txt:5
 msgid "Delivery"
 msgstr "Доставка"
 
-#: src/templates/orders/detail.html:70
-#: src/templates/orders/emails/admin_order_notification.html:36
-#: src/templates/orders/emails/admin_order_notification.txt:12
-#: src/templates/orders/emails/order_confirmation.html:41
-#: src/templates/orders/emails/order_confirmation.txt:15
+#: templates/orders/detail.html:77
+#: templates/orders/emails/admin_order_notification.html:36
+#: templates/orders/emails/admin_order_notification.txt:12
+#: templates/orders/emails/order_confirmation.html:41
+#: templates/orders/emails/order_confirmation.txt:15
 msgid "apt."
 msgstr "кв."
 
-#: src/templates/orders/detail.html:74
-#: src/templates/orders/emails/order_confirmation.html:45
-#: src/templates/orders/emails/order_confirmation.txt:18
+#: templates/orders/detail.html:81
+#: templates/orders/emails/order_confirmation.html:45
+#: templates/orders/emails/order_confirmation.txt:18
 msgid "We will write to"
 msgstr "Ми напишемо на"
 
-#: src/templates/orders/emails/admin_order_notification.html:4
-#: src/templates/orders/emails/admin_order_notification.html:7
-#: src/templates/orders/emails/admin_order_notification.txt:1
-#: src/templates/orders/emails/admin_order_notification_subject.txt:1
+#: templates/orders/emails/admin_order_notification.html:4
+#: templates/orders/emails/admin_order_notification.html:7
+#: templates/orders/emails/admin_order_notification.txt:1
+#: templates/orders/emails/admin_order_notification_subject.txt:1
 #, python-format
 msgid "New order %(number)s"
 msgstr "Нове замовлення %(number)s"
 
-#: src/templates/orders/emails/admin_order_notification.html:8
-#: src/templates/orders/emails/admin_order_notification.txt:3
+#: templates/orders/emails/admin_order_notification.html:8
+#: templates/orders/emails/admin_order_notification.txt:3
 msgid "Customer"
 msgstr "Покупець"
 
-#: src/templates/orders/emails/admin_order_notification.html:33
-#: src/templates/orders/emails/admin_order_notification.txt:10
-#: src/templates/orders/emails/order_confirmation.html:37
-#: src/templates/orders/emails/order_confirmation.txt:12
+#: templates/orders/emails/admin_order_notification.html:33
+#: templates/orders/emails/admin_order_notification.txt:10
+#: templates/orders/emails/order_confirmation.html:37
+#: templates/orders/emails/order_confirmation.txt:12
 msgid "Delivery address"
 msgstr "Адреса доставки"
 
-#: src/templates/orders/emails/admin_order_notification.txt:8
+#: templates/orders/emails/admin_order_notification.txt:8
 msgid "delivery"
 msgstr "доставка"
 
-#: src/templates/orders/emails/order_confirmation.html:4
-#: src/templates/orders/emails/order_confirmation_subject.txt:1
+#: templates/orders/emails/order_cancellation.html:4
+#: templates/orders/emails/order_cancellation.html:7
+#: templates/orders/emails/order_cancellation.txt:1
+#: templates/orders/emails/order_cancellation_subject.txt:1
+#, python-format
+msgid "Order %(number)s has been cancelled"
+msgstr "Замовлення %(number)s скасовано"
+
+#: templates/orders/emails/order_cancellation.html:8
+#: templates/orders/emails/order_cancellation.txt:3
+msgid "This order has been cancelled and will not be delivered. The items are back on sale."
+msgstr "Це замовлення скасовано, воно не буде доставлене. Товари знову у продажу."
+
+#: templates/orders/emails/order_cancellation.html:29
+#: templates/orders/emails/order_cancellation.txt:10
+msgid "If you paid for this order, we send the money back to where it came from and write to you again once it is on its way."
+msgstr "Якщо ви оплатили це замовлення, ми повертаємо кошти тим самим шляхом і напишемо вам ще раз, коли вони будуть у дорозі."
+
+#: templates/orders/emails/order_confirmation.html:4
+#: templates/orders/emails/order_confirmation_subject.txt:1
 #, python-format
 msgid "Order %(number)s received"
 msgstr "Замовлення %(number)s отримано"
 
-#: src/templates/orders/partials/shipping_cost.html:12
+#: templates/orders/partials/shipping_cost.html:12
 msgid "Free"
 msgstr "Безкоштовно"
 
-#: src/templates/partials/language_switcher.html:15
+#: templates/partials/language_switcher.html:15
 msgid "Change language"
 msgstr "Змінити мову"
 
-#: src/templates/partials/product_card.html:23
+#: templates/partials/product_card.html:23
 msgid "from"
 msgstr "від"
 
-#: src/templates/partials/site_footer.html:7
+#: templates/partials/site_footer.html:7
 msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
 msgstr ""
 "Снасті для спінінга, фідера та поплавцевої ловлі з доставкою по всій Україні."
 
-#: src/templates/partials/site_footer.html:21
+#: templates/partials/site_footer.html:21
 msgid "Shop"
 msgstr "Магазин"
 
-#: src/templates/partials/site_footer.html:23
+#: templates/partials/site_footer.html:23
 msgid "Prices in hryvnia"
 msgstr "Ціни у гривні"
 
-#: src/templates/partials/site_footer.html:24
+#: templates/partials/site_footer.html:24
 msgid "Ukrainian, Russian and English"
 msgstr "Українська, російська та англійська"
 
-#: src/templates/partials/site_header.html:14
+#: templates/partials/site_header.html:14
 msgid "Fishing tackle"
 msgstr "Рибальські снасті"
 
-#: src/templates/partials/site_header.html:32
+#: templates/partials/site_header.html:32
 msgid "Cart"
 msgstr "Кошик"
 
-#: src/templates/partials/site_header.html:41
+#: templates/partials/site_header.html:41
 msgid "Log out"
 msgstr "Вийти"
 
-#: src/templates/partials/site_header.html:45 src/templates/users/login.html:4
-#: src/templates/users/login.html:9 src/templates/users/login.html:28
-#: src/templates/users/password_reset_complete.html:11
-#: src/templates/users/register.html:31
-#: src/templates/users/register_done.html:15
+#: templates/partials/site_header.html:45 templates/users/login.html:4
+#: templates/users/login.html:9 templates/users/login.html:28
+#: templates/users/password_reset_complete.html:11
+#: templates/users/register.html:31 templates/users/register_done.html:15
 msgid "Log in"
 msgstr "Увійти"
 
-#: src/templates/partials/site_header.html:46
+#: templates/partials/site_header.html:46
 msgid "Register"
 msgstr "Реєстрація"
 
-#: src/templates/partials/site_header.html:64
+#: templates/partials/site_header.html:64
 msgid "Rods, reels, lines…"
 msgstr "Вудлища, котушки, волосіні…"
 
-#: src/templates/partials/site_header.html:77
+#: templates/partials/site_header.html:77
 msgid "Searching…"
 msgstr "Шукаємо…"
 
-#: src/templates/partials/site_header.html:86
+#: templates/partials/site_header.html:86
 msgid "Product categories"
 msgstr "Категорії товарів"
 
-#: src/templates/payments/emails/payment_confirmation.html:4
-#: src/templates/payments/emails/payment_confirmation.html:7
-#: src/templates/payments/emails/payment_confirmation.txt:1
-#: src/templates/payments/emails/payment_confirmation_subject.txt:1
+#: templates/payments/emails/payment_confirmation.html:4
+#: templates/payments/emails/payment_confirmation.html:7
+#: templates/payments/emails/payment_confirmation.txt:1
+#: templates/payments/emails/payment_confirmation_subject.txt:1
 #, python-format
 msgid "Payment received for order %(number)s"
 msgstr "Оплату замовлення %(number)s отримано"
 
-#: src/templates/payments/emails/payment_confirmation.html:8
-#: src/templates/payments/emails/payment_confirmation.txt:3
+#: templates/payments/emails/payment_confirmation.html:8
+#: templates/payments/emails/payment_confirmation.txt:3
 #, python-format
 msgid ""
 "We received your payment of %(amount)s ₴. Your order is now being prepared."
 msgstr "Ми отримали вашу оплату на суму %(amount)s ₴. Замовлення вже готують."
 
-#: src/templates/users/emails/password_reset.html:4
-#: src/templates/users/emails/password_reset.html:7
-#: src/templates/users/emails/password_reset.txt:1
-#: src/templates/users/emails/password_reset_subject.txt:1
-#: src/templates/users/password_reset.html:4
-#: src/templates/users/password_reset.html:9
-#: src/templates/users/password_reset_confirm.html:29
+#: templates/payments/emails/refund_confirmation.html:4
+#: templates/payments/emails/refund_confirmation.html:7
+#: templates/payments/emails/refund_confirmation.txt:1
+#: templates/payments/emails/refund_confirmation_subject.txt:1
+#, python-format
+msgid "Refund sent for order %(number)s"
+msgstr "Кошти за замовлення %(number)s повернено"
+
+#: templates/payments/emails/refund_confirmation.html:8
+#: templates/payments/emails/refund_confirmation.txt:3
+#, python-format
+msgid "We have sent back %(amount)s ₴ for this cancelled order. How long it takes to appear is up to your bank."
+msgstr "Ми повернули %(amount)s ₴ за скасоване замовлення. Коли саме кошти з'являться на рахунку, залежить від вашого банку."
+
+#: templates/users/emails/password_reset.html:4
+#: templates/users/emails/password_reset.html:7
+#: templates/users/emails/password_reset.txt:1
+#: templates/users/emails/password_reset_subject.txt:1
+#: templates/users/password_reset.html:4 templates/users/password_reset.html:9
+#: templates/users/password_reset_confirm.html:29
 msgid "Reset your password"
 msgstr "Скидання пароля"
 
-#: src/templates/users/emails/password_reset.html:8
-#: src/templates/users/emails/password_reset.txt:3
+#: templates/users/emails/password_reset.html:8
+#: templates/users/emails/password_reset.txt:3
 msgid ""
 "Somebody asked to reset the password for this account. If it was you, follow "
 "this link to choose a new one:"
 msgstr ""
-"Хтось запросив скидання пароля для цього акаунту. Якщо це були ви, "
-"перейдіть за посиланням, щоб обрати новий:"
+"Хтось запросив скидання пароля для цього акаунту. Якщо це були ви, перейдіть "
+"за посиланням, щоб обрати новий:"
 
-#: src/templates/users/emails/password_reset.html:9
-#: src/templates/users/password_reset_confirm.html:4
-#: src/templates/users/password_reset_confirm.html:10
+#: templates/users/emails/password_reset.html:9
+#: templates/users/password_reset_confirm.html:4
+#: templates/users/password_reset_confirm.html:10
 msgid "Choose a new password"
 msgstr "Обрати новий пароль"
 
-#: src/templates/users/emails/password_reset.html:10
-#: src/templates/users/emails/password_reset.txt:7
+#: templates/users/emails/password_reset.html:10
+#: templates/users/emails/password_reset.txt:7
 msgid ""
 "If you did not ask for this, ignore this email and your password will stay "
 "the same."
@@ -843,85 +915,85 @@ msgstr ""
 "Якщо ви не робили цей запит, просто проігноруйте цей лист — пароль "
 "залишиться незмінним."
 
-#: src/templates/users/login.html:32
+#: templates/users/login.html:32
 msgid "Forgot your password?"
 msgstr "Забули пароль?"
 
-#: src/templates/users/login.html:35
+#: templates/users/login.html:35
 msgid "New here?"
 msgstr "Вперше тут?"
 
-#: src/templates/users/login.html:36 src/templates/users/register.html:4
-#: src/templates/users/register.html:9
+#: templates/users/login.html:36 templates/users/register.html:4
+#: templates/users/register.html:9
 msgid "Create an account"
 msgstr "Створити акаунт"
 
-#: src/templates/users/password_change.html:4
-#: src/templates/users/password_change.html:9
-#: src/templates/users/password_change.html:23
+#: templates/users/password_change.html:4
+#: templates/users/password_change.html:9
+#: templates/users/password_change.html:23
 msgid "Change password"
 msgstr "Змінити пароль"
 
-#: src/templates/users/password_change_done.html:4
-#: src/templates/users/password_change_done.html:9
+#: templates/users/password_change_done.html:4
+#: templates/users/password_change_done.html:9
 msgid "Password changed"
 msgstr "Пароль змінено"
 
-#: src/templates/users/password_change_done.html:10
+#: templates/users/password_change_done.html:10
 msgid "Your password has been updated."
 msgstr "Ваш пароль оновлено."
 
-#: src/templates/users/password_reset.html:11
+#: templates/users/password_reset.html:11
 msgid ""
 "Enter the address you signed up with and we will send a link to choose a new "
 "password."
 msgstr ""
-"Вкажіть адресу, яку використовували для реєстрації, і ми надішлемо "
-"посилання для встановлення нового пароля."
+"Вкажіть адресу, яку використовували для реєстрації, і ми надішлемо посилання "
+"для встановлення нового пароля."
 
-#: src/templates/users/password_reset.html:24
+#: templates/users/password_reset.html:24
 msgid "Send reset link"
 msgstr "Надіслати посилання"
 
-#: src/templates/users/password_reset.html:28
-#: src/templates/users/password_reset_done.html:15
+#: templates/users/password_reset.html:28
+#: templates/users/password_reset_done.html:15
 msgid "Back to log in"
 msgstr "Повернутися до входу"
 
-#: src/templates/users/password_reset_complete.html:4
-#: src/templates/users/password_reset_complete.html:9
+#: templates/users/password_reset_complete.html:4
+#: templates/users/password_reset_complete.html:9
 msgid "Password reset"
 msgstr "Пароль скинуто"
 
-#: src/templates/users/password_reset_complete.html:10
+#: templates/users/password_reset_complete.html:10
 msgid "Your password has been set. You can log in with it now."
 msgstr "Ваш пароль встановлено. Тепер ви можете увійти з ним."
 
-#: src/templates/users/password_reset_confirm.html:23
+#: templates/users/password_reset_confirm.html:23
 msgid "Set new password"
 msgstr "Встановити новий пароль"
 
-#: src/templates/users/password_reset_confirm.html:27
+#: templates/users/password_reset_confirm.html:27
 msgid "This link no longer works"
 msgstr "Це посилання більше не працює"
 
-#: src/templates/users/password_reset_confirm.html:28
+#: templates/users/password_reset_confirm.html:28
 msgid "It may have already been used, or it has expired. Request a new one."
 msgstr "Можливо, його вже використали або термін дії сплив. Запросіть нове."
 
-#: src/templates/users/password_reset_done.html:4
-#: src/templates/users/password_reset_done.html:11
+#: templates/users/password_reset_done.html:4
+#: templates/users/password_reset_done.html:11
 msgid "Check your email"
 msgstr "Перевірте пошту"
 
-#: src/templates/users/password_reset_done.html:13
+#: templates/users/password_reset_done.html:13
 msgid ""
 "If that address has an account, we have sent a link to reset its password."
 msgstr ""
-"Якщо на цю адресу зареєстровано акаунт, ми надіслали посилання для "
-"скидання пароля."
+"Якщо на цю адресу зареєстровано акаунт, ми надіслали посилання для скидання "
+"пароля."
 
-#: src/templates/users/register.html:11
+#: templates/users/register.html:11
 msgid ""
 "Just an email and a password. We ask for your name and delivery address at "
 "checkout."
@@ -929,20 +1001,19 @@ msgstr ""
 "Лише електронна пошта й пароль. Імʼя та телефон ми запитаємо під час "
 "оформлення замовлення."
 
-#: src/templates/users/register.html:26
+#: templates/users/register.html:26
 msgid "Create account"
 msgstr "Створити акаунт"
 
-#: src/templates/users/register.html:30
+#: templates/users/register.html:30
 msgid "Already have an account?"
 msgstr "Вже є акаунт?"
 
-#: src/templates/users/register_done.html:4
-#: src/templates/users/register_done.html:11
+#: templates/users/register_done.html:4 templates/users/register_done.html:11
 msgid "Registration received"
 msgstr "Реєстрацію прийнято"
 
-#: src/templates/users/register_done.html:13
+#: templates/users/register_done.html:13
 msgid ""
 "If this address was free, the account has been created and you can log in "
 "with the password you chose. If it was already registered, log in with that "
@@ -951,20 +1022,14 @@ msgstr ""
 "Якщо ця адреса була вільна, акаунт створено, і ви можете увійти з паролем, "
 "який вказали. Якщо вона вже була зареєстрована, увійдіть у той акаунт."
 
-#: src/users/admin.py:26
+#: users/admin.py:26
 msgid "Personal info"
 msgstr "Особисті дані"
 
-#: src/users/admin.py:28
+#: users/admin.py:28
 msgid "Permissions"
 msgstr "Права доступу"
 
-#: src/users/admin.py:39
+#: users/admin.py:39
 msgid "Important dates"
 msgstr "Важливі дати"
-
-#~ msgid "agreed after the order is placed"
-#~ msgstr "узгоджується після оформлення"
-
-#~ msgid "Delivery is calculated at checkout."
-#~ msgstr "Вартість доставки розраховується при оформленні замовлення."

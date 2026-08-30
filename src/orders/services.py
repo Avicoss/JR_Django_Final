@@ -45,6 +45,25 @@ IDEMPOTENCY_CONSTRAINT = "order_idempotency_key_unique"
 # again there, so that renaming a task cannot leave the enqueue call naming the old one.
 ORDER_CONFIRMATION_TASK = "orders.send_order_confirmation"
 ADMIN_ORDER_NOTIFICATION_TASK = "orders.send_admin_order_notification"
+ORDER_CANCELLATION_TASK = "orders.send_order_cancellation"
+
+# Registered by payments.tasks, which imports this name rather than typing it again.
+# The message is the whole of the contract between the two modules: a cancelled order
+# owes its customer their money back, and `orders` says so without knowing that payments
+# exist -- ADR 0006 keeps that dependency running one way, and an outbox row named by a
+# string is what lets it (ADR 0004).
+REFUND_CANCELLED_ORDER_TASK = "payments.refund_cancelled_order"
+
+# The two answers to "from which statuses may this caller cancel". Cancelling is legal
+# from pending and from paid (ADR 0010), but not every caller may do both: a customer
+# takes back a checkout nobody has paid for, and the timeout reclaims one, while only
+# the shop decides that money already received is going back. Named for the states they
+# hold rather than for the callers, because the timeout and the customer share one.
+#
+# Shipped is in neither, and that is the ADR's decision rather than this module's: goods
+# that have left the warehouse come back as a return, with its own stock movements.
+CANCELLABLE_WHILE_UNPAID = frozenset({OrderStatus.PENDING})
+CANCELLABLE_UNTIL_SHIPPED = frozenset({OrderStatus.PENDING, OrderStatus.PAID})
 
 # Thirty-two bytes from the system CSPRNG, urlsafe-encoded. The key travels in a form
 # field and comes back from the browser, so it has to be unguessable and not merely
@@ -164,6 +183,32 @@ def place_order(
         return _owned_by(Order.objects.get(idempotency_key=idempotency_key), customer)
 
 
+def cancel_unpaid_order(order_id: int) -> bool:
+    """A customer taking back their own order, and only while nobody has paid for it.
+
+    True if this call is the one that cancelled it. False is an ordinary answer and not
+    a failure: the order was already cancelled, the payment landed first, or it has
+    shipped. A customer who clicks twice gets one cancellation and one release of stock,
+    and the second click is told nothing went wrong.
+    """
+    return _cancel_and_release(
+        order_id, cancellable_from=CANCELLABLE_WHILE_UNPAID, reason="cancelled by the customer"
+    )
+
+
+def cancel_order(order_id: int) -> bool:
+    """The shop cancelling an order, paid or not, and sending the money back if it was.
+
+    True if this call is the one that cancelled it. The refund is not made here: it is
+    written to the outbox in the same transaction and carried out by whoever consumes
+    that message, because asking a gateway for anything means an HTTP round trip and
+    this transaction is holding the order row and every stock row the order touches.
+    """
+    return _cancel_and_release(
+        order_id, cancellable_from=CANCELLABLE_UNTIL_SHIPPED, reason="cancelled by the shop"
+    )
+
+
 def release_expired_reservations(placed_before: datetime) -> int:
     """Cancel orders left unpaid since `placed_before`, give their stock back, count them.
 
@@ -179,7 +224,9 @@ def release_expired_reservations(placed_before: datetime) -> int:
     )
     cancelled_count = 0
     for order_id in expired_order_ids:
-        if _cancel_and_release(order_id):
+        if _cancel_and_release(
+            order_id, cancellable_from=CANCELLABLE_WHILE_UNPAID, reason="reservation timed out"
+        ):
             cancelled_count += 1
     return cancelled_count
 
@@ -337,16 +384,30 @@ def _refused_by(error: IntegrityError) -> str | None:
     return cause.diag.constraint_name if isinstance(cause, psycopg.Error) else None
 
 
-def _cancel_and_release(order_id: int) -> bool:
-    """Cancel one order and release its lines, or report that somebody else got there first."""
+def _cancel_and_release(order_id: int, *, cancellable_from: frozenset[str], reason: str) -> bool:
+    """Cancel one order and release its lines, or report that somebody else got there first.
+
+    The one place an order is cancelled, whoever asked. Three callers reach it -- the
+    customer, the shop, and the timeout that reclaims stock nobody paid for -- and they
+    differ in exactly two things: which statuses they may cancel from, and what the
+    ledger is told about why the goods came back. Everything below that is the same for
+    all three, and having one copy of it is what makes "the reservation is released
+    exactly once" a statement about one function rather than about three.
+    """
     try:
         with transaction.atomic():
             order = Order.objects.get(pk=order_id)
             # Read inside the transaction rather than trusted from the query that
             # selected it: an order can be paid in between, and a paid order is not
-            # an expired checkout.
-            if order.status != OrderStatus.PENDING:
+            # an expired checkout. It is also what makes a customer's second click, and
+            # a cancellation of something already shipped, an answer rather than a
+            # TransitionNotAllowed out of the state machine below.
+            if order.status not in cancellable_from:
                 return False
+            # Read before the transition, which is what moves it. Whether money has to
+            # go back is decided by the status this order was actually in, not by the
+            # one it is about to be in.
+            was_paid = order.status == OrderStatus.PAID
             # The status change goes first and the stock second, and that order is the
             # whole of the idempotency. ConcurrentTransitionMixin puts the status this
             # instance was read with into the WHERE clause of the update, so a second
@@ -358,8 +419,15 @@ def _cancel_and_release(order_id: int) -> bool:
             order.save(update_fields=["status", "updated_at"])
             release_reservation(
                 [(item.variant, item.quantity) for item in order.items.select_related("variant")],
-                note=f"reservation timed out, order {order.number}",
+                note=f"{reason}, order {order.number}",
             )
+            # Both written in the same transaction as the transition and the release
+            # (ADR 0004). The loser of a race never reaches this line, so a cancellation
+            # that changed nothing queues nothing: one cancellation, one email, and at
+            # most one request to the gateway to send the money back.
+            enqueue_message(ORDER_CANCELLATION_TASK, {"order_id": order.pk})
+            if was_paid:
+                enqueue_message(REFUND_CANCELLED_ORDER_TASK, {"order_id": order.pk})
     except ConcurrentTransition:
         # The customer cancelled it, or a payment landed, while this was running. Their
         # transition is the one that stands, and this one has changed nothing.

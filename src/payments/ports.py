@@ -46,9 +46,11 @@ class PaymentNotification:
     seen acknowledged, so this is the value the shop deduplicates on.
 
     `is_successful` rather than a status enum, because the shop has exactly two answers
-    to give today: the money arrived, or it did not. Refunds and chargebacks are a third
-    and a fourth, and they arrive with task 3.7 -- as another field or as an enum this
-    one becomes, decided against a real provider's event list rather than guessed now.
+    to give today: the money arrived, or it did not. Refunds did not turn this into an
+    enum after all -- the shop asks for one and is answered on the spot by refund()
+    below, so a refund is never something a gateway has to tell it about out of the
+    blue. A chargeback is, and it is the event that will add the third value here, once
+    there is a real provider whose event list says what it is called.
     """
 
     event_id: str
@@ -60,6 +62,16 @@ class PaymentNotification:
 
 class PaymentError(DomainError):
     """The payment port refused something."""
+
+
+class RefundRejected(PaymentError):
+    """The gateway would not send the money back, and repeating the call will not help.
+
+    A refund is asked for once the shop has already decided the sale is off, so this is
+    never a reason to leave the order half-cancelled. It is money the shop is still
+    holding for something it did not sell, which is the discrepancy Payment already has
+    a flag for, and a person with a policy is the only thing that resolves it.
+    """
 
 
 class NotificationRejected(PaymentError):
@@ -110,4 +122,19 @@ class PaymentProvider(ABC):
         the sender never signed.
 
         Raises InvalidSignature, NotificationExpired and MalformedNotification.
+        """
+
+    @abstractmethod
+    def refund(self, *, provider_payment_id: str, amount: Money, idempotency_key: str) -> str:
+        """Send `amount` back for the payment the gateway calls `provider_payment_id`.
+
+        Returns the gateway's own name for the refund, which is the only thread from the
+        shop's record of it back to the money.
+
+        `idempotency_key` is the gateway's, as it is on create_intent, and here it is
+        what stands between a lost response and a customer refunded twice: the shop
+        derives it from the payment rather than drawing it, so a call repeated after a
+        crash asks for the same refund instead of a second one.
+
+        Raises RefundRejected.
         """

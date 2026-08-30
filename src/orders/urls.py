@@ -1,6 +1,6 @@
 from django.urls import path
 
-from orders.views import checkout, checkout_shipping_cost, order_detail
+from orders.views import cancel_order, checkout, checkout_shipping_cost, order_detail
 
 app_name = "orders"
 
@@ -13,4 +13,6 @@ urlpatterns = [
     # reload. A plain POST to `checkout` above works identically without this route.
     path("checkout/shipping-cost/", checkout_shipping_cost, name="checkout-shipping-cost"),
     path("orders/<str:number>/", order_detail, name="detail"),
+    # POST only: it releases the order's stock reservation and ends the order.
+    path("orders/<str:number>/cancel/", cancel_order, name="cancel"),
 ]

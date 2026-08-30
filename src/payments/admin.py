@@ -4,14 +4,16 @@ from django.contrib import admin
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
-from payments.models import Payment, UnmatchedNotification
+from payments.models import Payment, Refund, UnmatchedNotification
 
 if TYPE_CHECKING:
     # django-stubs models ModelAdmin as generic; the runtime class is not subscriptable.
     PaymentAdminBase = admin.ModelAdmin[Payment]
+    RefundAdminBase = admin.ModelAdmin[Refund]
     UnmatchedAdminBase = admin.ModelAdmin[UnmatchedNotification]
 else:
     PaymentAdminBase = admin.ModelAdmin
+    RefundAdminBase = admin.ModelAdmin
     UnmatchedAdminBase = admin.ModelAdmin
 
 
@@ -114,3 +116,45 @@ class UnmatchedNotificationAdmin(UnmatchedAdminBase):
     # act on rather than a record of its own trade, and somebody who has settled it has
     # nothing left to keep. If the gateway is still sending it, it comes back -- which
     # is the answer, not a loss.
+
+
+@admin.register(Refund)
+class RefundAdmin(RefundAdminBase):
+    """The shop's record of money it sent back, one row per payment it belongs to.
+
+    Read-only throughout. A refund is written by the consumer that asked the gateway for
+    it, in the transaction that received the answer, and a row typed in here would be a
+    record of money nobody returned. A refund that never happened is not the absence of a
+    row either: it is a payment flagged for review on the page above.
+    """
+
+    list_display = (
+        "provider_refund_id",
+        "order_number",
+        "amount",
+        "currency",
+        "created_at",
+    )
+    list_filter = ("currency", "created_at")
+    search_fields = ("provider_refund_id", "payment__provider_payment_id", "payment__order__number")
+    list_select_related = ("payment__order",)
+    date_hierarchy = "created_at"
+    readonly_fields = (
+        "payment",
+        "amount",
+        "currency",
+        "provider_refund_id",
+        "confirmation_email_sent_at",
+        "created_at",
+        "updated_at",
+    )
+
+    @admin.display(description=_("Order number"), ordering="payment__order__number")
+    def order_number(self, refund: Refund) -> str:
+        return refund.payment.order.number
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Refund | None = None) -> bool:
+        return False

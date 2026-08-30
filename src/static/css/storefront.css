@@ -1854,6 +1854,12 @@ a {
     color: var(--ink-muted);
 }
 
+/* Below the payment box rather than inside it, and quiet rather than primary: paying
+   is what the page is asking for, and giving up on the order is the other answer. */
+.order-cancel {
+    margin-bottom: var(--space-3);
+}
+
 .order-lines {
     margin: 0;
     padding: 0;

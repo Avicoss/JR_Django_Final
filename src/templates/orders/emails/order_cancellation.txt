@@ -1,0 +1,10 @@
+{% load i18n %}{% blocktranslate with number=order.number %}Order {{ number }} has been cancelled{% endblocktranslate %}
+
+{% translate "This order has been cancelled and will not be delivered. The items are back on sale." %}
+
+{% translate "Items" %}
+{% for item in order.items.all %}- {{ item.product_name }} ({{ item.variant_name }}) x{{ item.quantity }} -- {{ item.line_total.amount|floatformat:"0g" }} ₴
+{% endfor %}
+{% translate "Total" %}: {{ order.total_price|floatformat:"0g" }} ₴
+
+{% translate "If you paid for this order, we send the money back to where it came from and write to you again once it is on its way." %}

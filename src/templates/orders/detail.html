@@ -24,6 +24,13 @@
         <p class="order-payment__note">{% translate "Your items are held for you until this order is paid." %}</p>
         <button class="button button--primary" type="submit">{% translate "Pay for this order" %}</button>
       </form>
+
+      {# The same reason as the payment form above: cancelling releases the reservation #}
+      {# and ends the order, which no browser may do by following a link. #}
+      <form class="order-cancel" method="post" action="{% url 'orders:cancel' number=order.number %}">
+        {% csrf_token %}
+        <button class="button button--quiet" type="submit">{% translate "Cancel this order" %}</button>
+      </form>
     {% endif %}
 
     {# Every line prints from the order's own copy of the catalogue. Nothing here #}

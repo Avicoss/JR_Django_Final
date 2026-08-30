@@ -125,6 +125,10 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
     # broker.
     confirmation_email_sent_at = models.DateTimeField(null=True, default=None)
     admin_notification_sent_at = models.DateTimeField(null=True, default=None)
+    # A column of its own rather than a reuse of the one above, for the reason the admin
+    # notification has one: the two emails say different things at different moments,
+    # and one of them failing must not decide whether the other was ever attempted.
+    cancellation_email_sent_at = models.DateTimeField(null=True, default=None)
 
     # The account's address book can be edited or emptied after the order is placed, so
     # the confirmation and the courier both read these copies instead (ADR 0009's

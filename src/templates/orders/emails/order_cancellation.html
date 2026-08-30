@@ -1,0 +1,30 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block subject %}{% blocktranslate with number=order.number %}Order {{ number }} has been cancelled{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+  <h1>{% blocktranslate with number=order.number %}Order {{ number }} has been cancelled{% endblocktranslate %}</h1>
+  <p>{% translate "This order has been cancelled and will not be delivered. The items are back on sale." %}</p>
+
+  <table>
+    {% for item in order.items.all %}
+      <tr>
+        <td>
+          {{ item.product_name }} ({{ item.variant_name }})<br>
+          <span translate="no">{{ item.variant_sku }}</span> &middot; {{ item.quantity }} &times; {{ item.unit_price|floatformat:"0g" }}&nbsp;&#8372;
+        </td>
+        <td style="text-align:right; white-space:nowrap;">{{ item.line_total.amount|floatformat:"0g" }}&nbsp;&#8372;</td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <table class="totals">
+    <tr class="totals-final">
+      <td>{% translate "Total" %}</td>
+      <td style="text-align:right;">{{ order.total_price|floatformat:"0g" }}&nbsp;&#8372;</td>
+    </tr>
+  </table>
+
+  <p>{% translate "If you paid for this order, we send the money back to where it came from and write to you again once it is on its way." %}</p>
+{% endblock %}

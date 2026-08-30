@@ -15,6 +15,14 @@ whole of that second defence is one unique index on the gateway's own event iden
 -- the first INSERT wins, the second is refused by PostgreSQL, and the refusal is
 answered with the payment that already exists rather than with a second payment, a
 second transition and a second confirmation email queued behind it.
+
+Refunding is the third, and it is built out of the same two parts for the same reason.
+The shop's half is one unique index, this time on the payment being sent back: a refund
+row is written after the gateway has agreed, never before, so a repeat is a repeat of
+the INSERT and PostgreSQL is again what refuses it. The gateway's half is a key derived
+from the payment rather than drawn at random, which is what makes the call itself safe
+to repeat -- a refund whose answer was lost on the way back is asked for again under the
+same key and comes back as the same refund, not as a second one.
 """
 
 import secrets
@@ -32,24 +40,27 @@ from payments.models import (
     Payment,
     PaymentAttempt,
     PaymentStatus,
+    Refund,
     UnmatchedNotification,
     UnmatchedReason,
 )
-from payments.ports import PaymentIntent, PaymentNotification
+from payments.ports import PaymentIntent, PaymentNotification, RefundRejected
 from payments.providers import get_payment_provider
 
 logger = structlog.get_logger(__name__)
 
-# The three constraints this module recognises by name out of the driver's diagnostics.
+# The four constraints this module recognises by name out of the driver's diagnostics.
 # Named rather than caught by exception type so that answering one refusal cannot
 # quietly start answering another.
 EVENT_CONSTRAINT = "payment_provider_event_id_unique"
 UNMATCHED_EVENT_CONSTRAINT = "unmatched_provider_event_id_unique"
 OPEN_ATTEMPT_CONSTRAINT = "one_open_payment_attempt_per_order"
+REFUND_CONSTRAINT = "one_refund_per_payment"
 
-# Registered by payments.tasks under this exact name; read from here rather than typed
-# again there, so that renaming the task cannot leave the enqueue call naming the old one.
+# Registered by payments.tasks under these exact names; read from here rather than typed
+# again there, so that renaming a task cannot leave the enqueue call naming the old one.
 PAYMENT_CONFIRMATION_TASK = "payments.send_payment_confirmation"
+REFUND_CONFIRMATION_TASK = "payments.send_refund_confirmation"
 
 # Thirty-two bytes from the system CSPRNG, urlsafe-encoded, the same as the checkout's
 # own key. It travels to the gateway and authorises opening a payment against one order,
@@ -129,6 +140,101 @@ def record_payment_notification(
         # that has committed, so the row is there. Its absence would be a defect worth
         # seeing rather than a case worth handling.
         return Payment.objects.get(provider_event_id=notification.event_id)
+
+
+def refund_order(order_id: int) -> None:
+    """Send back every payment that went through for an order the shop has cancelled.
+
+    Every one of them, and not only the last: an order that was paid twice -- a second
+    attempt landing after the first had already settled it -- is holding money for a sale
+    that is now off, and the shop is entitled to none of it. In the ordinary case there
+    is exactly one row here.
+
+    A gateway that refuses leaves the order cancelled and the payment flagged. Nothing
+    about the cancellation is undone, because by the time this runs it has committed:
+    the stock is back on the shelf and the customer has been told. What is left is money
+    the shop is still holding, which is what Payment.needs_manual_review says, and no
+    number of retries turns a refusal into a refund.
+    """
+    for payment in Payment.objects.filter(order_id=order_id, status=PaymentStatus.SUCCEEDED):
+        try:
+            refund_payment(payment)
+        except RefundRejected as refusal:
+            _leave_for_manual_review(payment, refusal)
+
+
+def refund_payment(payment: Payment) -> Refund:
+    """Send `payment` back in full and record it, or give back the refund already made.
+
+    Safe to call any number of times. The lookup answers the common repeat, where the
+    first call has committed; the unique constraint answers the one it cannot, where two
+    deliveries of the same outbox message are running at this moment and both got past
+    the lookup.
+
+    The gateway is called outside the transaction that records the answer, the same as
+    start_payment: a real driver does an HTTP round trip there, and a transaction is no
+    place to wait for one. What makes that safe is the key, which is derived from the
+    payment: a crash between the call and the INSERT costs a repeated request under the
+    same key, not a second refund.
+
+    Raises RefundRejected, which the caller answers rather than this function: what to do
+    about money the gateway will not send back is a decision about an order, not about a
+    payment.
+    """
+    refunded_already = Refund.objects.filter(payment=payment).first()
+    if refunded_already is not None:
+        return refunded_already
+    provider_refund_id = get_payment_provider().refund(
+        provider_payment_id=payment.provider_payment_id,
+        amount=Money(payment.amount, payment.currency),
+        idempotency_key=refund_idempotency_key(payment),
+    )
+    try:
+        with transaction.atomic():
+            refund = Refund.objects.create(
+                payment=payment,
+                amount=payment.amount,
+                currency=payment.currency,
+                provider_refund_id=provider_refund_id,
+            )
+            # In the same transaction as the row (ADR 0004). If this INSERT turns out to
+            # be the duplicate answered below, the message unwinds with it and the
+            # customer is told about their refund once.
+            enqueue_message(REFUND_CONFIRMATION_TASK, {"refund_id": refund.pk})
+            return refund
+    except IntegrityError as refusal:
+        if _refused_by(refusal) != REFUND_CONSTRAINT:
+            raise
+        logger.info("payments.refund_already_recorded", payment_id=payment.pk)
+        # get() rather than first(): the constraint refuses a duplicate only of a row
+        # that has committed, so the row is there.
+        return Refund.objects.get(payment=payment)
+
+
+def refund_idempotency_key(payment: Payment) -> str:
+    """What the gateway is asked to be idempotent on when this payment is sent back.
+
+    Derived and not drawn, unlike every other key in this project. The others authorise
+    an action somebody could otherwise repeat, so they have to be unguessable; this one
+    identifies an action the shop has already decided on, and what it has to be is the
+    same value again after a crash. There is one refund per payment, so the payment's own
+    identity is the refund's.
+    """
+    return f"refund-{payment.pk}-{payment.provider_event_id}"[:64]
+
+
+def _leave_for_manual_review(payment: Payment, refusal: RefundRejected) -> None:
+    logger.error(
+        "payments.refund_rejected",
+        payment_id=payment.pk,
+        order_id=payment.order_id,
+        amount=str(payment.amount),
+        reason=str(refusal),
+    )
+    # update() and not save(): nothing else on this row may be written back from an
+    # instance read before the gateway was called, and the flag is the one column a
+    # human is allowed to change afterwards.
+    Payment.objects.filter(pk=payment.pk).update(needs_manual_review=True)
 
 
 def _open_attempt_for(order: Order) -> PaymentAttempt:
