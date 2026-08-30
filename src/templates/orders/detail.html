@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktranslate with number=order.number %}Order {{ number }}{% endblocktranslate %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container order-page">
+    <div class="page-intro">
+      <p class="page-intro__eyebrow">{% translate "Thank you" %}</p>
+      <h1>{% blocktranslate with number=order.number %}Order {{ number }}{% endblocktranslate %}</h1>
+      <p class="page-intro__lead">{% translate "We have your order. Quote this number if you write to us about it." %}</p>
+    </div>
+
+    <div class="order-status">
+      <span class="order-status__label">{% translate "Status" %}</span>
+      <span class="order-status__value">{{ order.get_status_display }}</span>
+    </div>
+
+    {# Every line prints from the order's own copy of the catalogue. Nothing here #}
+    {# follows a foreign key, so a product renamed or a variant withdrawn tomorrow #}
+    {# leaves this page reading exactly as it does today. #}
+    <ul class="order-lines">
+      {% for item in order.items.all %}
+        <li class="order-line">
+          <div class="order-line__body">
+            <p class="order-line__name">{{ item.product_name }}</p>
+            <p class="order-line__variant">
+              {{ item.variant_name }} · <span translate="no">{{ item.variant_sku }}</span>
+            </p>
+          </div>
+          <p class="order-line__total">
+            {{ item.line_total.amount|floatformat:"0g" }}&nbsp;&#8372;
+            <span class="order-line__quantity">{{ item.quantity }} &times; {{ item.unit_price|floatformat:"0g" }}&nbsp;&#8372;</span>
+          </p>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div class="order-totals">
+      <p class="order-totals__line">
+        <span>{% translate "Items" %}</span>
+        <span>{{ order.items_subtotal|floatformat:"0g" }}&nbsp;&#8372;</span>
+      </p>
+      <p class="order-totals__line">
+        <span>{% translate "Delivery" %}</span>
+        <span>{{ order.shipping_cost|floatformat:"0g" }}&nbsp;&#8372;</span>
+      </p>
+      <p class="order-totals__line order-totals__line--total">
+        <strong>{% translate "Total" %}</strong>
+        <strong>{{ order.total_price|floatformat:"0g" }}&nbsp;&#8372;</strong>
+      </p>
+    </div>
+
+    <div class="order-delivery">
+      <h2>{% translate "Delivery" %}</h2>
+      <p class="order-delivery__address">
+        {{ order.recipient_name }}<br>
+        {{ order.recipient_phone }}<br>
+        {{ order.street }} {{ order.building }}{% if order.apartment %}, {% translate "apt." %} {{ order.apartment }}{% endif %}<br>
+        {{ order.postal_code }} {{ order.city }}, {{ order.region }}
+      </p>
+      <p class="order-delivery__contact">
+        {% translate "We will write to" %} <span translate="no">{{ order.contact_email }}</span>
+      </p>
+    </div>
+
+    <a class="button button--quiet" href="{% url 'catalog:product-list' %}">{% translate "Continue shopping" %}</a>
+  </div>
+{% endblock %}

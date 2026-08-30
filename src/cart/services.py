@@ -77,7 +77,7 @@ def add_to_cart(cart: Cart, variant: ProductVariant, quantity: int) -> CartItem:
     if quantity < 1:
         raise InvariantViolation("A cart line is added in units of at least one.")
     with transaction.atomic():
-        _lock(cart)
+        lock_cart(cart)
         item = CartItem.objects.filter(cart=cart, variant=variant).first()
         already_in_cart = item.quantity if item is not None else 0
         wanted = already_in_cart + quantity
@@ -107,7 +107,7 @@ def set_cart_item_quantity(cart: Cart, variant: ProductVariant, quantity: int) -
     if quantity < 1:
         raise InvariantViolation("A cart line holds at least one unit; remove it instead.")
     with transaction.atomic():
-        _lock(cart)
+        lock_cart(cart)
         item = CartItem.objects.filter(cart=cart, variant=variant).first()
         if item is None:
             return None
@@ -123,8 +123,22 @@ def set_cart_item_quantity(cart: Cart, variant: ProductVariant, quantity: int) -
 def remove_from_cart(cart: Cart, variant: ProductVariant) -> None:
     """Drop a variant from the cart. Removing what is not there is not an error."""
     with transaction.atomic():
-        _lock(cart)
+        lock_cart(cart)
         CartItem.objects.filter(cart=cart, variant=variant).delete()
+        _touch(cart)
+
+
+def clear_cart(cart: Cart) -> None:
+    """Empty the cart's lines and leave the cart itself standing (ADR 0002).
+
+    Called by the checkout once the order exists, inside the same transaction, so a
+    checkout that fails anywhere leaves the customer's goods exactly where they were.
+    The cart is not deleted and gains no status: what was bought is what the order now
+    records, and a second cart for the same customer is refused by the database.
+    """
+    with transaction.atomic():
+        lock_cart(cart)
+        cart.items.all().delete()
         _touch(cart)
 
 
@@ -182,7 +196,7 @@ def _available_for(variant: ProductVariant) -> int:
     return map_available_quantities([variant.pk]).get(variant.pk, 0)
 
 
-def _lock(cart: Cart) -> None:
+def lock_cart(cart: Cart) -> None:
     """Take the cart's row lock, which every write to its lines queues behind.
 
     The lock is on the cart and not on the line, because the line may not exist yet:
@@ -190,6 +204,10 @@ def _lock(cart: Cart) -> None:
     contend for, and both would insert. The cart row is the one thing that is always
     there to serialise on, and a cart has one customer, so nothing contends for it that
     was not going to be serialised anyway.
+
+    Public because the checkout takes it too, and holds it for the whole of placing an
+    order. Two checkouts of one cart then queue instead of interleaving, which is what
+    stops a customer with two tabs open buying the same cart twice.
     """
     Cart.objects.select_for_update().get(pk=cart.pk)
 

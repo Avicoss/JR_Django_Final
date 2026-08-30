@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Checkout" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container checkout-page">
+    <div class="page-intro">
+      <h1>{% translate "Checkout" %}</h1>
+    </div>
+
+    {% if cart_lines %}
+      {% if checkout_error or form.errors %}
+        {# One place to look for what went wrong, and a way to reach the field it went #}
+        {# wrong in. Without JavaScript nothing can move the caret to the first bad #}
+        {# answer, so the page offers a link instead of pretending it did. #}
+        <div class="checkout-alert" role="alert">
+          {% if checkout_error %}<p>{{ checkout_error }}</p>{% endif %}
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+          {% for error in form.idempotency_key.errors %}<p>{{ error }}</p>{% endfor %}
+          {% if form.visible_fields %}
+            <ul>
+              {% for field in form.visible_fields %}
+                {% for error in field.errors %}
+                  <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>
+                {% endfor %}
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="checkout-layout">
+        {# A plain POST form. Nothing on this page needs JavaScript to place an order, #}
+        {# and the one field the customer never sees is the one that makes pressing the #}
+        {# button twice place one order. #}
+        <form class="checkout-form" method="post" action="{% url 'orders:checkout' %}">
+          {% csrf_token %}
+          {{ form.idempotency_key }}
+          {# The asterisk beside a label is hidden from assistive technology, which #}
+          {# reads the control's own required state instead. This says what it means #}
+          {# to everybody who sees it. #}
+          <p class="checkout-form__legend">{% translate "Fields marked * are required." %}</p>
+
+          <fieldset class="checkout-fieldset">
+            <legend>{% translate "How we reach you" %}</legend>
+            {% include "orders/partials/field.html" with field=form.contact_email %}
+            {% include "orders/partials/field.html" with field=form.contact_phone %}
+          </fieldset>
+
+          <fieldset class="checkout-fieldset">
+            <legend>{% translate "Where it goes" %}</legend>
+            {% include "orders/partials/field.html" with field=form.recipient_name %}
+            {% include "orders/partials/field.html" with field=form.recipient_phone %}
+            {% include "orders/partials/field.html" with field=form.region %}
+            {% include "orders/partials/field.html" with field=form.city %}
+            {% include "orders/partials/field.html" with field=form.street %}
+            <div class="checkout-form__row">
+              {% include "orders/partials/field.html" with field=form.building %}
+              {% include "orders/partials/field.html" with field=form.apartment %}
+              {% include "orders/partials/field.html" with field=form.postal_code %}
+            </div>
+          </fieldset>
+
+          <button class="button button--primary checkout-form__submit" type="submit">
+            {% translate "Place the order" %}
+          </button>
+        </form>
+
+        <aside class="checkout-summary" aria-labelledby="checkout-summary-heading">
+          <h2 id="checkout-summary-heading">{% translate "Your order" %}</h2>
+          <ul class="checkout-lines">
+            {% for line in cart_lines %}
+              <li class="checkout-line{% if not line.is_available %} checkout-line--unavailable{% endif %}">
+                <div class="checkout-line__body">
+                  <p class="checkout-line__name">{{ line.item.variant.product.name }}</p>
+                  <p class="checkout-line__variant">
+                    {{ line.item.variant.name }} · <span translate="no">{{ line.item.variant.sku }}</span>
+                  </p>
+                  {% if not line.is_available %}
+                    <p class="checkout-line__notice">
+                      {% if not line.item.variant.is_active %}
+                        {% translate "No longer sold. Remove it to continue." %}
+                      {% elif line.quantity_available > 0 %}
+                        {% blocktranslate count counter=line.quantity_available %}Only {{ counter }} left in stock.{% plural %}Only {{ counter }} left in stock.{% endblocktranslate %}
+                      {% else %}
+                        {% translate "Out of stock at the moment." %}
+                      {% endif %}
+                    </p>
+                  {% endif %}
+                </div>
+                <p class="checkout-line__total">
+                  {{ line.line_total.amount|floatformat:"0g" }}&nbsp;&#8372;
+                  <span class="checkout-line__quantity">{{ line.item.quantity }} &times; {{ line.item.variant.price|floatformat:"0g" }}&nbsp;&#8372;</span>
+                </p>
+              </li>
+            {% endfor %}
+          </ul>
+
+          <p class="checkout-summary__line">
+            <span>{% translate "Items" %}</span>
+            <span>{{ cart_total.amount|floatformat:"0g" }}&nbsp;&#8372;</span>
+          </p>
+          {# Not a figure yet. The carrier port and its price arrive in task 3.4; until #}
+          {# then the order carries a delivery cost of zero and says so. #}
+          <p class="checkout-summary__line checkout-summary__line--quiet">
+            <span>{% translate "Delivery" %}</span>
+            <span>{% translate "agreed after the order is placed" %}</span>
+          </p>
+          <p class="checkout-summary__line checkout-summary__line--total">
+            <strong>{% translate "Total" %}</strong>
+            <strong>{{ cart_total.amount|floatformat:"0g" }}&nbsp;&#8372;</strong>
+          </p>
+          <a class="checkout-summary__back" href="{% url 'cart:detail' %}">{% translate "Change the cart" %}</a>
+        </aside>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>{% translate "There is nothing to order" %}</h2>
+        <p>{% translate "Your cart is empty, so there is nothing to check out yet." %}</p>
+        <a class="button button--primary" href="{% url 'catalog:product-list' %}">{% translate "Browse the catalogue" %}</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

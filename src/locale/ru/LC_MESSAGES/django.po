@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 01:49+0300\n"
+"POT-Creation-Date: 2026-08-30 09:01+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -113,7 +113,8 @@ msgid ""
 msgstr ""
 "Проверьте написание, попробуйте более короткое слово или посмотрите каталог."
 
-#: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:91
+#: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:90
+#: src/templates/orders/checkout.html:109
 msgid "Browse the catalogue"
 msgstr "Смотреть каталог"
 
@@ -127,10 +128,125 @@ msgstr "Есть в наличии"
 msgid "Out of stock"
 msgstr "Нет в наличии"
 
+#: src/orders/forms.py:49
+msgid "This checkout form has expired. Reload the page."
+msgstr "Эта форма оформления устарела. Обновите страницу."
+
+#: src/orders/forms.py:56
+msgid "Email"
+msgstr "Электронная почта"
+
+#: src/orders/forms.py:57
+msgid "Phone"
+msgstr "Телефон"
+
+#: src/orders/forms.py:58
+msgid "Recipient"
+msgstr "Получатель"
+
+#: src/orders/forms.py:59
+msgid "Recipient phone"
+msgstr "Телефон получателя"
+
+#: src/orders/forms.py:60
+msgid "Region"
+msgstr "Область"
+
+#: src/orders/forms.py:61
+msgid "City or village"
+msgstr "Город или село"
+
+#: src/orders/forms.py:62
+msgid "Street"
+msgstr "Улица"
+
+#: src/orders/forms.py:63
+msgid "Building"
+msgstr "Дом"
+
+#: src/orders/forms.py:64
+msgid "Apartment"
+msgstr "Квартира"
+
+#: src/orders/forms.py:65
+msgid "Postal code"
+msgstr "Почтовый индекс"
+
+#: src/orders/forms.py:68
+msgid "The order confirmation is sent here."
+msgstr "Сюда придёт подтверждение заказа."
+
+#: src/orders/forms.py:69
+msgid "Leave empty for a private house."
+msgstr "Для частного дома оставьте пустым."
+
+#: src/orders/models.py:37
+msgid "Awaiting payment"
+msgstr "Ожидает оплаты"
+
+#: src/orders/models.py:38
+msgid "Paid"
+msgstr "Оплачен"
+
+#: src/orders/models.py:39
+msgid "Shipped"
+msgstr "Отправлен"
+
+#: src/orders/models.py:40
+msgid "Delivered"
+msgstr "Доставлен"
+
+#: src/orders/models.py:41
+msgid "Cancelled"
+msgstr "Отменён"
+
+#: src/orders/views.py:111
+#, python-format
+msgid ""
+"%(product)s (%(variant)s) is no longer sold. Remove it from your cart to "
+"continue."
+msgstr ""
+"%(product)s (%(variant)s) больше не продаётся. Удалите эту позицию из "
+"корзины, чтобы продолжить."
+
+#: src/orders/views.py:114
+msgid "This checkout form has expired. Reload the page and try again."
+msgstr "Эта форма оформления устарела. Обновите страницу и попробуйте ещё раз."
+
+#: src/orders/views.py:115
+msgid "Your cart is empty, so there is nothing to order."
+msgstr "Корзина пуста, поэтому заказывать нечего."
+
+#: src/orders/views.py:127
+#, python-format
+msgid "%(product)s has just sold out. Remove it from your cart to continue."
+msgstr ""
+"%(product)s только что раскупили. Удалите эту позицию из корзины, чтобы "
+"продолжить."
+
+#: src/orders/views.py:131
+#, python-format
+msgid "Only %(count)d of %(product)s is left. Lower the quantity to continue."
+msgid_plural ""
+"Only %(count)d of %(product)s are left. Lower the quantity to continue."
+msgstr[0] ""
+"Осталась только %(count)d единица %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+msgstr[1] ""
+"Осталось только %(count)d единицы %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+msgstr[2] ""
+"Осталось только %(count)d единиц %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+msgstr[3] ""
+"Осталось только %(count)d единицы %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+
 #: src/templates/base.html:14 src/templates/cart/detail.html:4
 #: src/templates/catalog/product_detail.html:4
 #: src/templates/catalog/product_list.html:4
 #: src/templates/catalog/search_results.html:4 src/templates/home.html:7
+#: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
 #: src/templates/partials/site_footer.html:31
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
@@ -167,10 +283,12 @@ msgid "SKU"
 msgstr "Артикул"
 
 #: src/templates/cart/partials/cart_panel.html:36
+#: src/templates/orders/checkout.html:71
 msgid "No longer sold. Remove it to continue."
 msgstr "Больше не продаётся. Удалите, чтобы продолжить."
 
 #: src/templates/cart/partials/cart_panel.html:38
+#: src/templates/orders/checkout.html:73
 #, python-format
 msgid "Only %(counter)s left in stock."
 msgid_plural "Only %(counter)s left in stock."
@@ -180,6 +298,7 @@ msgstr[2] "Осталось только %(counter)s штук."
 msgstr[3] "Осталось только %(counter)s штуки."
 
 #: src/templates/cart/partials/cart_panel.html:40
+#: src/templates/orders/checkout.html:75
 msgid "Out of stock at the moment."
 msgstr "Сейчас нет в наличии."
 
@@ -201,22 +320,28 @@ msgid "Line total"
 msgstr "Сумма строки"
 
 #: src/templates/cart/partials/cart_panel.html:79
+#: src/templates/orders/checkout.html:99 src/templates/orders/detail.html:49
 msgid "Total"
 msgstr "Итого"
 
-#: src/templates/cart/partials/cart_panel.html:84
-msgid "Delivery is calculated at checkout."
-msgstr "Стоимость доставки рассчитывается при оформлении заказа."
+#: src/templates/cart/partials/cart_panel.html:82
+msgid "Delivery is agreed after the order is placed."
+msgstr "Доставку согласуем после оформления заказа."
 
-#: src/templates/cart/partials/cart_panel.html:85
+#: src/templates/cart/partials/cart_panel.html:83
+msgid "Check out"
+msgstr "Оформить заказ"
+
+#: src/templates/cart/partials/cart_panel.html:84
+#: src/templates/orders/detail.html:67
 msgid "Continue shopping"
 msgstr "Продолжить покупки"
 
-#: src/templates/cart/partials/cart_panel.html:89
+#: src/templates/cart/partials/cart_panel.html:88
 msgid "Your cart is empty"
 msgstr "Ваша корзина пуста"
 
-#: src/templates/cart/partials/cart_panel.html:90
+#: src/templates/cart/partials/cart_panel.html:89
 msgid "Everything you add to it stays here until you are ready to order."
 msgstr "Всё, что вы добавите, останется здесь, пока вы не оформите заказ."
 
@@ -402,6 +527,81 @@ msgstr "Самые новые %(shown)s из %(total)s"
 msgid "The catalogue is empty"
 msgstr "Каталог пуст"
 
+#: src/templates/orders/checkout.html:4 src/templates/orders/checkout.html:9
+msgid "Checkout"
+msgstr "Оформление заказа"
+
+#: src/templates/orders/checkout.html:31
+msgid "Fields marked * are required."
+msgstr "Поля, отмеченные *, обязательны."
+
+#: src/templates/orders/checkout.html:34
+msgid "How we reach you"
+msgstr "Как с вами связаться"
+
+#: src/templates/orders/checkout.html:40
+msgid "Where it goes"
+msgstr "Куда доставить"
+
+#: src/templates/orders/checkout.html:54
+msgid "Place the order"
+msgstr "Оформить заказ"
+
+#: src/templates/orders/checkout.html:59
+msgid "Your order"
+msgstr "Ваш заказ"
+
+#: src/templates/orders/checkout.html:89 src/templates/orders/detail.html:41
+msgid "Items"
+msgstr "Товары"
+
+#: src/templates/orders/checkout.html:95 src/templates/orders/detail.html:45
+#: src/templates/orders/detail.html:55
+msgid "Delivery"
+msgstr "Доставка"
+
+#: src/templates/orders/checkout.html:96
+msgid "agreed after the order is placed"
+msgstr "согласуется после оформления"
+
+#: src/templates/orders/checkout.html:102
+msgid "Change the cart"
+msgstr "Изменить корзину"
+
+#: src/templates/orders/checkout.html:107
+msgid "There is nothing to order"
+msgstr "Заказывать нечего"
+
+#: src/templates/orders/checkout.html:108
+msgid "Your cart is empty, so there is nothing to check out yet."
+msgstr "Ваша корзина пуста, поэтому оформлять пока нечего."
+
+#: src/templates/orders/detail.html:4 src/templates/orders/detail.html:10
+#, python-format
+msgid "Order %(number)s"
+msgstr "Заказ %(number)s"
+
+#: src/templates/orders/detail.html:9
+msgid "Thank you"
+msgstr "Спасибо"
+
+#: src/templates/orders/detail.html:11
+msgid "We have your order. Quote this number if you write to us about it."
+msgstr ""
+"Мы получили ваш заказ. Называйте этот номер, если будете писать нам о нём."
+
+#: src/templates/orders/detail.html:15
+msgid "Status"
+msgstr "Статус"
+
+#: src/templates/orders/detail.html:59
+msgid "apt."
+msgstr "кв."
+
+#: src/templates/orders/detail.html:63
+msgid "We will write to"
+msgstr "Мы напишем на"
+
 #: src/templates/partials/language_switcher.html:15
 msgid "Change language"
 msgstr "Сменить язык"
@@ -458,3 +658,6 @@ msgstr "Права доступа"
 #: src/users/admin.py:39
 msgid "Important dates"
 msgstr "Важные даты"
+
+#~ msgid "Delivery is calculated at checkout."
+#~ msgstr "Стоимость доставки рассчитывается при оформлении заказа."

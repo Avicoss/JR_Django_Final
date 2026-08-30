@@ -7,15 +7,143 @@ who is asking or why. Deciding that an unpaid order has run out of time, and tha
 reservation is therefore to be given back, is a rule about the life of an order, so it
 is written here. That is the same boundary ADR 0003 draws when it refuses a foreign key
 from a stock movement to an order.
+
+The cart is read the same way round: checkout takes a cart and empties it, and nothing
+in `cart` knows that orders exist.
 """
 
+import secrets
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
-from django.db import transaction
+import psycopg
+from django.conf import settings
+from django.db import IntegrityError, transaction
 from django_fsm import ConcurrentTransition
 
-from inventory.services import release_reservation
-from orders.models import Order, OrderStatus
+from cart.models import Cart, CartItem
+from cart.selectors import list_cart_items
+from cart.services import clear_cart, lock_cart
+from core.exceptions import DomainError
+from core.money import Money
+from inventory.services import release_reservation, reserve_stock
+from orders.models import Order, OrderItem, OrderStatus, generate_order_number
+from users.models import User
+
+# The constraint that says one idempotency key places one order. Recognised by name out
+# of the driver's diagnostics below, so that catching a repeated checkout cannot quietly
+# start catching a collision of order numbers.
+IDEMPOTENCY_CONSTRAINT = "order_idempotency_key_unique"
+
+# Thirty-two bytes from the system CSPRNG, urlsafe-encoded. The key travels in a form
+# field and comes back from the browser, so it has to be unguessable and not merely
+# unique: whoever presents one is claiming the answer to the checkout that drew it.
+IDEMPOTENCY_KEY_BYTES = 32
+
+
+@dataclass(frozen=True)
+class DeliveryDetails:
+    """Where the order goes and who to reach about it, exactly as the customer typed it.
+
+    A value object rather than ten arguments, and deliberately neither a form nor a
+    half-built model: the storefront calls this service today and the REST API of stage
+    5 will call the same one, and neither should have to know the shape of the other's
+    input.
+    """
+
+    contact_email: str
+    contact_phone: str
+    recipient_name: str
+    recipient_phone: str
+    region: str
+    city: str
+    street: str
+    building: str
+    apartment: str
+    postal_code: str
+
+
+class CheckoutRefused(DomainError):
+    """The shop declined to place this order, and the customer can be told why.
+
+    Every subclass is an ordinary answer rather than a failure: the cart is empty, the
+    goods are gone from the catalogue, the form has already been used. The warehouse
+    raises its own, InsufficientStock, which cannot descend from this one without
+    inventory importing orders -- the dependency this module refuses to close.
+    """
+
+
+class EmptyCart(CheckoutRefused):
+    """There is nothing to order. An empty cart is legal, so this is not an invariant."""
+
+
+class VariantNoLongerSold(CheckoutRefused):
+    """A line held a variant withdrawn from the catalogue while it sat in the cart.
+
+    Carries the names the page has to print: the customer is looking at several lines
+    and has to be told which one of them to take out.
+    """
+
+    def __init__(self, variant_sku: str, product_name: str, variant_name: str) -> None:
+        super().__init__(f"{variant_sku} is no longer sold")
+        self.variant_sku = variant_sku
+        self.product_name = product_name
+        self.variant_name = variant_name
+
+
+class IdempotencyKeyRejected(CheckoutRefused):
+    """The key on the form has already placed an order, and that order is somebody else's.
+
+    Refusing is the whole point. Handing back the order a key names would turn a guessed
+    or overheard key into a way of reading another customer's address and shopping, and
+    an order this caller did not place is never an answer to their request.
+    """
+
+
+def new_idempotency_key() -> str:
+    """The value the checkout page draws once per rendering and hides in its form."""
+    return secrets.token_urlsafe(IDEMPOTENCY_KEY_BYTES)
+
+
+def place_order(
+    *,
+    cart: Cart | None,
+    customer: User,
+    delivery: DeliveryDetails,
+    idempotency_key: str,
+) -> Order:
+    """Turn a cart into an order, or change nothing whatsoever.
+
+    One transaction covers the reservation, the order, its lines and the emptying of the
+    cart. A checkout that cannot reserve everything it needs leaves no order, no stock
+    movement and a cart the customer still has.
+
+    Placing an order is safe to repeat. One key posted twice -- a double click, a
+    retried request, a second tab holding the same form -- gives back the order the
+    first of them placed rather than placing a second, and a key that names somebody
+    else's order is refused instead of answered.
+
+    Raises EmptyCart, VariantNoLongerSold, IdempotencyKeyRejected, and InsufficientStock
+    from the warehouse naming the line it could not meet.
+    """
+    try:
+        with transaction.atomic():
+            return _place_order_once(cart, customer, delivery, idempotency_key)
+    except IntegrityError as refusal:
+        if _refused_by(refusal) != IDEMPOTENCY_CONSTRAINT:
+            raise
+        # The database's own half of the guarantee, and the half that holds for callers
+        # which never touched the cart lock below: two requests carrying one key against
+        # two different carts. The loser's insert waits on the unique index, is refused
+        # the moment the winner commits, and everything it had done -- its reservation
+        # included -- goes down with the transaction unwinding around this line.
+        #
+        # get() rather than first(): the constraint refuses a duplicate only of a row
+        # that has committed, so the row is there. Its absence would be a defect worth
+        # seeing rather than a case worth handling.
+        return _owned_by(Order.objects.get(idempotency_key=idempotency_key), customer)
 
 
 def release_expired_reservations(placed_before: datetime) -> int:
@@ -36,6 +164,119 @@ def release_expired_reservations(placed_before: datetime) -> int:
         if _cancel_and_release(order_id):
             cancelled_count += 1
     return cancelled_count
+
+
+def _place_order_once(
+    cart: Cart | None, customer: User, delivery: DeliveryDetails, idempotency_key: str
+) -> Order:
+    if cart is None:
+        raise EmptyCart("A customer who has never opened a cart has nothing to order.")
+    # Taken first and held until this transaction ends. Every write to a cart queues
+    # behind this row, so one customer checking out twice at once is serialised here
+    # instead of both attempts reading the same lines and buying them twice. It is also
+    # the outermost lock of the checkout -- cart row, then stock rows -- and nothing
+    # else in the project takes those two in the other order.
+    lock_cart(cart)
+    # Inside the lock, so the answer cannot change under it. This is what a repeated
+    # submission actually meets: the first one has committed, its order is here, and the
+    # cart it emptied would otherwise make the second look like an empty cart rather
+    # than like the finished checkout it is.
+    placed_already = Order.objects.filter(idempotency_key=idempotency_key).first()
+    if placed_already is not None:
+        return _owned_by(placed_already, customer)
+
+    # The cart page's own query, minus the photographs it prefetches for a page this is
+    # not. Everything else it does -- the variant, the product and the price joined on,
+    # the stock figure annotated -- is what the order needs to copy, and having one
+    # definition of "the cart's lines" is worth more than the query saved here.
+    lines = list(list_cart_items(cart).prefetch_related(None))
+    if not lines:
+        raise EmptyCart("There is nothing in the cart to order.")
+    for line in lines:
+        if not line.variant.is_active:
+            raise VariantNoLongerSold(
+                line.variant.sku, line.variant.product.name, line.variant.name
+            )
+
+    items_subtotal = _subtotal_of(lines)
+    # Drawn here rather than left to the column default, because the stock movements are
+    # written before the row exists and have to name the order they belong to. A
+    # movement holds no foreign key to an order (ADR 0003), so this note is the only
+    # thread leading from the ledger back to the sale that caused it.
+    number = generate_order_number()
+    reserve_stock([(line.variant, line.quantity) for line in lines], note=f"order {number}")
+    order = Order.objects.create(
+        number=number,
+        idempotency_key=idempotency_key,
+        customer=customer,
+        items_subtotal=items_subtotal.amount,
+        # Zero until task 3.4 gives the shop a carrier to ask. The row constraint tying
+        # the total to its parts holds either way, which is why the arithmetic can be
+        # complete here while the figure is still empty.
+        shipping_cost=Decimal("0.00"),
+        discount_amount=Decimal("0.00"),
+        total_price=items_subtotal.amount,
+        contact_email=delivery.contact_email,
+        contact_phone=delivery.contact_phone,
+        recipient_name=delivery.recipient_name,
+        recipient_phone=delivery.recipient_phone,
+        region=delivery.region,
+        city=delivery.city,
+        street=delivery.street,
+        building=delivery.building,
+        apartment=delivery.apartment,
+        postal_code=delivery.postal_code,
+    )
+    OrderItem.objects.bulk_create(
+        [
+            OrderItem(
+                order=order,
+                variant=line.variant,
+                quantity=line.quantity,
+                unit_price=line.variant.price,
+                # The copy that lets the order be read on its own years later, taken at
+                # the names and the price in force at this moment. Nothing renders an
+                # order by following these foreign keys back to the catalogue.
+                product_name=line.variant.product.name,
+                variant_name=line.variant.name,
+                variant_sku=line.variant.sku,
+            )
+            for line in lines
+        ]
+    )
+    clear_cart(cart)
+    # TODO(order-confirmation): task 3.6 writes the confirmation to the outbox here,
+    # inside this transaction (ADR 0004). It is left out deliberately rather than
+    # forgotten: nothing consumes orders.send_order_confirmation yet, and a message no
+    # consumer can accept would collect failed attempts until the dispatcher gave up on
+    # it and marked it dead.
+    return order
+
+
+def _subtotal_of(lines: Sequence[CartItem]) -> Money:
+    subtotal = Money(Decimal("0"), settings.SHOP_CURRENCY)
+    for line in lines:
+        subtotal = subtotal + line.variant.price_money * line.quantity
+    return subtotal
+
+
+def _owned_by(order: Order, customer: User) -> Order:
+    if order.customer_id != customer.pk:
+        raise IdempotencyKeyRejected("That checkout form does not belong to this account.")
+    return order
+
+
+def _refused_by(error: IntegrityError) -> str | None:
+    """The constraint PostgreSQL named when it refused a write, if it named one.
+
+    Read out of the driver's diagnostics rather than matched in the message text, so
+    that catching a repeated checkout cannot quietly start catching a collision of order
+    numbers. The same three lines as inventory.services._refused_by and deliberately not
+    shared with them: the two would need somewhere neutral to live, and a utility module
+    holding one function is the worse of the two trades.
+    """
+    cause = error.__cause__
+    return cause.diag.constraint_name if isinstance(cause, psycopg.Error) else None
 
 
 def _cancel_and_release(order_id: int) -> bool:
