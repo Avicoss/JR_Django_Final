@@ -32,6 +32,20 @@
         {% translate "Cart" %}
         {% include "cart/partials/cart_count.html" %}
       </a>
+      {% if user.is_authenticated %}
+        {# A logout link would let a page on someone else's site log a customer out by #}
+        {# loading it as an image; Django 5's LogoutView already refuses anything but #}
+        {# POST, and this is the form that sends one. #}
+        <form class="header__account" method="post" action="{% url 'users:logout' %}">
+          {% csrf_token %}
+          <button class="icon-button" type="submit">{% translate "Log out" %}</button>
+        </form>
+      {% else %}
+        <div class="header__account">
+          <a class="icon-button" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
+          <a class="icon-button" href="{% url 'users:register' %}">{% translate "Register" %}</a>
+        </div>
+      {% endif %}
       {% include "partials/language_switcher.html" %}
     </div>
   </div>

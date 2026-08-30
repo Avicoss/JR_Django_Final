@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 09:01+0300\n"
+"POT-Creation-Date: 2026-08-30 09:34+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -114,7 +114,7 @@ msgid ""
 msgstr "Перевірте написання, спробуйте коротше слово або перегляньте каталог."
 
 #: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:90
-#: src/templates/orders/checkout.html:109
+#: src/templates/orders/checkout.html:121
 msgid "Browse the catalogue"
 msgstr "Переглянути каталог"
 
@@ -132,7 +132,7 @@ msgstr "Немає в наявності"
 msgid "This checkout form has expired. Reload the page."
 msgstr "Ця форма оформлення застаріла. Оновіть сторінку."
 
-#: src/orders/forms.py:56
+#: src/orders/forms.py:56 src/users/forms.py:46 src/users/forms.py:84
 msgid "Email"
 msgstr "Електронна пошта"
 
@@ -246,7 +246,10 @@ msgstr[3] ""
 #: src/templates/catalog/product_list.html:4
 #: src/templates/catalog/search_results.html:4 src/templates/home.html:7
 #: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
-#: src/templates/partials/site_footer.html:31
+#: src/templates/partials/site_footer.html:31 src/templates/users/login.html:4
+#: src/templates/users/password_change.html:4
+#: src/templates/users/password_change_done.html:4
+#: src/templates/users/register.html:4 src/templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рибальських снастей"
 
@@ -283,12 +286,12 @@ msgid "SKU"
 msgstr "Артикул"
 
 #: src/templates/cart/partials/cart_panel.html:36
-#: src/templates/orders/checkout.html:71
+#: src/templates/orders/checkout.html:83
 msgid "No longer sold. Remove it to continue."
 msgstr "Більше не продається. Видаліть, щоб продовжити."
 
 #: src/templates/cart/partials/cart_panel.html:38
-#: src/templates/orders/checkout.html:73
+#: src/templates/orders/checkout.html:85
 #, python-format
 msgid "Only %(counter)s left in stock."
 msgid_plural "Only %(counter)s left in stock."
@@ -298,7 +301,7 @@ msgstr[2] "Залишилося лише %(counter)s штук."
 msgstr[3] "Залишилося лише %(counter)s штуки."
 
 #: src/templates/cart/partials/cart_panel.html:40
-#: src/templates/orders/checkout.html:75
+#: src/templates/orders/checkout.html:87
 msgid "Out of stock at the moment."
 msgstr "Наразі немає в наявності."
 
@@ -320,7 +323,7 @@ msgid "Line total"
 msgstr "Сума рядка"
 
 #: src/templates/cart/partials/cart_panel.html:79
-#: src/templates/orders/checkout.html:99 src/templates/orders/detail.html:49
+#: src/templates/orders/checkout.html:111 src/templates/orders/detail.html:49
 msgid "Total"
 msgstr "Разом"
 
@@ -334,6 +337,7 @@ msgstr "Оформити замовлення"
 
 #: src/templates/cart/partials/cart_panel.html:84
 #: src/templates/orders/detail.html:67
+#: src/templates/users/password_change_done.html:11
 msgid "Continue shopping"
 msgstr "Продовжити покупки"
 
@@ -476,7 +480,7 @@ msgid "Search: %(query)s"
 msgstr "Пошук: %(query)s"
 
 #: src/templates/catalog/search_results.html:15
-#: src/templates/partials/site_header.html:61
+#: src/templates/partials/site_header.html:75
 msgid "Search"
 msgstr "Пошук"
 
@@ -486,7 +490,7 @@ msgid "Results for “%(query)s”"
 msgstr "Результати за запитом «%(query)s»"
 
 #: src/templates/catalog/search_results.html:19
-#: src/templates/partials/site_header.html:48
+#: src/templates/partials/site_header.html:62
 msgid "Search the catalogue"
 msgstr "Пошук по каталогу"
 
@@ -532,48 +536,48 @@ msgstr "Каталог порожній"
 msgid "Checkout"
 msgstr "Оформлення замовлення"
 
-#: src/templates/orders/checkout.html:31
+#: src/templates/orders/checkout.html:43
 msgid "Fields marked * are required."
 msgstr "Поля, позначені *, обовʼязкові."
 
-#: src/templates/orders/checkout.html:34
+#: src/templates/orders/checkout.html:46
 msgid "How we reach you"
 msgstr "Як з вами звʼязатися"
 
-#: src/templates/orders/checkout.html:40
+#: src/templates/orders/checkout.html:52
 msgid "Where it goes"
 msgstr "Куди доставити"
 
-#: src/templates/orders/checkout.html:54
+#: src/templates/orders/checkout.html:66
 msgid "Place the order"
 msgstr "Оформити замовлення"
 
-#: src/templates/orders/checkout.html:59
+#: src/templates/orders/checkout.html:71
 msgid "Your order"
 msgstr "Ваше замовлення"
 
-#: src/templates/orders/checkout.html:89 src/templates/orders/detail.html:41
+#: src/templates/orders/checkout.html:101 src/templates/orders/detail.html:41
 msgid "Items"
 msgstr "Товари"
 
-#: src/templates/orders/checkout.html:95 src/templates/orders/detail.html:45
+#: src/templates/orders/checkout.html:107 src/templates/orders/detail.html:45
 #: src/templates/orders/detail.html:55
 msgid "Delivery"
 msgstr "Доставка"
 
-#: src/templates/orders/checkout.html:96
+#: src/templates/orders/checkout.html:108
 msgid "agreed after the order is placed"
 msgstr "узгоджується після оформлення"
 
-#: src/templates/orders/checkout.html:102
+#: src/templates/orders/checkout.html:114
 msgid "Change the cart"
 msgstr "Змінити кошик"
 
-#: src/templates/orders/checkout.html:107
+#: src/templates/orders/checkout.html:119
 msgid "There is nothing to order"
 msgstr "Замовляти нічого"
 
-#: src/templates/orders/checkout.html:108
+#: src/templates/orders/checkout.html:120
 msgid "Your cart is empty, so there is nothing to check out yet."
 msgstr "Ваш кошик порожній, тож оформлювати поки нічого."
 
@@ -637,17 +641,86 @@ msgstr "Рибальські снасті"
 msgid "Cart"
 msgstr "Кошик"
 
-#: src/templates/partials/site_header.html:50
+#: src/templates/partials/site_header.html:41
+msgid "Log out"
+msgstr "Вийти"
+
+#: src/templates/partials/site_header.html:45 src/templates/users/login.html:4
+#: src/templates/users/login.html:9 src/templates/users/login.html:28
+#: src/templates/users/register.html:31
+#: src/templates/users/register_done.html:15
+msgid "Log in"
+msgstr "Увійти"
+
+#: src/templates/partials/site_header.html:46
+msgid "Register"
+msgstr "Реєстрація"
+
+#: src/templates/partials/site_header.html:64
 msgid "Rods, reels, lines…"
 msgstr "Вудлища, котушки, волосіні…"
 
-#: src/templates/partials/site_header.html:63
+#: src/templates/partials/site_header.html:77
 msgid "Searching…"
 msgstr "Шукаємо…"
 
-#: src/templates/partials/site_header.html:72
+#: src/templates/partials/site_header.html:86
 msgid "Product categories"
 msgstr "Категорії товарів"
+
+#: src/templates/users/login.html:32
+msgid "New here?"
+msgstr "Вперше тут?"
+
+#: src/templates/users/login.html:33 src/templates/users/register.html:4
+#: src/templates/users/register.html:9
+msgid "Create an account"
+msgstr "Створити акаунт"
+
+#: src/templates/users/password_change.html:4
+#: src/templates/users/password_change.html:9
+#: src/templates/users/password_change.html:23
+msgid "Change password"
+msgstr "Змінити пароль"
+
+#: src/templates/users/password_change_done.html:4
+#: src/templates/users/password_change_done.html:9
+msgid "Password changed"
+msgstr "Пароль змінено"
+
+#: src/templates/users/password_change_done.html:10
+msgid "Your password has been updated."
+msgstr "Ваш пароль оновлено."
+
+#: src/templates/users/register.html:11
+msgid ""
+"Just an email and a password. We ask for your name and delivery address at "
+"checkout."
+msgstr ""
+"Лише електронна пошта й пароль. Імʼя та телефон ми запитаємо під час "
+"оформлення замовлення."
+
+#: src/templates/users/register.html:26
+msgid "Create account"
+msgstr "Створити акаунт"
+
+#: src/templates/users/register.html:30
+msgid "Already have an account?"
+msgstr "Вже є акаунт?"
+
+#: src/templates/users/register_done.html:4
+#: src/templates/users/register_done.html:11
+msgid "Registration received"
+msgstr "Реєстрацію прийнято"
+
+#: src/templates/users/register_done.html:13
+msgid ""
+"If this address was free, the account has been created and you can log in "
+"with the password you chose. If it was already registered, log in with that "
+"account instead."
+msgstr ""
+"Якщо ця адреса була вільна, акаунт створено, і ви можете увійти з паролем, "
+"який вказали. Якщо вона вже була зареєстрована, увійдіть у той акаунт."
 
 #: src/users/admin.py:26
 msgid "Personal info"

@@ -288,6 +288,11 @@ a {
     gap: var(--space-1);
 }
 
+.header__account {
+    display: flex;
+    gap: var(--space-1);
+}
+
 /* Touch targets stay at 44px whatever the label inside them is. */
 .icon-button {
     display: inline-flex;
@@ -1953,6 +1958,37 @@ a {
     border-top: 1px solid var(--line-dark);
     color: #8ea6ad;
     font-size: 0.8125rem;
+}
+
+.auth-page {
+    max-width: 28rem;
+    padding-block: var(--space-4);
+}
+
+.auth-form input {
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font: inherit;
+    color: inherit;
+}
+
+.auth-form input[aria-invalid="true"] {
+    border-color: var(--out-of-stock);
+}
+
+.auth-form__submit {
+    width: 100%;
+    margin-top: var(--space-1);
+}
+
+.auth-page__aside {
+    margin-top: var(--space-3);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+    text-align: center;
 }
 
 /* htmx normally writes these two rules into an injected <style> element on boot, which

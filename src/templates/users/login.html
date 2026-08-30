@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Log in" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container auth-page">
+    <div class="page-intro">
+      <h1>{% translate "Log in" %}</h1>
+    </div>
+
+    {% if form.non_field_errors %}
+      {# Django's own AuthenticationForm answers a wrong password and an unknown #}
+      {# address with the same sentence, so this box never says which one happened. #}
+      <div class="checkout-alert" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+    {% endif %}
+
+    <form class="auth-form" method="post" action="{% url 'users:login' %}">
+      {% csrf_token %}
+      {# REDIRECT_FIELD_NAME is "next" by default and login_required's own #}
+      {# redirect_field_name matches it, so the value the view put in the context #}
+      {# under that name is carried back under the same one. #}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "users/partials/field.html" with field=form.email %}
+      {% include "users/partials/field.html" with field=form.password %}
+      <button class="button button--primary auth-form__submit" type="submit">{% translate "Log in" %}</button>
+    </form>
+
+    <p class="auth-page__aside">
+      {% translate "New here?" %}
+      <a href="{% url 'users:register' %}">{% translate "Create an account" %}</a>
+    </p>
+  </div>
+{% endblock %}
