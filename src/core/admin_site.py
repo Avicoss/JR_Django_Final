@@ -14,9 +14,11 @@ mounting it on the site itself is the link this module also puts on the index pa
 
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import Any
 
 from django.contrib import admin
 from django.contrib.admin.apps import AdminConfig
+from django.core.exceptions import PermissionDenied
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import URLPattern, URLResolver, path
@@ -24,6 +26,13 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 ANALYTICS_TEMPLATE = "admin/analytics.html"
+
+# Held by nobody but a superuser: none of the three staff roles is given revenue, and
+# this is where that is enforced rather than assumed. Declared on a model of its own
+# (core.models.SalesReport) so that it is not one tick away from the order rights the
+# warehouse legitimately holds. One name, read by the view below and by the index
+# template through each_context, so the link cannot outlive the page it points at.
+SALES_REPORT_PERMISSION = "core.view_sales_report"
 
 # "Last 30 days" per task 6.2: today and the 29 days before it.
 _DEFAULT_PERIOD_DAYS = 30
@@ -60,14 +69,23 @@ class ShopAdminSite(admin.AdminSite):
         ]
         return urls + super().get_urls()
 
+    def each_context(self, request: HttpRequest) -> dict[str, Any]:
+        context = super().each_context(request)
+        # The index template hides the analytics link on this and analytics_view refuses
+        # on the same expression, so a link that leads to a refusal cannot be rendered.
+        # A page a person cannot open is better left unmentioned than shown and denied.
+        context["has_sales_report_permission"] = request.user.has_perm(SALES_REPORT_PERMISSION)
+        return context
+
     def analytics_view(self, request: HttpRequest) -> HttpResponse:
         """Revenue, order count, average order value, top products and a daily series.
 
-        Gated by admin_view()'s call to has_permission() above: is_active and is_staff,
-        the same check every other page on this site already requires to be looked at.
-        Nothing here reads or writes money or stock, only reports on orders already
-        placed, so there is no reason to ask this page for a narrower permission than
-        the rest of the admin already does.
+        admin_view() has already asked has_permission() for is_active and is_staff, which
+        is what every page on this site needs to be looked at and no longer enough for
+        this one: turnover, average order value and the products that sell are the shop's
+        commercial position, and a catalogue editor is staff. PermissionDenied rather
+        than a redirect or an empty report -- a staff member who may not read this should
+        be told no, not handed a page that looks broken.
 
         No query is built here -- every figure comes from orders.selectors, already
         aggregated in the database; this only turns a date range into three calls and a
@@ -80,6 +98,9 @@ class ShopAdminSite(admin.AdminSite):
         orders.selectors -- is safe to load. Nothing calls this method that early;
         deferring the import to here is what keeps the two facts from colliding.
         """
+        if not request.user.has_perm(SALES_REPORT_PERMISSION):
+            raise PermissionDenied
+
         from orders.selectors import (
             get_analytics_summary,
             list_daily_order_figures,

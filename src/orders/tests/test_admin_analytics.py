@@ -170,7 +170,12 @@ def test_the_page_hands_the_template_decimals_not_floats() -> None:
         assert isinstance(row.revenue, Decimal)
 
 
-def test_the_page_answers_200_for_a_staff_member() -> None:
+def test_the_page_answers_200_for_somebody_holding_the_sales_report_right() -> None:
+    """an_administrator is a superuser, which is what holds core.view_sales_report.
+
+    Being staff is not enough and has not been since roles were added: what refuses a
+    staff member without that right is core.tests.test_admin_roles.
+    """
     assert an_administrator().get(ANALYTICS_URL).status_code == 200
 
 

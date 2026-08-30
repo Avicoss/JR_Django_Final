@@ -7,9 +7,14 @@
    would resolve to itself instead of the one being extended. A different name lets
    this file reach the real one while still replacing what ShopAdminSite renders. #}
 
+{# The flag comes from ShopAdminSite.each_context, which reads the same permission the
+   page itself refuses on. A link to a page the reader would be told no on is worse than
+   no link: it reads as something broken rather than as something not theirs. #}
 {% block content %}
+{% if has_sales_report_permission %}
 <div class="module" id="analytics-link-module">
     <h2><a href="{% url 'admin:analytics' %}">{% translate "Sales analytics" %}</a></h2>
 </div>
+{% endif %}
 {{ block.super }}
 {% endblock %}

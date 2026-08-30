@@ -103,7 +103,23 @@ class OrderAdmin(OrderAdminBase):
         # An order is the shop's record of a sale, and a cancelled one still is.
         return False
 
-    @admin.action(description=_("Cancel the selected orders and release their stock"))
+    def has_cancel_permission(self, request: HttpRequest) -> bool:
+        """What gates the cancel action, named by its permissions=["cancel"] below.
+
+        A right of its own rather than change_order, because the status field is
+        protected (ADR 0010) and the three actions on this page are the only way an
+        order moves at all: change_order would be one grant covering both ends of the
+        state machine, and support would get the warehouse's edges with it.
+        """
+        return request.user.has_perm("orders.cancel_order")
+
+    def has_fulfil_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm("orders.fulfil_order")
+
+    @admin.action(
+        description=_("Cancel the selected orders and release their stock"),
+        permissions=["cancel"],
+    )
     def cancel_selected_orders(self, request: HttpRequest, queryset: QuerySet[Order]) -> None:
         # Identifiers rather than the loaded rows: cancel_order reads each order again
         # inside its own transaction, because between this list being drawn and the
@@ -131,11 +147,11 @@ class OrderAdmin(OrderAdminBase):
                 level=messages.WARNING,
             )
 
-    @admin.action(description=_("Mark the selected orders as shipped"))
+    @admin.action(description=_("Mark the selected orders as shipped"), permissions=["fulfil"])
     def mark_selected_orders_shipped(self, request: HttpRequest, queryset: QuerySet[Order]) -> None:
         self._advance_selected(request, queryset, "mark_shipped")
 
-    @admin.action(description=_("Mark the selected orders as delivered"))
+    @admin.action(description=_("Mark the selected orders as delivered"), permissions=["fulfil"])
     def mark_selected_orders_delivered(
         self, request: HttpRequest, queryset: QuerySet[Order]
     ) -> None:

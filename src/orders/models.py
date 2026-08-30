@@ -152,6 +152,16 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
         # total order two orders of the same second can trade places between pages, so
         # one is repeated and another never shown.
         ordering = ["-created_at", "-id"]
+        # Two rights that add and delete cannot express, because neither of them is a
+        # right over the row: the status is protected (ADR 0010), so what the admin
+        # actually hands somebody is an edge of the state machine, and the warehouse
+        # takes a different edge from support. change_order would grant both to whoever
+        # holds it and neither could then be given without the other. Plain English
+        # names, for the reason core.models.SalesReport gives at greater length.
+        permissions = [
+            ("cancel_order", "Can cancel an order and release its stock"),
+            ("fulfil_order", "Can mark an order shipped or delivered"),
+        ]
         indexes = [
             # For the expiry task alone, which asks once a minute and forever for
             # pending orders older than the timeout. Partial, because that is the only
