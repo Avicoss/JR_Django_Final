@@ -16,6 +16,16 @@
       <span class="order-status__value">{{ order.get_status_display }}</span>
     </div>
 
+    {% if order.is_awaiting_payment %}
+      {# POST rather than a link: pressing this opens an attempt at a payment gateway, #}
+      {# and a browser is free to prefetch anything reachable by GET. #}
+      <form class="order-payment" method="post" action="{% url 'payments:pay' number=order.number %}">
+        {% csrf_token %}
+        <p class="order-payment__note">{% translate "Your items are held for you until this order is paid." %}</p>
+        <button class="button button--primary" type="submit">{% translate "Pay for this order" %}</button>
+      </form>
+    {% endif %}
+
     {# Every line prints from the order's own copy of the catalogue. Nothing here #}
     {# follows a foreign key, so a product renamed or a variant withdrawn tomorrow #}
     {# leaves this page reading exactly as it does today. #}

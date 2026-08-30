@@ -185,6 +185,12 @@ class Order(ConcurrentTransitionMixin, TimestampedModel):
     def __str__(self) -> str:
         return self.number
 
+    @property
+    def is_awaiting_payment(self) -> bool:
+        # bool(): django-fsm-2 ships no type information, so FSMField reads as Any and a
+        # comparison over it does not narrow to a bool on its own.
+        return bool(self.status == OrderStatus.PENDING)
+
     # None of the transitions has a body. What has to happen around a state change -
     # releasing a stock reservation, writing a confirmation to the outbox, asking a
     # payment provider anything - belongs to the services of stage 3, which call these
