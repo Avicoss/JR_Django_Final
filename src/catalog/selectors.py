@@ -5,6 +5,8 @@ from typing import NamedTuple
 from django.conf import settings
 from django.contrib.postgres.search import SearchQuery, SearchRank, TrigramWordSimilarity
 from django.db.models import (
+    Avg,
+    Count,
     Exists,
     F,
     FloatField,
@@ -31,6 +33,13 @@ from catalog.models import (
 )
 
 DEFAULT_SORT = "newest"
+
+# reviews.models.ReviewStatus.PUBLISHED's value, repeated rather than imported: reviews
+# depends on the catalogue (a review names a product) and importing it back here would
+# close that into a cycle, the same reason ordered_quantity below reads order_items
+# through a string relation instead of importing orders. Pinned against a rename by
+# test_catalog_rating_status_matches_reviews_model in reviews/tests/test_catalog_rating.py.
+_PUBLISHED_REVIEW_STATUS = "published"
 
 # Every ordering ends in the primary key, and that is not decoration. Pagination cuts
 # one ordering into pages with LIMIT and OFFSET, and rows the ordering leaves tied may
@@ -271,6 +280,12 @@ def get_storefront_products() -> QuerySet[Product]:
 
     Left for the view to narrow with .get(slug=...), so a lookup that misses raises the
     same Http404 the generic DetailView already knows how to turn a slug into.
+
+    avg_rating and review_count are read through the reverse relation rather than
+    through reviews.models, the same technique list_variants_with_stock uses for stock
+    and _with_catalog_annotations uses for ordered_quantity: the catalogue keeps reading
+    only its own models, and a JOIN answers the aggregate over one row (this method is
+    always narrowed to a single product by the caller) at no extra query.
     """
     products: QuerySet[Product] = (
         Product.objects.active()
@@ -278,6 +293,10 @@ def get_storefront_products() -> QuerySet[Product]:
         .defer("search_vector_uk", "search_vector_ru", "search_vector_en")
         .select_related("brand", "category")
         .prefetch_related("images")
+        .annotate(
+            avg_rating=Avg("reviews__rating", filter=Q(reviews__status=_PUBLISHED_REVIEW_STATUS)),
+            review_count=Count("reviews", filter=Q(reviews__status=_PUBLISHED_REVIEW_STATUS)),
+        )
     )
     return products
 

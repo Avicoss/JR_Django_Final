@@ -131,9 +131,12 @@ def product_json_ld(
     availability; collapsing them into one figure would advertise a price for something
     that cannot be bought.
 
-    Nothing this shop does not hold is stated. There are no ratings until reviews exist,
-    no delivery times, and no seller organisation with an address, so none of those
-    fields appear.
+    Nothing this shop does not hold is stated. There is no delivery time and no seller
+    organisation with an address, so neither field appears. aggregateRating is the one
+    exception, and only when avg_rating and review_count -- annotated onto `product` by
+    catalog.selectors.get_storefront_products, over published reviews only -- say there
+    is one: a product nobody has reviewed yet gets no rating rather than a zero, which
+    would be a rating nobody gave it.
     """
     product_url = request.build_absolute_uri(
         reverse("catalog:product-detail", kwargs={"slug": product.slug})
@@ -152,6 +155,17 @@ def product_json_ld(
     images = [request.build_absolute_uri(image.image.url) for image in product.images.all()]
     if images:
         schema["image"] = images
+    # review_count is annotated by get_storefront_products, not a field mypy can see on
+    # the model itself -- the same shape quantity_available takes on a variant.
+    review_count: int = product.review_count  # type: ignore[attr-defined]
+    if review_count:
+        schema["aggregateRating"] = {
+            "@type": "AggregateRating",
+            "ratingValue": f"{product.avg_rating:.1f}",  # type: ignore[attr-defined]
+            "reviewCount": review_count,
+            "bestRating": 5,
+            "worstRating": 1,
+        }
     return _json_ld(schema)
 
 

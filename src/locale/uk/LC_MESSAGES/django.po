@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 20:01+0300\n"
+"POT-Creation-Date: 2026-08-30 20:45+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -129,11 +129,11 @@ msgstr "Є в наявності"
 msgid "Out of stock"
 msgstr "Немає в наявності"
 
-#: src/orders/admin.py:93
+#: src/orders/admin.py:106
 msgid "Cancel the selected orders and release their stock"
 msgstr "Скасувати обрані замовлення та зняти резерв товару"
 
-#: src/orders/admin.py:104
+#: src/orders/admin.py:117
 #, python-format
 msgid "%(count)d order cancelled."
 msgid_plural "%(count)d orders cancelled."
@@ -142,7 +142,7 @@ msgstr[1] "%(count)d замовлення скасовано."
 msgstr[2] "%(count)d замовлень скасовано."
 msgstr[3] "%(count)d замовлення скасовано."
 
-#: src/orders/admin.py:111
+#: src/orders/admin.py:124
 #, python-format
 msgid ""
 "%(count)d order was left alone: it is already cancelled, or too far along to "
@@ -162,6 +162,44 @@ msgstr[2] ""
 msgstr[3] ""
 "%(count)d замовлення залишено без змін: вони вже скасовані або зайшли надто "
 "далеко."
+
+#: src/orders/admin.py:134
+msgid "Mark the selected orders as shipped"
+msgstr "Позначити обрані замовлення як відправлені"
+
+#: src/orders/admin.py:138
+msgid "Mark the selected orders as delivered"
+msgstr "Позначити обрані замовлення як доставлені"
+
+#: src/orders/admin.py:158
+#, python-format
+msgid "%(count)d order updated."
+msgid_plural "%(count)d orders updated."
+msgstr[0] "%(count)d замовлення оновлено."
+msgstr[1] "%(count)d замовлення оновлено."
+msgstr[2] "%(count)d замовлень оновлено."
+msgstr[3] "%(count)d замовлення оновлено."
+
+#: src/orders/admin.py:165
+#, python-format
+msgid ""
+"%(count)d order was left alone: it is not in a state this action can move it "
+"from."
+msgid_plural ""
+"%(count)d orders were left alone: they are not in a state this action can "
+"move them from."
+msgstr[0] ""
+"%(count)d замовлення залишено без змін: воно не в тому стані, з якого "
+"можлива ця дія."
+msgstr[1] ""
+"%(count)d замовлення залишено без змін: вони не в тому стані, з якого "
+"можлива ця дія."
+msgstr[2] ""
+"%(count)d замовлень залишено без змін: вони не в тому стані, з якого "
+"можлива ця дія."
+msgstr[3] ""
+"%(count)d замовлення залишено без змін: вони не в тому стані, з якого "
+"можлива ця дія."
 
 #: src/orders/filters.py:20 src/templates/orders/detail.html:17
 #: src/templates/orders/partials/order_filters.html:9
@@ -348,6 +386,60 @@ msgstr "Замовлення з таким номером немає"
 msgid "Not the amount the order owes"
 msgstr "Сума не збігається з сумою замовлення"
 
+#: src/reviews/admin.py:56
+msgid "Publish the selected reviews"
+msgstr "Опублікувати обрані відгуки"
+
+#: src/reviews/admin.py:60
+msgid "Reject the selected reviews"
+msgstr "Відхилити обрані відгуки"
+
+#: src/reviews/admin.py:76
+#, python-format
+msgid "%(count)d review updated."
+msgid_plural "%(count)d reviews updated."
+msgstr[0] "%(count)d відгук оновлено."
+msgstr[1] "%(count)d відгуки оновлено."
+msgstr[2] "%(count)d відгуків оновлено."
+msgstr[3] "%(count)d відгуку оновлено."
+
+#: src/reviews/forms.py:27
+msgid "Rating"
+msgstr "Оцінка"
+
+#: src/reviews/forms.py:27
+#: src/templates/reviews/partials/reviews_section.html:44
+msgid "Your review"
+msgstr "Ваш відгук"
+
+#: src/reviews/models.py:32
+msgid "Awaiting moderation"
+msgstr "На перевірці"
+
+#: src/reviews/models.py:33
+msgid "Published"
+msgstr "Опубліковано"
+
+#: src/reviews/models.py:34
+msgid "Rejected"
+msgstr "Відхилено"
+
+#: src/reviews/views.py:34
+msgid "Choose a rating from 1 to 5 and write a few words."
+msgstr "Оберіть оцінку від 1 до 5 і напишіть кілька слів."
+
+#: src/reviews/views.py:47
+msgid "Only customers who have received this product may review it."
+msgstr "Залишити відгук можуть лише покупці, які отримали цей товар."
+
+#: src/reviews/views.py:50
+msgid "You have already reviewed this product."
+msgstr "Ви вже залишили відгук про цей товар."
+
+#: src/reviews/views.py:52
+msgid "Thank you. Your review is awaiting moderation."
+msgstr "Дякуємо. Ваш відгук очікує на перевірку."
+
 #: src/shipping/services.py:44
 msgid "Pickup from our store"
 msgstr "Самовивіз з нашого магазину"
@@ -505,11 +597,13 @@ msgstr "Сторінки каталогу"
 
 #: src/templates/catalog/partials/pagination.html:9
 #: src/templates/orders/partials/order_pagination.html:9
+#: src/templates/reviews/partials/review_pagination.html:8
 msgid "Previous"
 msgstr "Назад"
 
 #: src/templates/catalog/partials/pagination.html:31
 #: src/templates/orders/partials/order_pagination.html:31
+#: src/templates/reviews/partials/review_pagination.html:25
 msgid "Next"
 msgstr "Далі"
 
@@ -999,6 +1093,40 @@ msgstr ""
 "Ми повернули %(amount)s ₴ за скасоване замовлення. Коли саме кошти "
 "з'являться на рахунку, залежить від вашого банку."
 
+#: src/templates/reviews/partials/review_pagination.html:5
+msgid "Review pages"
+msgstr "Сторінки відгуків"
+
+#: src/templates/reviews/partials/reviews_section.html:5
+msgid "Reviews"
+msgstr "Відгуки"
+
+#: src/templates/reviews/partials/reviews_section.html:10
+#, python-format
+msgid "out of 5, %(counter)s review"
+msgid_plural "out of 5, %(counter)s reviews"
+msgstr[0] "з 5, %(counter)s відгук"
+msgstr[1] "з 5, %(counter)s відгуки"
+msgstr[2] "з 5, %(counter)s відгуків"
+msgstr[3] "з 5, %(counter)s відгуку"
+
+#: src/templates/reviews/partials/reviews_section.html:25
+#, python-format
+msgid "Rated %(rating)s out of 5"
+msgstr "Оцінка %(rating)s з 5"
+
+#: src/templates/reviews/partials/reviews_section.html:27
+msgid "Verified buyer"
+msgstr "Підтверджений покупець"
+
+#: src/templates/reviews/partials/reviews_section.html:39
+msgid "No reviews yet."
+msgstr "Відгуків поки немає."
+
+#: src/templates/reviews/partials/reviews_section.html:54
+msgid "Submit review"
+msgstr "Залишити відгук"
+
 #: src/templates/users/account.html:25
 msgid "Customer since"
 msgstr "Клієнт з"
@@ -1046,7 +1174,9 @@ msgstr "Адрес поки немає"
 
 #: src/templates/users/address_book.html:56
 msgid "Add a delivery address to fill in the checkout automatically next time."
-msgstr "Додайте адресу доставки, щоб вона підставлялася під час оформлення замовлення."
+msgstr ""
+"Додайте адресу доставки, щоб вона підставлялася під час оформлення "
+"замовлення."
 
 #: src/templates/users/address_book.html:61
 msgid "Add a new address"
@@ -1062,7 +1192,7 @@ msgstr "Додати адресу"
 msgid "Edit address"
 msgstr "Редагувати адресу"
 
-#: src/templates/users/address_form.html:32
+#: src/templates/users/address_form.html:43
 msgid "Save address"
 msgstr "Зберегти адресу"
 
@@ -1176,7 +1306,7 @@ msgstr ""
 msgid "This is your login. It cannot be changed here."
 msgstr "Це ваш логін. Тут його не можна змінити."
 
-#: src/templates/users/profile.html:35
+#: src/templates/users/profile.html:46
 msgid "Save changes"
 msgstr "Зберегти зміни"
 

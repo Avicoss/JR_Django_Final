@@ -24,6 +24,8 @@ from catalog.tests.factories import (
 )
 from inventory.models import MovementKind
 from inventory.services import record_movement
+from reviews.models import ReviewStatus
+from reviews.tests.factories import ReviewFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -32,11 +34,12 @@ SITEMAP_NS = {
     "xhtml": "http://www.w3.org/1999/xhtml",
 }
 
-# Fields schema.org offers that this shop has no data behind. Reviews arrive with task
-# 4.3, there is no delivery estimate, no return policy and no seller organisation with
-# an address, so a page that declared any of them would be making it up.
+# Fields schema.org offers that this shop has no data behind. aggregateRating arrived
+# with task 4.3 and is asserted separately below, present or absent depending on
+# whether the product has a published review; individual `review` objects are not
+# marked up, there is no delivery estimate, no return policy and no seller organisation
+# with an address, so a page that declared any of the rest would be making it up.
 UNSUPPORTED_SCHEMA_FIELDS = [
-    "aggregateRating",
     "review",
     "priceValidUntil",
     "seller",
@@ -531,6 +534,37 @@ def test_the_breadcrumb_markup_repeats_the_trail_the_page_renders(client: Client
     assert visible == ["Home", "Rods", "Feeder rods", "Mistral 360"]
     assert [step["position"] for step in schema["itemListElement"]] == [1, 2, 3, 4]
     assert schema["itemListElement"][-1]["item"] == "http://testserver/en/product/crumbed-rod/"
+
+
+def test_a_product_with_no_reviews_is_marked_up_with_no_rating(client: Client) -> None:
+    product = ProductFactory.create(slug="unrated-rod")
+    ProductVariantFactory.create(product=product, sku="UNRATED-ROD")
+
+    schema = _product_schema(client.get("/en/product/unrated-rod/").content.decode())
+
+    assert "aggregateRating" not in schema
+
+
+def test_a_product_with_published_reviews_is_marked_up_with_its_average(
+    client: Client,
+) -> None:
+    product = ProductFactory.create(slug="rated-rod")
+    ProductVariantFactory.create(product=product, sku="RATED-ROD")
+    ReviewFactory.create(product=product, rating=5, status=ReviewStatus.PUBLISHED)
+    ReviewFactory.create(product=product, rating=3, status=ReviewStatus.PUBLISHED)
+    # Neither counts: one is not moderated yet, the other was moderated away.
+    ReviewFactory.create(product=product, rating=1, status=ReviewStatus.PENDING)
+    ReviewFactory.create(product=product, rating=1, status=ReviewStatus.REJECTED)
+
+    schema = _product_schema(client.get("/en/product/rated-rod/").content.decode())
+
+    assert schema["aggregateRating"] == {
+        "@type": "AggregateRating",
+        "ratingValue": "4.0",
+        "reviewCount": 2,
+        "bestRating": 5,
+        "worstRating": 1,
+    }
 
 
 def test_a_listing_carries_no_structured_data_it_would_have_to_invent(

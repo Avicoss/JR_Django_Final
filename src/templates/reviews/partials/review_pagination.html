@@ -1,0 +1,28 @@
+{% load i18n %}
+{% if page_obj.paginator.num_pages > 1 %}
+  {# Plain links with a real href, the same shape as orders/partials/order_pagination.html: #}
+  {# no JavaScript is needed to read the second page of reviews. #}
+  <nav class="pagination" aria-label="{% translate 'Review pages' %}">
+    {% if page_obj.has_previous %}
+      <a class="pagination__link" rel="prev"
+         href="{% querystring reviews_page=page_obj.previous_page_number %}#reviews">{% translate "Previous" %}</a>
+    {% endif %}
+
+    <ul class="pagination__pages">
+      {% for number in page_obj.paginator.page_range %}
+        <li>
+          {% if number == page_obj.number %}
+            <span class="pagination__link pagination__link--current" aria-current="page">{{ number }}</span>
+          {% else %}
+            <a class="pagination__link" href="{% querystring reviews_page=number %}#reviews">{{ number }}</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if page_obj.has_next %}
+      <a class="pagination__link" rel="next"
+         href="{% querystring reviews_page=page_obj.next_page_number %}#reviews">{% translate "Next" %}</a>
+    {% endif %}
+  </nav>
+{% endif %}
