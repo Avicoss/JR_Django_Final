@@ -38,6 +38,14 @@ urlpatterns = [
     # language in Accept-Language, and a redirect to a prefixed address would lose
     # the body of the POST that carries the credentials.
     path("api/users/", include("users.api.urls")),
+    # Two includes at the same prefix: catalog.api.urls answers the product list and
+    # detail, reviews.api.urls answers the nested /reviews/ techtask 3.7 hangs off a
+    # product. A review is reviews' own module, not the catalogue's, so the two stay
+    # separate urlconfs rather than one urls.py speaking for both apps.
+    path("api/products/", include("catalog.api.urls")),
+    path("api/products/", include("reviews.api.urls")),
+    path("api/cart/", include("cart.api.urls")),
+    path("api/orders/", include("orders.api.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     # TODO(observability): keep /metrics off the public ingress in the k8s manifests.
