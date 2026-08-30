@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Edit profile" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container auth-page">
+    <div class="page-intro">
+      <h1>{% translate "Edit profile" %}</h1>
+    </div>
+
+    {# Read-only on purpose: ADR 0008 makes the address the account's identity, its #}
+    {# login and where order mail goes, and changing it needs a confirmation sent to #}
+    {# the new address, which this page does not build. #}
+    <p class="profile-email">
+      <span class="profile-email__label">{% translate "Email" %}</span>
+      <span class="profile-email__value" translate="no">{{ customer.email }}</span>
+    </p>
+    <p class="field__hint profile-email__hint">
+      {% translate "This is your login. It cannot be changed here." %}
+    </p>
+
+    {% if form.errors %}
+      {# The same summary checkout.html gives: without JavaScript nothing can move #}
+      {# the caret to the first bad answer, so the page offers a link instead. #}
+      <div class="checkout-alert" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        {% if form.visible_fields %}
+          <ul>
+            {% for field in form.visible_fields %}
+              {% for error in field.errors %}
+                <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form class="auth-form" method="post" action="{% url 'users:profile' %}">
+      {% csrf_token %}
+      {% include "users/partials/field.html" with field=form.first_name %}
+      {% include "users/partials/field.html" with field=form.last_name %}
+      {% include "users/partials/field.html" with field=form.phone %}
+      <button class="button button--primary auth-form__submit" type="submit">
+        {% translate "Save changes" %}
+      </button>
+    </form>
+  </div>
+{% endblock %}

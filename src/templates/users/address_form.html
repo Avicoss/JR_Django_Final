@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if is_new %}{% translate "Add address" %}{% else %}{% translate "Edit address" %}{% endif %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container checkout-page address-form-page">
+    <div class="page-intro">
+      <h1>{% if is_new %}{% translate "Add address" %}{% else %}{% translate "Edit address" %}{% endif %}</h1>
+    </div>
+
+    {% if form.errors %}
+      {# The same summary checkout.html gives: without JavaScript nothing can move #}
+      {# the caret to the first bad answer, so the page offers a link instead. #}
+      <div class="checkout-alert" role="alert">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        {% if form.visible_fields %}
+          <ul>
+            {% for field in form.visible_fields %}
+              {% for error in field.errors %}
+                <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form class="checkout-form address-form" method="post"
+          action="{% if is_new %}{% url 'users:address-create' %}{% else %}{% url 'users:address-edit' pk=address.pk %}{% endif %}">
+      {% csrf_token %}
+      {% include "users/partials/field.html" with field=form.recipient_name %}
+      {% include "users/partials/field.html" with field=form.recipient_phone %}
+      {% include "users/partials/field.html" with field=form.region %}
+      {% include "users/partials/field.html" with field=form.city %}
+      {% include "users/partials/field.html" with field=form.street %}
+      <div class="checkout-form__row">
+        {% include "users/partials/field.html" with field=form.building %}
+        {% include "users/partials/field.html" with field=form.apartment %}
+        {% include "users/partials/field.html" with field=form.postal_code %}
+      </div>
+      <button class="button button--primary checkout-form__submit" type="submit">
+        {% translate "Save address" %}
+      </button>
+    </form>
+  </div>
+{% endblock %}

@@ -4,8 +4,14 @@ from django.urls import path, reverse_lazy
 from users.forms import LoginForm
 from users.views import (
     account_home,
+    address_book,
+    address_create,
+    address_delete,
+    address_edit,
+    address_set_default,
     password_reset,
     password_reset_done,
+    profile_edit,
     register,
     register_done,
 )
@@ -17,6 +23,12 @@ app_name = "users"
 # root.
 urlpatterns = [
     path("", account_home, name="account"),
+    path("profile/", profile_edit, name="profile"),
+    path("addresses/", address_book, name="address-book"),
+    path("addresses/add/", address_create, name="address-create"),
+    path("addresses/<int:pk>/edit/", address_edit, name="address-edit"),
+    path("addresses/<int:pk>/delete/", address_delete, name="address-delete"),
+    path("addresses/<int:pk>/default/", address_set_default, name="address-set-default"),
     path(
         "login/",
         auth_views.LoginView.as_view(

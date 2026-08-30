@@ -1,7 +1,10 @@
-"""Account creation and password reset. Nothing here decides who may sign in -- that is
-Django's own authentication backend -- only whether a new account gets made, and, below,
-whether a reset link goes out.
+"""Account creation, password reset, and a customer's own edits to their profile and
+address book. Nothing here decides who may sign in -- that is Django's own
+authentication backend -- only whether a new account gets made, whether a reset link
+goes out, and, below, what a signed-in customer may change about their own account.
 """
+
+from dataclasses import asdict, dataclass
 
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.tokens import default_token_generator
@@ -13,7 +16,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from core.services import enqueue_message
-from users.models import PasswordResetRequest, User, canonical_email
+from users.models import Address, PasswordResetRequest, User, canonical_email
 
 PASSWORD_RESET_TASK = "users.send_password_reset_email"
 
@@ -80,3 +83,102 @@ def _queue_reset_email(user: User, request: HttpRequest) -> None:
                 "language": translation.get_language(),
             },
         )
+
+
+def update_profile(customer: User, *, first_name: str, last_name: str, phone: str) -> None:
+    """Save the name and phone a customer edited on their own profile page.
+
+    Three explicit keyword parameters and deliberately no fourth for the email: ADR
+    0008 makes the address the account's identity, its login and where order mail goes,
+    and moving it needs a confirmation sent to the new address, which does not exist
+    yet. There is no parameter here a caller could pass an email through even by
+    accident.
+    """
+    customer.first_name = first_name
+    customer.last_name = last_name
+    customer.phone = phone
+    customer.save(update_fields=["first_name", "last_name", "phone", "updated_at"])
+
+
+@dataclass(frozen=True)
+class AddressDetails:
+    """One address book entry as the value object the address book service takes.
+
+    The same trick orders.services.DeliveryDetails plays for checkout: today's profile
+    page builds one from users.forms.AddressForm, and stage 5's address endpoint will
+    build one from its serializer, and neither has to know the other's input shape.
+    """
+
+    recipient_name: str
+    recipient_phone: str
+    region: str
+    city: str
+    street: str
+    building: str
+    apartment: str
+    postal_code: str
+
+
+def create_address(customer: User, details: AddressDetails) -> Address:
+    """Add one entry to a customer's address book, the default one if it is their first.
+
+    Locked on the customer's own row rather than checked and then written: an address
+    is not there yet for two concurrent "add my first address" requests to contend for,
+    the same problem cart.services.lock_cart solves by locking the cart row before a
+    line is added to it. Without the lock both requests can read no rows, both decide
+    they are first, and the second loses to the database's own one_default_address_per_
+    user constraint instead of simply not being the default.
+    """
+    with transaction.atomic():
+        _lock_customer(customer)
+        is_first_address = not Address.objects.filter(user=customer).exists()
+        return Address.objects.create(user=customer, is_default=is_first_address, **asdict(details))
+
+
+def update_address(address: Address, details: AddressDetails) -> None:
+    """Save new details over an existing address book entry. is_default is untouched."""
+    for field_name, value in asdict(details).items():
+        setattr(address, field_name, value)
+    address.save(update_fields=[*asdict(details).keys(), "updated_at"])
+
+
+def delete_address(address: Address) -> None:
+    """Remove one address book entry.
+
+    Nothing reassigns is_default to another address afterwards -- that is a decision
+    made once, here, rather than left implicit: an order never follows a foreign key
+    back to this row (orders.models.Order keeps its own copy, task 1.5), so deleting an
+    address used on a past order changes nothing about it. And a customer left with no
+    default still gets a checkout that prefills correctly, from whichever address
+    orders.selectors.checkout_initial finds first under Address.Meta.ordering -- the
+    most recently added one when there is no default, same as a customer who has never
+    marked one at all. Picking a new default automatically would be one more atomic
+    operation to get right for a case the checkout already handles.
+    """
+    address.delete()
+
+
+def set_default_address(customer: User, address: Address) -> None:
+    """Make one address the default, and no address stays default besides it.
+
+    Locked on the customer's row for the length of the swap, the same lock
+    create_address takes: unsetting every other default and setting this one has to
+    happen as one move a concurrent call cannot interleave with, or two customers'
+    requests choosing two different addresses could both clear each other's flag and
+    leave the account with none, or both race the partial unique index and leave one
+    of them refused instead of simply queued behind the other.
+    """
+    with transaction.atomic():
+        _lock_customer(customer)
+        Address.objects.filter(user=customer, is_default=True).exclude(pk=address.pk).update(
+            is_default=False
+        )
+        address.is_default = True
+        address.save(update_fields=["is_default", "updated_at"])
+
+
+def _lock_customer(customer: User) -> None:
+    """Take the customer's own row lock, which every write to their address book queues
+    behind, for the reason cart.services.lock_cart takes the cart's.
+    """
+    User.objects.select_for_update().get(pk=customer.pk)

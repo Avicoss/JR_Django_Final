@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 19:38+0300\n"
+"POT-Creation-Date: 2026-08-30 20:01+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -189,43 +189,45 @@ msgid "Delivery method"
 msgstr "Спосіб доставки"
 
 #: src/orders/forms.py:64 src/templates/users/account.html:15
-#: src/users/forms.py:46 src/users/forms.py:84
+#: src/templates/users/profile.html:16 src/users/forms.py:53
+#: src/users/forms.py:91
 msgid "Email"
 msgstr "Електронна пошта"
 
 #: src/orders/forms.py:65 src/templates/users/account.html:20
+#: src/users/forms.py:139
 msgid "Phone"
 msgstr "Телефон"
 
-#: src/orders/forms.py:66
+#: src/orders/forms.py:66 src/users/forms.py:175
 msgid "Recipient"
 msgstr "Отримувач"
 
-#: src/orders/forms.py:67
+#: src/orders/forms.py:67 src/users/forms.py:176
 msgid "Recipient phone"
 msgstr "Телефон отримувача"
 
-#: src/orders/forms.py:68
+#: src/orders/forms.py:68 src/users/forms.py:177
 msgid "Region"
 msgstr "Область"
 
-#: src/orders/forms.py:69
+#: src/orders/forms.py:69 src/users/forms.py:178
 msgid "City or village"
 msgstr "Місто або село"
 
-#: src/orders/forms.py:70
+#: src/orders/forms.py:70 src/users/forms.py:179
 msgid "Street"
 msgstr "Вулиця"
 
-#: src/orders/forms.py:71
+#: src/orders/forms.py:71 src/users/forms.py:180
 msgid "Building"
 msgstr "Будинок"
 
-#: src/orders/forms.py:72
+#: src/orders/forms.py:72 src/users/forms.py:181
 msgid "Apartment"
 msgstr "Квартира"
 
-#: src/orders/forms.py:73
+#: src/orders/forms.py:73 src/users/forms.py:182
 msgid "Postal code"
 msgstr "Поштовий індекс"
 
@@ -233,7 +235,7 @@ msgstr "Поштовий індекс"
 msgid "The order confirmation is sent here."
 msgstr "Сюди надійде підтвердження замовлення."
 
-#: src/orders/forms.py:77
+#: src/orders/forms.py:77 src/users/forms.py:185
 msgid "Leave empty for a private house."
 msgstr "Для приватного будинку залиште порожнім."
 
@@ -366,14 +368,16 @@ msgstr "Відділення перевізника"
 #: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
 #: src/templates/orders/history.html:4
 #: src/templates/partials/site_footer.html:31
-#: src/templates/users/account.html:4 src/templates/users/login.html:4
+#: src/templates/users/account.html:4 src/templates/users/address_book.html:4
+#: src/templates/users/address_form.html:4 src/templates/users/login.html:4
 #: src/templates/users/password_change.html:4
 #: src/templates/users/password_change_done.html:4
 #: src/templates/users/password_reset.html:4
 #: src/templates/users/password_reset_complete.html:4
 #: src/templates/users/password_reset_confirm.html:4
 #: src/templates/users/password_reset_done.html:4
-#: src/templates/users/register.html:4 src/templates/users/register_done.html:4
+#: src/templates/users/profile.html:4 src/templates/users/register.html:4
+#: src/templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рибальських снастей"
 
@@ -774,6 +778,7 @@ msgstr "Доставка"
 #: src/templates/orders/emails/admin_order_notification.txt:12
 #: src/templates/orders/emails/order_confirmation.html:41
 #: src/templates/orders/emails/order_confirmation.txt:15
+#: src/templates/users/address_book.html:24
 msgid "apt."
 msgstr "кв."
 
@@ -839,13 +844,14 @@ msgid "Order %(number)s received"
 msgstr "Замовлення %(number)s отримано"
 
 #: src/templates/orders/history.html:4 src/templates/orders/history.html:10
-#: src/templates/users/account.html:32
+#: src/templates/users/account.html:38
 msgid "Order history"
 msgstr "Історія замовлень"
 
 #: src/templates/orders/history.html:9
 #: src/templates/partials/site_header.html:37
 #: src/templates/users/account.html:4 src/templates/users/account.html:9
+#: src/templates/users/address_book.html:9
 msgid "My account"
 msgstr "Особистий кабінет"
 
@@ -1001,12 +1007,64 @@ msgstr "Клієнт з"
 msgid "Account sections"
 msgstr "Розділи кабінету"
 
-#: src/templates/users/account.html:35
+#: src/templates/users/account.html:32 src/templates/users/profile.html:4
+#: src/templates/users/profile.html:9
+msgid "Edit profile"
+msgstr "Редагувати профіль"
+
+#: src/templates/users/account.html:35 src/templates/users/address_book.html:4
+#: src/templates/users/address_book.html:10
+msgid "Address book"
+msgstr "Адресна книга"
+
+#: src/templates/users/account.html:41
 #: src/templates/users/password_change.html:4
 #: src/templates/users/password_change.html:9
 #: src/templates/users/password_change.html:23
 msgid "Change password"
 msgstr "Змінити пароль"
+
+#: src/templates/users/address_book.html:19
+msgid "Default"
+msgstr "Основна"
+
+#: src/templates/users/address_book.html:30
+msgid "Edit"
+msgstr "Редагувати"
+
+#: src/templates/users/address_book.html:39
+msgid "Make default"
+msgstr "Зробити основною"
+
+#: src/templates/users/address_book.html:47
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/templates/users/address_book.html:55
+msgid "No addresses yet"
+msgstr "Адрес поки немає"
+
+#: src/templates/users/address_book.html:56
+msgid "Add a delivery address to fill in the checkout automatically next time."
+msgstr "Додайте адресу доставки, щоб вона підставлялася під час оформлення замовлення."
+
+#: src/templates/users/address_book.html:61
+msgid "Add a new address"
+msgstr "Додати нову адресу"
+
+#: src/templates/users/address_form.html:4
+#: src/templates/users/address_form.html:9
+msgid "Add address"
+msgstr "Додати адресу"
+
+#: src/templates/users/address_form.html:4
+#: src/templates/users/address_form.html:9
+msgid "Edit address"
+msgstr "Редагувати адресу"
+
+#: src/templates/users/address_form.html:32
+msgid "Save address"
+msgstr "Зберегти адресу"
 
 #: src/templates/users/emails/password_reset.html:4
 #: src/templates/users/emails/password_reset.html:7
@@ -1114,6 +1172,14 @@ msgstr ""
 "Якщо на цю адресу зареєстровано акаунт, ми надіслали посилання для скидання "
 "пароля."
 
+#: src/templates/users/profile.html:20
+msgid "This is your login. It cannot be changed here."
+msgstr "Це ваш логін. Тут його не можна змінити."
+
+#: src/templates/users/profile.html:35
+msgid "Save changes"
+msgstr "Зберегти зміни"
+
 #: src/templates/users/register.html:11
 msgid ""
 "Just an email and a password. We ask for your name and delivery address at "
@@ -1155,3 +1221,31 @@ msgstr "Права доступу"
 #: src/users/admin.py:39
 msgid "Important dates"
 msgstr "Важливі дати"
+
+#: src/users/forms.py:137
+msgid "First name"
+msgstr "Ім'я"
+
+#: src/users/forms.py:138
+msgid "Last name"
+msgstr "Прізвище"
+
+#: src/users/views.py:98
+msgid "Your profile has been updated."
+msgstr "Профіль оновлено."
+
+#: src/users/views.py:125
+msgid "Address added."
+msgstr "Адресу додано."
+
+#: src/users/views.py:140
+msgid "Address updated."
+msgstr "Адресу оновлено."
+
+#: src/users/views.py:158
+msgid "Address removed."
+msgstr "Адресу видалено."
+
+#: src/users/views.py:167
+msgid "Default address updated."
+msgstr "Основну адресу оновлено."
