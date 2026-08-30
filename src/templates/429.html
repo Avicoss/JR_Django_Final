@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Too many attempts" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container auth-page">
+    {# One page for both refusals core.ratelimit can answer with -- a rate limit and an #}
+    {# axes lockout -- so the wording has to be true of either, and says nothing about #}
+    {# which account or address was involved. #}
+    <div class="empty-state" role="alert">
+      <h2>{% translate "Too many attempts" %}</h2>
+      <p>
+        {% blocktranslate %}You have sent this too many times in a short while. Wait a few minutes and try again.{% endblocktranslate %}
+      </p>
+      <a class="button button--primary" href="{% url 'catalog:product-list' %}">{% translate "Browse the catalogue" %}</a>
+    </div>
+  </div>
+{% endblock %}

@@ -15,3 +15,10 @@ STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.Static
 STORAGES["default"]["OPTIONS"]["url_protocol"] = "http:"
 
 AXES_ENABLED = False
+
+# And the throttles off with it: a scope with no rate is one every request passes.
+# Development reloads a form a dozen times an hour without meaning anything by it.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "DEFAULT_THROTTLE_RATES": dict.fromkeys(REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]),
+}

@@ -98,6 +98,28 @@ def test_the_schema_and_its_documentation_answer_an_anonymous_caller(path: str) 
     assert response.status_code == 200
 
 
+def test_every_documented_429_promises_the_shared_error_shape() -> None:
+    """The schema published a 429 on the sign-in a whole stage before anything returned
+    one. Now that a throttle and an axes lockout both do, what the document promises has
+    to be what core.api.exceptions and core.ratelimit actually build -- a `code` and a
+    `detail`, the same body as every other refusal here.
+    """
+    # drf_spectacular ships no type information for SchemaGenerator itself.
+    schema = SchemaGenerator().get_schema(request=None, public=True)  # type: ignore[no-untyped-call]
+
+    refusals = [
+        (path, method, operation["responses"]["429"])
+        for path, operations in schema["paths"].items()
+        for method, operation in operations.items()
+        if "429" in operation["responses"]
+    ]
+
+    assert refusals, "nothing documents a 429 any more -- the endpoints that answer one still do"
+    for path, method, refusal in refusals:
+        shape = refusal["content"]["application/json"]["schema"]
+        assert shape == {"$ref": "#/components/schemas/ErrorResponse"}, f"{method.upper()} {path}"
+
+
 def test_options_on_an_order_detail_lists_no_body_fields_for_put() -> None:
     """PUT, PATCH and DELETE on an order all mean cancel_unpaid_order and read no
     body (orders.api.views' own docstring) -- orders.api.metadata.OrderMetadata is

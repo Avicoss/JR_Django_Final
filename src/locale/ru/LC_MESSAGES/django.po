@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 20:45+0300\n"
+"POT-Creation-Date: 2026-08-31 00:25+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -113,7 +113,8 @@ msgid ""
 msgstr ""
 "Проверьте написание, попробуйте более короткое слово или посмотрите каталог."
 
-#: src/catalog/views.py:201 src/templates/cart/partials/cart_panel.html:90
+#: src/catalog/views.py:201 src/templates/429.html:16
+#: src/templates/cart/partials/cart_panel.html:90
 #: src/templates/orders/checkout.html:135
 #: src/templates/orders/partials/order_results.html:40
 msgid "Browse the catalogue"
@@ -195,8 +196,8 @@ msgstr[1] ""
 "%(count)d заказа оставлены без изменений: они не в том статусе, из которого "
 "доступно это действие."
 msgstr[2] ""
-"%(count)d заказов оставлены без изменений: они не в том статусе, из "
-"которого доступно это действие."
+"%(count)d заказов оставлены без изменений: они не в том статусе, из которого "
+"доступно это действие."
 msgstr[3] ""
 "%(count)d заказа оставлены без изменений: они не в том статусе, из которого "
 "доступно это действие."
@@ -404,6 +405,11 @@ msgstr[1] "%(count)d отзыва обновлено."
 msgstr[2] "%(count)d отзывов обновлено."
 msgstr[3] "%(count)d отзыва обновлено."
 
+#: src/reviews/api/serializers.py:17
+#: src/templates/reviews/partials/reviews_section.html:27
+msgid "Verified buyer"
+msgstr "Подтверждённый покупатель"
+
 #: src/reviews/forms.py:27
 msgid "Rating"
 msgstr "Оценка"
@@ -454,8 +460,12 @@ msgstr "Курьер в пределах %(city)s"
 msgid "Carrier branch pickup point"
 msgstr "Отделение перевозчика"
 
-#: src/templates/base.html:14 src/templates/cart/detail.html:4
-#: src/templates/catalog/product_detail.html:4
+#: src/templates/429.html:4 src/templates/429.html:12
+msgid "Too many attempts"
+msgstr "Слишком много попыток"
+
+#: src/templates/429.html:4 src/templates/base.html:14
+#: src/templates/cart/detail.html:4 src/templates/catalog/product_detail.html:4
 #: src/templates/catalog/product_list.html:4
 #: src/templates/catalog/search_results.html:4 src/templates/home.html:7
 #: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
@@ -473,6 +483,14 @@ msgstr "Отделение перевозчика"
 #: src/templates/users/register_done.html:4
 msgid "Fishing tackle shop"
 msgstr "Магазин рыболовных снастей"
+
+#: src/templates/429.html:14
+msgid ""
+"You have sent this too many times in a short while. Wait a few minutes and "
+"try again."
+msgstr ""
+"Вы отправили это слишком много раз за короткое время. Подождите "
+"несколько минут и попробуйте снова."
 
 #: src/templates/base.html:15
 msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
@@ -1111,10 +1129,6 @@ msgstr[3] "из 5, %(counter)s отзыва"
 msgid "Rated %(rating)s out of 5"
 msgstr "Оценка %(rating)s из 5"
 
-#: src/templates/reviews/partials/reviews_section.html:27
-msgid "Verified buyer"
-msgstr "Подтверждённый покупатель"
-
 #: src/templates/reviews/partials/reviews_section.html:39
 msgid "No reviews yet."
 msgstr "Отзывов пока нет."
@@ -1353,22 +1367,22 @@ msgstr "Имя"
 msgid "Last name"
 msgstr "Фамилия"
 
-#: src/users/views.py:98
+#: src/users/views.py:118
 msgid "Your profile has been updated."
 msgstr "Профиль обновлён."
 
-#: src/users/views.py:125
+#: src/users/views.py:145
 msgid "Address added."
 msgstr "Адрес добавлен."
 
-#: src/users/views.py:140
+#: src/users/views.py:160
 msgid "Address updated."
 msgstr "Адрес обновлён."
 
-#: src/users/views.py:158
+#: src/users/views.py:178
 msgid "Address removed."
 msgstr "Адрес удалён."
 
-#: src/users/views.py:167
+#: src/users/views.py:187
 msgid "Default address updated."
 msgstr "Основной адрес обновлён."

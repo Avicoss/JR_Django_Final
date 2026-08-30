@@ -15,6 +15,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from core.api.serializers import ErrorResponseSerializer
+from core.ratelimit import LoginRateThrottle, RegistrationRateThrottle
 from users.api.serializers import (
     EmailTokenObtainPairSerializer,
     RegistrationSerializer,
@@ -35,10 +37,15 @@ from users.services import register_user
             ),
         ),
         429: OpenApiResponse(
+            response=ErrorResponseSerializer,
             description=(
-                "django-axes has locked this address out after repeated failed attempts "
-                "(ADR 0013). Retrying immediately does not help: the lockout holds for "
-                "AXES_COOLOFF_HOURS regardless of whether the next attempt is correct."
+                "Two refusals share this status and are told apart by `code`. "
+                "`throttled` means this caller is asking too often, whether the "
+                "credentials were right or wrong; `Retry-After` says for how long. "
+                "`locked_out` means django-axes has shut this address out after repeated "
+                "failed attempts (ADR 0013), and retrying immediately does not help -- "
+                "the lockout holds for AXES_COOLOFF_HOURS regardless of whether the next "
+                "attempt is correct."
             ),
         ),
     },
@@ -59,9 +66,15 @@ from users.services import register_user
     ],
 )
 class LoginView(TokenObtainPairView):
-    """Exchange an address and a password for an access and a refresh token."""
+    """Exchange an address and a password for an access and a refresh token.
+
+    Throttled as well as counted by django-axes, because the two catch different things:
+    axes stops a password being guessed against one account, and a caller working down a
+    list of a thousand addresses never reaches its failure limit on any of them.
+    """
 
     serializer_class = EmailTokenObtainPairSerializer
+    throttle_classes = (LoginRateThrottle,)
 
     def get_serializer_context(self) -> dict[str, Any]:
         """Hand the serializer Django's request, not the DRF wrapper around it.
@@ -92,11 +105,16 @@ class RegisterView(GenericAPIView[User]):
     Authentication is switched off rather than left to the defaults so that a caller who
     happens to be holding a storefront session is not put through DRF's CSRF check on the
     way to an endpoint that reads nothing from that session.
+
+    The throttle's bucket is shared with the storefront's registration form, which creates
+    an account through the same service: an allowance spent here is spent there too. See
+    core.ratelimit.RegistrationRateThrottle.
     """
 
     serializer_class = RegistrationSerializer
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_classes = (RegistrationRateThrottle,)
 
     @extend_schema(
         responses={
@@ -113,6 +131,15 @@ class RegisterView(GenericAPIView[User]):
                     "or too close to the address -- the same rules the storefront's "
                     "registration form is held to. Standard field-error shape: "
                     '`{"password": [messages]}`.'
+                ),
+            ),
+            429: OpenApiResponse(
+                response=ErrorResponseSerializer,
+                description=(
+                    "This caller has created, or tried to create, too many accounts; "
+                    "`code` is `throttled` and `Retry-After` says for how long. The "
+                    "allowance is shared with the storefront's registration form, which "
+                    "creates an account through the same service."
                 ),
             ),
         },
