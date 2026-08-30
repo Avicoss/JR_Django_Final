@@ -31,12 +31,14 @@ from typing import Any, cast
 from django.db.models import QuerySet
 from rest_framework import status
 from rest_framework.mixins import CreateModelMixin, ListModelMixin, RetrieveModelMixin
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 from rest_framework.viewsets import GenericViewSet
 
 from cart.services import get_cart
+from orders.api.permissions import IsOrderOwner
 from orders.api.serializers import (
     OrderCreateSerializer,
     OrderDetailSerializer,
@@ -59,6 +61,12 @@ IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
 
 
 class OrderViewSet(ListModelMixin, RetrieveModelMixin, CreateModelMixin, GenericViewSet[Order]):
+    # Spelled out rather than inherited from REST_FRAMEWORK's default, which is the same
+    # IsAuthenticated: the most valuable resource in this API is the last one that should
+    # read as "whatever the settings happen to say today". IsOrderOwner is the second of
+    # the two independent answers to "whose order is this" -- see orders.api.permissions
+    # for why it is not the same check the queryset already makes.
+    permission_classes = [IsAuthenticated, IsOrderOwner]
     lookup_field = "number"
 
     def get_queryset(self) -> QuerySet[Order]:
