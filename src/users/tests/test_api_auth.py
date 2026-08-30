@@ -16,6 +16,7 @@ test_signing_out_does_not_reach_an_access_token_already_issued is that boundary 
 test, so that the day it moves, something says so.
 """
 
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from datetime import timedelta
 from typing import Any
 
@@ -225,7 +226,17 @@ def test_no_token_opens_nothing(api: APIClient) -> None:
 def test_a_token_whose_signature_was_altered_opens_nothing(api: APIClient) -> None:
     user = UserFactory.create()
     access = _token_pair(api, user)["access"]
-    forged = access[:-1] + ("A" if access[-1] != "A" else "B")
+    header, payload, signature = access.split(".")
+    # Flip a bit in the decoded signature rather than swapping a character in the text.
+    # A 32-byte signature spells out as 43 base64url characters, and the last of them
+    # carries four significant bits, not six: four adjacent characters therefore decode
+    # to the same bytes, so replacing one of them with another from its own group forges
+    # nothing and the token verifies. That version of this test passed about nineteen
+    # times in twenty and told the truth none of them.
+    raw = urlsafe_b64decode(signature + "=" * (-len(signature) % 4))
+    tampered = urlsafe_b64encode(bytes([raw[0] ^ 0x01]) + raw[1:]).rstrip(b"=").decode()
+    forged = f"{header}.{payload}.{tampered}"
+    assert forged != access
 
     response = api.get(PROBE_URL, headers={"Authorization": f"Bearer {forged}"})
 
