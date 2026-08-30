@@ -53,11 +53,16 @@ class ReviewAdmin(ReviewAdminBase):
         # a customer who has received the product, checked in reviews.services.
         return False
 
-    @admin.action(description=_("Publish the selected reviews"))
+    # Both actions ask for change_review rather than standing open to anyone who can see
+    # the list, which is what an action with no permission of its own does. Every field
+    # here is read-only, so changing a review means exactly one thing -- whether it is
+    # published -- and asking for the permission that says so is what stops a role given
+    # the list only to read it from moderating as well.
+    @admin.action(description=_("Publish the selected reviews"), permissions=["change"])
     def publish_selected_reviews(self, request: HttpRequest, queryset: QuerySet[Review]) -> None:
         self._move(request, queryset, publish_review, ReviewStatus.PUBLISHED)
 
-    @admin.action(description=_("Reject the selected reviews"))
+    @admin.action(description=_("Reject the selected reviews"), permissions=["change"])
     def reject_selected_reviews(self, request: HttpRequest, queryset: QuerySet[Review]) -> None:
         self._move(request, queryset, reject_review, ReviewStatus.REJECTED)
 
