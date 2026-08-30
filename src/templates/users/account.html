@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "My account" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container account-page">
+    <div class="page-intro">
+      <span class="page-intro__eyebrow">{% translate "My account" %}</span>
+      <h1 translate="no">{{ customer.email }}</h1>
+    </div>
+
+    <dl class="account-summary">
+      <div class="account-summary__row">
+        <dt>{% translate "Email" %}</dt>
+        <dd translate="no">{{ customer.email }}</dd>
+      </div>
+      {% if customer.phone %}
+        <div class="account-summary__row">
+          <dt>{% translate "Phone" %}</dt>
+          <dd translate="no">{{ customer.phone }}</dd>
+        </div>
+      {% endif %}
+      <div class="account-summary__row">
+        <dt>{% translate "Customer since" %}</dt>
+        <dd>{{ customer.created_at|date:"SHORT_DATE_FORMAT" }}</dd>
+      </div>
+    </dl>
+
+    <nav class="account-links" aria-label="{% translate 'Account sections' %}">
+      <a class="account-links__item" href="{% url 'orders:history' %}">
+        {% translate "Order history" %}
+      </a>
+      <a class="account-links__item" href="{% url 'users:password-change' %}">
+        {% translate "Change password" %}
+      </a>
+    </nav>
+  </div>
+{% endblock %}

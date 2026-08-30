@@ -1,0 +1,32 @@
+{% load i18n %}
+{# A plain GET form: without JavaScript this is the whole of the history filter, and it #}
+{# works. htmx only spares the reload when it is there to do it. #}
+<form class="order-filters" method="get" action="{{ listing_url }}"
+      hx-get="{{ listing_url }}" hx-target="#order-results" hx-swap="outerHTML"
+      hx-push-url="true" hx-trigger="change delay:350ms, submit"
+      hx-indicator="#order-history-status">
+  <div class="filter-group">
+    <label class="filter-label" for="{{ order_filter.form.status.id_for_label }}">{% translate "Status" %}</label>
+    {{ order_filter.form.status }}
+  </div>
+
+  <fieldset class="filter-group">
+    <legend class="filter-label">{% translate "Placed" %}</legend>
+    <div class="date-range">
+      <label class="visually-hidden" for="{{ order_filter.form.placed_after.id_for_label }}">{% translate "From" %}</label>
+      {{ order_filter.form.placed_after }}
+      <span class="date-range__dash" aria-hidden="true">&ndash;</span>
+      <label class="visually-hidden" for="{{ order_filter.form.placed_before.id_for_label }}">{% translate "To" %}</label>
+      {{ order_filter.form.placed_before }}
+    </div>
+    {# A bound the form rejects is dropped from cleaned_data, and the history would #}
+    {# widen back out with nothing said about why. #}
+    {{ order_filter.form.placed_after.errors }}
+    {{ order_filter.form.placed_before.errors }}
+  </fieldset>
+
+  <div class="filter-actions">
+    <button class="button button--primary" type="submit">{% translate "Apply" %}</button>
+    <a class="button button--quiet" href="{{ listing_url }}">{% translate "Reset" %}</a>
+  </div>
+</form>

@@ -2,8 +2,36 @@
 
 from typing import Any
 
+from django.db.models import Count, QuerySet
+
 from orders.models import Order
 from users.models import User
+
+
+def list_customer_orders(customer: User) -> QuerySet[Order]:
+    """One customer's orders, newest first, with the item count the history row shows.
+
+    Scoped by customer in the query itself, the same as get_customer_order: there is no
+    version of this that reads across customers and narrows afterwards.
+
+    item_count is a Count annotation rather than a prefetch of the lines themselves: the
+    history never prints a line, only how many there are, and a JOIN answered in the one
+    query that already reads the page keeps the query count flat as an order collects
+    more items, instead of adding a second query for every row on the page.
+
+    The ordering is restated here even though it repeats Order.Meta.ordering, because
+    Count's GROUP BY turns off Django's own default-ordering detection (QuerySet.ordered
+    reads query.group_by before it trusts Meta), and a paginator that believes its
+    queryset is unordered warns on every page. Meta's own ordering is what actually
+    runs either way; naming it again just keeps that guarantee visible to whoever cuts
+    a page out of this queryset next, not only correct by coincidence of what
+    default_ordering happens to still do under a GROUP BY.
+    """
+    return (
+        Order.objects.filter(customer=customer)
+        .annotate(item_count=Count("items"))
+        .order_by("-created_at", "-id")
+    )
 
 
 def get_customer_order(customer: User, number: str) -> Order | None:
