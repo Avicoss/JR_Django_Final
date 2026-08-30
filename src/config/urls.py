@@ -34,6 +34,10 @@ urlpatterns = [
     # language through cannot itself sit behind that language's prefix, or the form
     # action would change every time the answer changes.
     path("i18n/", include("django.conf.urls.i18n")),
+    # Outside i18n_patterns, like the schema below it: an API client asks for a
+    # language in Accept-Language, and a redirect to a prefixed address would lose
+    # the body of the POST that carries the credentials.
+    path("api/users/", include("users.api.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     # TODO(observability): keep /metrics off the public ingress in the k8s manifests.

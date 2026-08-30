@@ -1,5 +1,6 @@
 """Settings shared by every environment. Values come from the environment only."""
 
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,10 @@ INSTALLED_APPS = [
     # operators the catalogue search falls back to are registered in this app's ready().
     "django.contrib.postgres",
     "rest_framework",
+    # Installed for its two tables, not for anything it serves: a refresh token that
+    # has been rotated or signed out has to be refusable, and refusing it means having
+    # written it down somewhere.
+    "rest_framework_simplejwt.token_blacklist",
     "django_filters",
     "drf_spectacular",
     "django_celery_beat",
@@ -303,6 +308,28 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# JWT is for API clients only -- the storefront authenticates with a session, as the
+# assignment asks -- and the pair is returned in the response body rather than in a
+# cookie. A cookie would need CSRF protection of its own and would leave one request
+# carrying two authentication schemes.
+SIMPLE_JWT = {
+    # Minutes, and deliberately few. An access token is verified from its signature and
+    # never reaches the database, so nothing can call one back: signing out revokes the
+    # refresh token, and an access token already issued stays valid until it expires.
+    # This value is the length of that window.
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_TOKEN_MINUTES", default=5)),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_TOKEN_DAYS", default=7)),
+    # A refresh token is spent by using it: the reply carries a new one and the old one
+    # goes on the blacklist, so a captured refresh token works at most once and the theft
+    # shows up as the real client being refused. Without rotation there is nothing to
+    # notice and nothing to revoke short of changing the signing key for everybody.
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    # So that the admin's "last login" means the same thing for an account that only
+    # ever signs in through the API as for one that uses the storefront.
+    "UPDATE_LAST_LOGIN": True,
 }
 
 SPECTACULAR_SETTINGS = {
