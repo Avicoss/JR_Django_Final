@@ -308,6 +308,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # The one place a domain refusal -- InsufficientStock, EmptyCart, NotEligible, and
+    # the rest -- becomes an API response, so no resource formats one by hand. Falls
+    # back to DRF's own handler first, for its ValidationError, NotFound and the rest.
+    "EXCEPTION_HANDLER": "core.api.exceptions.domain_exception_handler",
 }
 
 # JWT is for API clients only -- the storefront authenticates with a session, as the
