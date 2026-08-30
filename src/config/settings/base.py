@@ -303,6 +303,11 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
+    # Deny by default, and the direction matters more than the value: a resource added
+    # later that forgets to declare permissions is closed rather than open, and it is
+    # the public ones -- the catalogue, a product's published reviews -- that have to
+    # say so out loud. Every resource declares its own class anyway; this is what
+    # answers for the one that does not.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
