@@ -10,21 +10,26 @@ typed refusal -- into a page.
 """
 
 from collections.abc import Mapping
-from typing import cast
+from typing import TYPE_CHECKING, Any, cast
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import QuerySet
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_http_methods, require_POST
+from django.views.generic import ListView
 
 from cart.selectors import CartContents, get_cart_contents
 from cart.services import get_cart
 from core.money import Money
 from inventory.services import InsufficientStock
+from orders.filters import OrderHistoryFilter
 from orders.forms import CheckoutForm
-from orders.selectors import checkout_initial, get_customer_order
+from orders.models import Order
+from orders.selectors import checkout_initial, get_customer_order, list_customer_orders
 from orders.services import (
     CheckoutRefused,
     IdempotencyKeyRejected,
@@ -44,6 +49,23 @@ from users.models import User
 
 CHECKOUT_TEMPLATE = "orders/checkout.html"
 SHIPPING_COST_TEMPLATE = "orders/partials/shipping_cost.html"
+
+# One screenful: an order history is read a handful of rows at a time, not skimmed the
+# way a catalogue grid is, so there is no reason to match PRODUCTS_PER_PAGE.
+ORDERS_PER_PAGE = 10
+
+# The query-string keys OrderHistoryFilter answers to. Read here, outside the filter
+# set itself, only to tell an empty page with a filter in force apart from one with
+# none -- the two empty states say different things.
+_HISTORY_FILTER_KEYS = ("status", "placed_after", "placed_before")
+
+# django-stubs types the generic views over the model they list, but Django itself
+# implements no __class_getitem__ on them, so the parameter can only be written down
+# where the type checker is the only reader -- the same shape catalog.views uses.
+if TYPE_CHECKING:
+    _OrderListView = ListView[Order]
+else:
+    _OrderListView = ListView
 
 # The families of refusal a customer can be told about: the checkout's own, the
 # warehouse's, and the carrier's. Anything else raised out of the service is a defect
@@ -95,6 +117,48 @@ def checkout_shipping_cost(request: HttpRequest) -> HttpResponse:
             "grand_total": grand_total,
         },
     )
+
+
+class OrderHistoryView(LoginRequiredMixin, _OrderListView):
+    """The signed-in customer's own orders, at /account/orders/, filtered and paginated.
+
+    get_queryset is scoped through orders.selectors.list_customer_orders, which takes
+    the customer alone -- request.user, read by _customer_of below, and nothing that
+    arrived in the path, the query string or the body. There is no branch here that
+    could be made to read another customer's history: the queryset this view ever
+    narrows is already theirs before OrderHistoryFilter sees it.
+    """
+
+    template_name = "orders/history.html"
+    partial_template_name = "orders/partials/order_results.html"
+    context_object_name = "orders"
+    paginate_by = ORDERS_PER_PAGE
+
+    def get_queryset(self) -> QuerySet[Order]:
+        self.order_filter = OrderHistoryFilter(
+            self.request.GET, queryset=list_customer_orders(_customer_of(self.request))
+        )
+        filtered: QuerySet[Order] = self.order_filter.qs
+        return filtered
+
+    def get_template_names(self) -> list[str]:
+        is_htmx = self.request.headers.get("HX-Request") == "true"
+        restoring_history = self.request.headers.get("HX-History-Restore-Request") == "true"
+        if is_htmx and not restoring_history:
+            return [self.partial_template_name]
+        return [self.template_name]
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["order_filter"] = self.order_filter
+        context["listing_url"] = self.request.path
+        context["has_active_filters"] = any(
+            self.request.GET.get(key) for key in _HISTORY_FILTER_KEYS
+        )
+        if context["is_paginated"]:
+            paginator = context["paginator"]
+            context["page_range"] = paginator.get_elided_page_range(context["page_obj"].number)
+        return context
 
 
 @login_required

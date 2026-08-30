@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Order history" %} · {% translate "Fishing tackle shop" %}{% endblock %}
+
+{% block content %}
+  <div class="container order-history">
+    <div class="page-intro">
+      <span class="page-intro__eyebrow">{% translate "My account" %}</span>
+      <h1>{% translate "Order history" %}</h1>
+    </div>
+
+    {# Same reason as the catalogue listing: a history restore would put the status #}
+    {# select and the date fields back to whatever the server first rendered while the #}
+    {# list below them stayed filtered the way the customer left it. #}
+    <div hx-history="false">
+      {% include "orders/partials/order_filters.html" %}
+      {% include "orders/partials/order_results.html" %}
+    </div>
+  </div>
+{% endblock %}

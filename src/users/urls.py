@@ -2,7 +2,13 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
 from users.forms import LoginForm
-from users.views import password_reset, password_reset_done, register, register_done
+from users.views import (
+    account_home,
+    password_reset,
+    password_reset_done,
+    register,
+    register_done,
+)
 
 app_name = "users"
 
@@ -10,6 +16,7 @@ app_name = "users"
 # whole personal cabinet that prefix; task 4.1 and 4.2 add the rest of it under the same
 # root.
 urlpatterns = [
+    path("", account_home, name="account"),
     path(
         "login/",
         auth_views.LoginView.as_view(

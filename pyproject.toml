@@ -83,6 +83,7 @@ untyped_calls_exclude = [
     "django_filters",
     "catalog.models.Category",
     "catalog.models.CategoryManager",
+    "orders.filters.OrderHistoryFilter",
 ]
 
 # None of these ship type information.

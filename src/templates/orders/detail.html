@@ -5,6 +5,8 @@
 
 {% block content %}
   <div class="container order-page">
+    <a class="order-page__back" href="{% url 'orders:history' %}">{% translate "Back to order history" %}</a>
+
     <div class="page-intro">
       <p class="page-intro__eyebrow">{% translate "Thank you" %}</p>
       <h1>{% blocktranslate with number=order.number %}Order {{ number }}{% endblocktranslate %}</h1>

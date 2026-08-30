@@ -1,0 +1,43 @@
+{% load i18n %}
+{# Rendered on its own for every htmx request, so it has to stand alone: the id below #}
+{# is the swap target and the pagination links inside it carry their own htmx wiring. #}
+<section class="order-results" id="order-results" aria-labelledby="order-results-heading">
+  <div class="section-heading">
+    <h2 id="order-results-heading">{% translate "Orders" %}</h2>
+    <p class="section-heading__count" aria-live="polite">
+      {% blocktranslate count found=paginator.count %}{{ found }} order{% plural %}{{ found }} orders{% endblocktranslate %}
+    </p>
+    <span class="section-heading__status htmx-indicator" id="order-history-status">{% translate "Updating…" %}</span>
+  </div>
+
+  {% if orders %}
+    <ul class="order-list">
+      {% for order in orders %}
+        <li class="order-row">
+          <a class="order-row__link" href="{% url 'orders:detail' number=order.number %}">
+            <span class="order-row__number" translate="no">{{ order.number }}</span>
+            <span class="order-row__date">{{ order.created_at|date:"SHORT_DATE_FORMAT" }}</span>
+            <span class="order-row__status">{{ order.get_status_display }}</span>
+            <span class="order-row__items">
+              {% blocktranslate count count=order.item_count %}{{ count }} item{% plural %}{{ count }} items{% endblocktranslate %}
+            </span>
+            <span class="order-row__total">{{ order.total_price|floatformat:"0g" }}&nbsp;&#8372;</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "orders/partials/order_pagination.html" %}
+  {% elif has_active_filters %}
+    <div class="empty-state">
+      <h3>{% translate "No orders match these filters" %}</h3>
+      <p>{% translate "Widen the date range or clear the status to see more of your orders." %}</p>
+      <a class="button button--primary" href="{{ listing_url }}">{% translate "Reset the filters" %}</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>{% translate "No orders yet" %}</h3>
+      <p>{% translate "Everything you buy will show up here." %}</p>
+      <a class="button button--primary" href="{% url 'catalog:product-list' %}">{% translate "Browse the catalogue" %}</a>
+    </div>
+  {% endif %}
+</section>
