@@ -56,3 +56,15 @@ jobs:
       - run: uv run mypy src
 
       - run: uv run pytest
+
+      # The three checks below were in the local definition of done and not here, which
+      # meant a migration nobody generated, a schema warning and a drop in coverage could
+      # all reach develop with a green tick. A check that only ever runs on somebody's
+      # laptop is a check that runs when they remember.
+      - run: uv run python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+
+      - run: uv run python manage.py spectacular --fail-on-warn --file /dev/null
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
