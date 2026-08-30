@@ -34,3 +34,11 @@ MIDDLEWARE = [entry for entry in MIDDLEWARE if "whitenoise" not in entry]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 CELERY_TASK_ALWAYS_EAGER = True
 AXES_ENABLED = False
+
+# And the throttles off with it, for the same reason: a scope with no rate is one every
+# request passes. A test that needs a limit sets its own rate through the settings
+# fixture -- users.tests.test_rate_limiting is where that is done.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "DEFAULT_THROTTLE_RATES": dict.fromkeys(REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]),
+}

@@ -168,14 +168,44 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# How many reverse proxies stand between a caller and this application, and the single
+# source of truth for it: the throttles in core.ratelimit read it through DRF's
+# NUM_PROXIES below, and django-axes reads the same answer through AXES_CLIENT_IP_CALLABLE.
+# Zero is what Docker Compose runs, where a connection reaches the application directly.
+#
+# Wrong in either direction fails silently, which is why it is one number and not two.
+# Too low and every customer behind the load balancer counts as one caller: they share
+# every allowance below and the first few failed sign-ins shut all of them out. Too high
+# and the caller chooses their own identity, because X-Forwarded-For is a request header
+# like any other -- a bot sends a fresh one per request, and every limit here counts to
+# one and starts again.
+TRUSTED_PROXY_COUNT = env.int("DJANGO_TRUSTED_PROXY_COUNT", default=0)
+
 AXES_FAILURE_LIMIT = env.int("AXES_FAILURE_LIMIT", default=5)
 AXES_COOLOFF_TIME = env.int("AXES_COOLOFF_HOURS", default=1)
-AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
+# Nested on purpose, and the nesting is the whole meaning: a list of names inside the
+# list is one key made of all of them, so a lockout needs the same caller failing the
+# same account. Flattened to ["ip_address", "username"] -- which is what a reader
+# tidying this up would write -- axes treats the two as separate keys and ORs them, and
+# five failures from one address against any accounts at all shut that address out for
+# an hour. Ukrainian mobile carriers put thousands of real customers behind one CGNAT
+# address, so among them five wrong passwords in an hour is not a risk but a certainty,
+# and every one of those customers loses the shop. What caps the sheer volume from one
+# address is the throttle instead (REST_FRAMEWORK below), which counts every attempt
+# rather than only the failed ones and does not shut anybody out for an hour.
+AXES_LOCKOUT_PARAMETERS = [["ip_address", "username"]]
 # Django's own login form and the admin send the address under the key `username`,
 # our form and the API will send it under `email`, and axes sees only the key it is
 # told about: without this it records the attempt against no account at all and only
 # the address limb of the lockout is left working.
 AXES_USERNAME_CALLABLE = "users.auth.username_from_credentials"
+# Axes resolves the caller's address on its own otherwise -- through django-ipware when
+# that package is installed, from REMOTE_ADDR when it is not -- and neither route knows
+# about TRUSTED_PROXY_COUNT. This gives the lockout counter and the throttles one answer.
+AXES_CLIENT_IP_CALLABLE = "core.ratelimit.client_ip"
+# And one refusal. Axes' own lockout answer is a text/plain sentence, sent to a browser
+# and to an API client alike; core.ratelimit gives each of them the shape it can read.
+AXES_LOCKOUT_CALLABLE = "core.ratelimit.lockout_response"
 
 LANGUAGE_CODE = "uk"
 LANGUAGES = [("uk", "Ukrainian"), ("ru", "Russian"), ("en", "English")]
@@ -298,7 +328,7 @@ PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET")
 # that a correctly signed request captured once cannot be replayed tomorrow.
 PAYMENT_WEBHOOK_TOLERANCE_SECONDS = env.int("PAYMENT_WEBHOOK_TOLERANCE_SECONDS", default=300)
 
-REST_FRAMEWORK = {
+REST_FRAMEWORK: dict[str, Any] = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.SessionAuthentication",
@@ -317,6 +347,30 @@ REST_FRAMEWORK = {
     # the rest -- becomes an API response, so no resource formats one by hand. Falls
     # back to DRF's own handler first, for its ValidationError, NotFound and the rest.
     "EXCEPTION_HANDLER": "core.api.exceptions.domain_exception_handler",
+    # Which part of X-Forwarded-For a throttle may believe. See TRUSTED_PROXY_COUNT
+    # above for what each direction of getting this wrong costs.
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,
+    # Per caller: the three doors that create accounts or hand out credentials, and the
+    # one unauthenticated endpoint a keystroke fires. Deliberately loose. Ukrainian
+    # mobile carriers put a great many real customers behind one address, and a limit
+    # that shuts a shared NAT out of registering is a worse failure than one a slow bot
+    # gets through. What these stop is the flood -- thousands of accounts, a thousand
+    # addresses tried against the sign-in, a mailbox buried under reset links it never
+    # asked for -- not the patient attacker, whom django-axes and the password
+    # validators answer instead.
+    #
+    # A scope is the name a core.ratelimit throttle class declares. One spelled
+    # differently here is a rate nothing reads; one missing is ImproperlyConfigured on
+    # the first request that would have been counted.
+    "DEFAULT_THROTTLE_RATES": {
+        "login": env("THROTTLE_LOGIN_RATE", default="20/min"),
+        "registration": env("THROTTLE_REGISTRATION_RATE", default="10/hour"),
+        "password-reset": env("THROTTLE_PASSWORD_RESET_RATE", default="5/hour"),
+        # Two orders of magnitude looser than the rest, because it is not the same kind
+        # of endpoint: it reads names out of the catalogue and fires on every keystroke,
+        # so debounced typing through one search term must never trip it.
+        "search-suggestions": env("THROTTLE_SEARCH_SUGGESTIONS_RATE", default="30/min"),
+    },
 }
 
 # JWT is for API clients only -- the storefront authenticates with a session, as the

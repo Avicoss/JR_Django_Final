@@ -16,16 +16,22 @@ inventory.services attaches them instead of leaving a caller to parse a message 
 reading the response by hand. Nothing here is translated, and nothing here needs to be:
 once a client owns `code` and the data fields, the wording of `detail` is no longer
 part of the contract.
+
+DRF's own Throttled is given the same treatment on the way past, because it is the one
+refusal DRF answers without a `code` -- see core.ratelimit, which also answers the other
+429 this project can produce, an axes lockout, in this same shape.
 """
 
 from collections.abc import Callable
 from typing import Any
 
 from rest_framework import status
+from rest_framework.exceptions import Throttled
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
 from cart.services import NotEnoughStock
+from core.ratelimit import THROTTLED
 from inventory.services import InsufficientStock
 from orders.services import (
     CheckoutRefused,
@@ -110,6 +116,10 @@ _DOMAIN_ERRORS: tuple[tuple[type[Exception], int, str, _FieldsOf], ...] = (
 def domain_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
     response = drf_exception_handler(exc, context)
     if response is not None:
+        if isinstance(exc, Throttled):
+            # The one refusal DRF formats itself and leaves without a code. Its
+            # Retry-After header, set by the handler above, is untouched.
+            response.data = {"code": THROTTLED, "detail": str(exc.detail)}
         return response
     for exception_type, http_status, code, fields_of in _DOMAIN_ERRORS:
         if isinstance(exc, exception_type):

@@ -1,7 +1,6 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from users.forms import LoginForm
 from users.views import (
     account_home,
     address_book,
@@ -9,6 +8,7 @@ from users.views import (
     address_delete,
     address_edit,
     address_set_default,
+    login,
     password_reset,
     password_reset_done,
     profile_edit,
@@ -29,14 +29,9 @@ urlpatterns = [
     path("addresses/<int:pk>/edit/", address_edit, name="address-edit"),
     path("addresses/<int:pk>/delete/", address_delete, name="address-delete"),
     path("addresses/<int:pk>/default/", address_set_default, name="address-set-default"),
-    path(
-        "login/",
-        auth_views.LoginView.as_view(
-            template_name="users/login.html",
-            authentication_form=LoginForm,
-        ),
-        name="login",
-    ),
+    # This app's own view, and only because signing in has to be rate limited: what it
+    # wraps is Django's stock LoginView, configured in users.views next to the check.
+    path("login/", login, name="login"),
     # Django 5's LogoutView only ever accepts POST (http_method_names = ["post",
     # "options"]); a GET to this address answers 405, not a logout. LOGOUT_REDIRECT_URL
     # sends a successful one straight to the storefront, so no template is rendered.

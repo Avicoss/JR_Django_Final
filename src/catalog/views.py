@@ -12,7 +12,6 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.translation import gettext
 from django.views.generic import DetailView, ListView, TemplateView
-from django_ratelimit.decorators import ratelimit
 
 from catalog.filters import ProductFilter, SearchProductFilter
 from catalog.models import Category, Product, ProductVariant
@@ -28,6 +27,7 @@ from catalog.selectors import (
     search_products,
 )
 from catalog.seo import breadcrumb_json_ld, product_breadcrumbs, product_json_ld
+from core.ratelimit import SearchSuggestionsRateThrottle, is_rate_limited, too_many_requests
 
 # Two full rows at the widest breakpoint. The catalogue listing with its filters and
 # pagination is task 2.2; the home page only opens the door to it.
@@ -45,11 +45,6 @@ MAX_SEARCH_QUERY_LENGTH = 200
 # Small enough to read at a glance in a dropdown, large enough to not feel thin for a
 # common brand name.
 SEARCH_SUGGESTIONS_LIMIT = 8
-
-# The endpoint is unauthenticated and fires on every keystroke a customer makes, so a
-# cost has to sit somewhere between the browser and the database. Loose enough that
-# debounced typing through one search term never trips it.
-SEARCH_SUGGESTIONS_RATE = "30/m"
 
 # django-stubs types the generic views over the model they list, but Django itself
 # implements no __class_getitem__ on them, so the parameter can only be written down
@@ -204,16 +199,21 @@ class SearchResultsView(_ProductListView):
         return context
 
 
-@ratelimit(  # type: ignore[untyped-decorator]  # django-ratelimit ships no type information
-    key="ip", rate=SEARCH_SUGGESTIONS_RATE, method="GET"
-)
 def search_suggestions(request: HttpRequest) -> HttpResponse:
     """A short, ranked list of product names for the search box's dropdown.
 
     Unannotated on purpose: a name and a link is all a suggestion shows, so it reads
     straight off search_products instead of paying for the price and stock subqueries
     list_search_results adds for the results page.
+
+    Unauthenticated and fired on every keystroke a customer makes, so a cost has to sit
+    somewhere between the browser and the database. The rate is settings' rather than
+    this module's, counted against the address core.ratelimit resolves for every other
+    limit in the project -- the identity is the point, and an endpoint that worked it out
+    for itself would count every customer behind a load balancer as one caller.
     """
+    if is_rate_limited(request, SearchSuggestionsRateThrottle):
+        return too_many_requests(request)
     term = request.GET.get("q", "").strip()[:MAX_SEARCH_QUERY_LENGTH]
     products = list(search_products(term).products[:SEARCH_SUGGESTIONS_LIMIT]) if term else []
     return render(

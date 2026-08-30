@@ -1,21 +1,33 @@
-"""Registration, the request half of password reset, and a customer's edits to their
-own profile and address book. Login, logout, password change and the confirm/complete
+"""Signing in, registration, the request half of password reset, and a customer's edits
+to their own profile and address book. Logout, password change and the confirm/complete
 half of password reset are Django's stock views, wired up in users.urls with this
 app's forms and templates -- nothing about them is specific enough to this project to
 earn a view of its own.
+
+Signing in was one of those until it needed a rate limit. Django's own LoginView still
+does all of the work; login below is the check in front of it and nothing else.
 """
 
 from typing import cast
 
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordResetForm
 from django.http import Http404, HttpRequest, HttpResponse
+from django.http.response import HttpResponseBase
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods, require_POST
 
-from users.forms import ADDRESS_FIELDS, AddressForm, ProfileForm, RegistrationForm
+from core.ratelimit import (
+    LoginRateThrottle,
+    PasswordResetRateThrottle,
+    RegistrationRateThrottle,
+    is_rate_limited,
+    too_many_requests,
+)
+from users.forms import ADDRESS_FIELDS, AddressForm, LoginForm, ProfileForm, RegistrationForm
 from users.models import Address, User
 from users.selectors import get_customer_address, list_customer_addresses
 from users.services import (
@@ -41,9 +53,51 @@ def account_home(request: HttpRequest) -> HttpResponse:
     return render(request, "users/account.html", {"customer": customer})
 
 
+# Django's own sign-in view, built once and configured here rather than in users.urls
+# because login below is what the urlconf now points at. The form, the redirect and the
+# session it opens are all still LoginView's.
+_sign_in = auth_views.LoginView.as_view(
+    template_name="users/login.html",
+    authentication_form=LoginForm,
+)
+
+
+def login(request: HttpRequest) -> HttpResponseBase:
+    """Sign in, no faster than the shared allowance permits.
+
+    Three protections meet at this address and each answers what the others cannot. The
+    throttle here caps how many attempts one address may make, right or wrong, and counts
+    into the same bucket as POST /api/users/login/, so the allowance cannot be spent twice
+    by switching door. django-axes counts only failures, and only against the
+    (address, account) pair, which stops one caller guessing one account's password
+    without shutting out everybody else behind the same carrier NAT. The password
+    validators decide what there is to guess.
+
+    The gap all three leave is a botnet: many addresses, one account, a few guesses from
+    each. Every caller stays under both limits and nothing here sees the shape of it.
+    Closing it means counting failures per account across every address, which buys back
+    exactly the lockout-as-denial-of-service AXES_LOCKOUT_PARAMETERS' pair key was chosen
+    to avoid (ADR 0014), and is not built.
+
+    GET is not counted: opening the page costs nothing, and a customer who mistypes their
+    password twice should not lose the form as well.
+    """
+    if request.method == "POST" and is_rate_limited(request, LoginRateThrottle):
+        return too_many_requests(request)
+    return _sign_in(request)
+
+
 @require_http_methods(["GET", "POST"])
 def register(request: HttpRequest) -> HttpResponse:
+    """Create an account from the web form, no faster than the shared allowance permits.
+
+    Counted on the POST only: opening the page costs a customer nothing, and the bucket
+    is the one POST /api/users/register/ counts against, so a caller cannot spend the
+    allowance on one door and walk through the other.
+    """
     if request.method == "POST":
+        if is_rate_limited(request, RegistrationRateThrottle):
+            return too_many_requests(request)
         form = RegistrationForm(request.POST)
         if form.is_valid():
             # The account may or may not have been created; register_done reads the
@@ -67,8 +121,14 @@ def password_reset(request: HttpRequest) -> HttpResponse:
     PasswordResetForm.save(), which sends the email inline over SMTP, which is exactly
     the synchronous send ADR 0004 exists to rule out. The form is Django's own
     unmodified -- only where the address it validates goes is different.
+
+    Rate limited on the POST, more tightly than anything else here: every accepted
+    request is mail this shop sends to an address a stranger chose, and an unlimited one
+    is a mail cannon with the shop's own reputation behind it.
     """
     if request.method == "POST":
+        if is_rate_limited(request, PasswordResetRateThrottle):
+            return too_many_requests(request)
         form = PasswordResetForm(request.POST)
         if form.is_valid():
             request_password_reset(form.cleaned_data["email"], request)
