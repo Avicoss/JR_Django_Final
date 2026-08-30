@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "inventory",
     "orders",
     "cart",
+    "payments",
 ]
 
 MIDDLEWARE = [
@@ -274,6 +275,18 @@ SHIPPING_COURIER_CITY = env("SHIPPING_COURIER_CITY", default="Kyiv")
 SHIPPING_COURIER_FEE = Decimal(env("SHIPPING_COURIER_FEE_UAH", default="90"))
 SHIPPING_CARRIER_BASE_FEE = Decimal(env("SHIPPING_CARRIER_BASE_FEE_UAH", default="70"))
 SHIPPING_CARRIER_PER_ITEM_FEE = Decimal(env("SHIPPING_CARRIER_PER_ITEM_FEE_UAH", default="5"))
+
+# The active payment driver (ADR 0006), read the same way SHIPPING_PROVIDER is.
+PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="payments.providers.MockPaymentProvider")
+# What the webhook endpoint is locked with. It has no default on purpose, unlike every
+# shipping value above: the endpoint is public and unauthenticated, so a secret the
+# repository knows is the same as no secret at all, and an application that started
+# without one would be one nobody noticed was open.
+PAYMENT_WEBHOOK_SECRET = env("PAYMENT_WEBHOOK_SECRET")
+# How far a notification's own timestamp may be from now before it is refused. Long
+# enough for a gateway's retry and for clocks that disagree by a little; short enough
+# that a correctly signed request captured once cannot be replayed tomorrow.
+PAYMENT_WEBHOOK_TOLERANCE_SECONDS = env.int("PAYMENT_WEBHOOK_TOLERANCE_SECONDS", default=300)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

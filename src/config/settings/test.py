@@ -9,6 +9,7 @@ os.environ.setdefault("AWS_STORAGE_BUCKET_NAME", "test")
 os.environ.setdefault("AWS_ACCESS_KEY_ID", "test")
 os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "test")
 os.environ.setdefault("EMAIL_HOST", "localhost")
+os.environ.setdefault("PAYMENT_WEBHOOK_SECRET", "test-webhook-secret-not-used-outside-tests")
 
 from .base import *  # noqa: E402, F403
 

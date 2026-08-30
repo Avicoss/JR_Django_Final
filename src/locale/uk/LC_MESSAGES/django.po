@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-30 10:59+0300\n"
+"POT-Creation-Date: 2026-08-30 17:15+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -258,6 +258,26 @@ msgstr[3] ""
 "Залишилося лише %(count)d одиниці %(product)s. Зменште кількість, щоб "
 "продовжити."
 
+#: src/payments/admin.py:61
+msgid "Order status"
+msgstr "Статус замовлення"
+
+#: src/payments/models.py:11
+msgid "Succeeded"
+msgstr "Успішний"
+
+#: src/payments/models.py:12
+msgid "Failed"
+msgstr "Невдалий"
+
+#: src/payments/models.py:116
+msgid "No order of that number"
+msgstr "Замовлення з таким номером немає"
+
+#: src/payments/models.py:117
+msgid "Not the amount the order owes"
+msgstr "Сума не збігається з сумою замовлення"
+
 #: src/shipping/services.py:44
 msgid "Pickup from our store"
 msgstr "Самовивіз з нашого магазину"
@@ -353,7 +373,7 @@ msgid "Line total"
 msgstr "Сума рядка"
 
 #: src/templates/cart/partials/cart_panel.html:79
-#: src/templates/orders/detail.html:49
+#: src/templates/orders/detail.html:59
 #: src/templates/orders/partials/shipping_cost.html:19
 msgid "Total"
 msgstr "Разом"
@@ -367,7 +387,7 @@ msgid "Check out"
 msgstr "Оформити замовлення"
 
 #: src/templates/cart/partials/cart_panel.html:84
-#: src/templates/orders/detail.html:68
+#: src/templates/orders/detail.html:78
 #: src/templates/users/password_change_done.html:11
 msgid "Continue shopping"
 msgstr "Продовжити покупки"
@@ -591,7 +611,7 @@ msgstr "Оформити замовлення"
 msgid "Your order"
 msgstr "Ваше замовлення"
 
-#: src/templates/orders/checkout.html:120 src/templates/orders/detail.html:41
+#: src/templates/orders/checkout.html:120 src/templates/orders/detail.html:51
 msgid "Items"
 msgstr "Товари"
 
@@ -626,16 +646,25 @@ msgstr ""
 msgid "Status"
 msgstr "Статус"
 
-#: src/templates/orders/detail.html:45 src/templates/orders/detail.html:55
+#: src/templates/orders/detail.html:24
+msgid "Your items are held for you until this order is paid."
+msgstr ""
+"Ваші товари зарезервовані за вами, доки це замовлення не буде оплачено."
+
+#: src/templates/orders/detail.html:25
+msgid "Pay for this order"
+msgstr "Оплатити замовлення"
+
+#: src/templates/orders/detail.html:55 src/templates/orders/detail.html:65
 #: src/templates/orders/partials/shipping_cost.html:9
 msgid "Delivery"
 msgstr "Доставка"
 
-#: src/templates/orders/detail.html:60
+#: src/templates/orders/detail.html:70
 msgid "apt."
 msgstr "кв."
 
-#: src/templates/orders/detail.html:64
+#: src/templates/orders/detail.html:74
 msgid "We will write to"
 msgstr "Ми напишемо на"
 

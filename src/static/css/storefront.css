@@ -1835,6 +1835,25 @@ a {
     font-size: var(--step-1);
 }
 
+.order-payment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+
+.order-payment__note {
+    margin: 0;
+    max-width: 30rem;
+    font-size: 0.9375rem;
+    color: var(--ink-muted);
+}
+
 .order-lines {
     margin: 0;
     padding: 0;

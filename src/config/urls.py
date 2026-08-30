@@ -7,9 +7,15 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from catalog.sitemaps import STOREFRONT_SITEMAPS
 from catalog.views import HomeView
+from payments.views import payment_webhook
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Outside i18n_patterns, like the two documents below: the caller is a payment
+    # gateway configured with one fixed address, it sends no Accept-Language and it
+    # would not follow the redirect a language prefix needs. A redirect would also lose
+    # the POST body, which is the request.
+    path("payments/webhook/", payment_webhook, name="payment-webhook"),
     # Both outside i18n_patterns. A sitemap is one document covering every language --
     # it names the three versions of an address as alternates of each other -- and
     # robots.txt has one home a crawler looks for, at the root and nowhere else.
@@ -43,6 +49,7 @@ urlpatterns += i18n_patterns(
     path("", include("catalog.urls")),
     path("", include("cart.urls")),
     path("", include("orders.urls")),
+    path("", include("payments.urls")),
     path("account/", include("users.urls")),
     prefix_default_language=True,
 )
