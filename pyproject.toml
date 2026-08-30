@@ -120,3 +120,12 @@ source = ["src"]
 # Coverage of the test suite by itself is not a number that means anything: it only
 # dilutes the figure that does. Only production code is measured.
 omit = ["*/migrations/*", "*/settings/*", "*/wsgi.py", "*/asgi.py", "*/tests/*"]
+
+[tool.coverage.report]
+# The assignment asks for eighty. This gate is set near where the suite actually sits,
+# because a floor nineteen points below the real figure is not a floor: coverage could
+# rot from ninety-nine to eighty-one over a dozen changes and nothing would say a word.
+# What this catches is a change that stops testing something, not a change that adds a
+# line nobody covered.
+fail_under = 95
+show_missing = true
