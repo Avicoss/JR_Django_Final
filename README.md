@@ -399,6 +399,11 @@ object storage -- its own bucket, with its own credential, never the media bucke
 browsers read without a signature. The manifest carries the reasoning; ADR 0016 carries
 the decision and what the dump does and does not contain.
 
+Dumps are kept for **thirty days**, as an object lifecycle rule on that bucket rather than
+a delete step in the Job -- a job that deletes backups needs a credential that can delete
+backups. Setting that rule, and deciding whether the bucket also refuses deletion outright,
+is part of creating the bucket; nothing in `deploy/` can do it.
+
 A restore is three things and not one, and a recovery that does only the first looks
 successful:
 

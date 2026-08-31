@@ -54,6 +54,19 @@ Retention is an object lifecycle rule on that bucket, not a delete loop in the J
 that deletes old dumps needs a credential that can delete dumps, which is the single power
 an attacker who reached this pod would most want.
 
+The period is **thirty days**, set by the owner. A nightly dump makes that thirty points to
+return to, which is what corruption noticed late actually needs -- the case that ends shops
+is not a database that fell over but a mistake found a fortnight after it was made. Thirty
+days is also short: a dump carries addresses, telephone numbers and everything anybody has
+ever bought, so every further month it is kept is another month it can be lost. The bound
+is as useful from above as from below.
+
+One thing this does not yet settle: whether the bucket refuses deletion. Without an object
+lock, whoever reaches the storage removes the dumps along with everything else, and thirty
+days becomes none at the moment they matter most. The Job is already denied the power to
+delete, for that reason; a lock on the bucket finishes the same argument and belongs with
+whoever creates it.
+
 And the part that makes any of it real: the restore is rehearsed rather than assumed.
 `scripts/restore-drill.sh` dumps a database with the same flags the CronJob uses, restores
 it into a scratch database, and proves the two are the same database -- the schema
