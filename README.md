@@ -8,7 +8,8 @@ and English; prices are in hryvnia.
 ## Stack
 
 Python 3.13 · Django 5.2 LTS · Django REST Framework · PostgreSQL 17 with psycopg 3 ·
-Redis for cache and sessions · Celery with a transactional outbox · HTMX and Alpine.js
+Redis for cache and sessions · PgBouncer in transaction mode in front of the database
+· Celery with a transactional outbox · HTMX and Alpine.js
 on the storefront · MinIO for object storage · Docker Compose for local development.
 
 Dependencies are managed with `uv` and locked in `uv.lock`. Linting and formatting run
@@ -22,10 +23,16 @@ Docker and Docker Compose are the only prerequisites.
 docker compose up
 ```
 
-That starts the application, PostgreSQL, Redis, a Celery worker, the Celery beat
-scheduler, MinIO for object storage and Mailpit for outgoing mail. Migrations are
+That starts the application, PostgreSQL, PgBouncer, Redis, a Celery worker, the Celery
+beat scheduler, MinIO for object storage and Mailpit for outgoing mail. Migrations are
 applied and the translation catalogues compiled on every boot, so a fresh clone needs no
 manual step.
+
+Every process reaches PostgreSQL through PgBouncer, in transaction mode, locally exactly
+as in production. That is not a performance setting: transaction pooling changes what a
+database connection promises between transactions, and the application's settings are
+written against the changed promise. Running it anywhere else would leave that untested.
+See `docs/adr/0015-pgbouncer-in-transaction-mode.md`.
 
 | Service | Address |
 |---|---|
@@ -35,11 +42,21 @@ manual step.
 | API schema | http://localhost:8000/api/schema/ |
 | Mailpit — captured mail | http://localhost:8025 |
 | MinIO console | http://localhost:9001 |
-| PostgreSQL | localhost:55432 |
+| PostgreSQL, through PgBouncer | localhost:56432 |
+| PostgreSQL, directly | localhost:55432 |
 | Redis | localhost:56379 |
 
 The database and Redis are published on non-default ports so they do not collide with a
-local installation.
+local installation. Both database ports lead to the same PostgreSQL; 56432 is the one the
+application uses, and 55432 is there for the one thing a transaction pooler cannot carry
+-- `CREATE DATABASE`, which cannot run inside a transaction.
+
+PgBouncer's own admin console answers the questions worth asking of a pooler:
+
+```
+docker compose exec pgbouncer psql -c 'SHOW POOLS'
+docker compose exec pgbouncer psql -c 'SHOW STATS'
+```
 
 No mail leaves the machine: Mailpit accepts everything the shop sends — order
 confirmations, payment receipts, password resets — and shows it at the address above.
@@ -170,8 +187,15 @@ docker compose exec web python manage.py makemigrations --check --dry-run
 docker compose exec web python manage.py spectacular --fail-on-warn --file /dev/null
 ```
 
-The test suite runs against PostgreSQL, so it needs the stack up. Coverage is reported
-by `pytest-cov` and the run fails below 95 percent. The same six checks run in GitHub
+The test suite runs against PostgreSQL through PgBouncer, so it needs the stack up.
+Coverage is reported by `pytest-cov` and the run fails below 95 percent.
+
+Each run drops the previous run's test database and builds a new one. Django does that
+itself normally, but its teardown `DROP DATABASE` cannot work behind a pooler holding
+server connections to that database, so the drop is done at the start of the run instead,
+with `FORCE`, by `src/conftest.py`. Nothing is carried over between runs -- several tests use
+`transaction=True`, which truncates every table including the staff roles a data migration
+writes. The same six checks run in GitHub
 Actions on every push to `main` or `develop` and on every pull request
 (`.github/workflows/ci.yml`).
 
@@ -218,11 +242,11 @@ of the same services — neither reimplements a rule the other already has.
 
 ## Design decisions
 
-`docs/adr/` holds fourteen architecture decision records. Each states the problem, the
+`docs/adr/` holds fifteen architecture decision records. Each states the problem, the
 decision and what it costs, so that a decision can be argued with on its reasons rather
 than rediscovered from the code. Read the record before changing what it settles.
 
-Three are worth knowing before reading the code:
+Four are worth knowing before reading the code:
 
 **The cart lives in the database, not in the session** (ADR 0002). The session holds
 only a token pointing at it.
@@ -231,6 +255,12 @@ only a token pointing at it.
 integer and writing it back sells the last unit twice under concurrent checkouts, and
 gives no way to explain a wrong number afterwards. Every operation that changes stock
 locks the row first.
+
+**The database is reached through PgBouncer in transaction mode** (ADR 0015). Server-side
+prepared statements and server-side cursors are both off, in `base.py` and therefore
+everywhere, because neither survives a connection handed to a different transaction. Row
+locking is unaffected: a transaction is never split across server connections, so
+`select_for_update()` inside `transaction.atomic()` means what it has always meant.
 
 **Side effects go through a transactional outbox** (ADR 0004). Confirmation mail and
 payment notifications are written to a table inside the same transaction as the business
@@ -259,11 +289,17 @@ manifests as the only remaining work. `docs/adr/0007-stateless-application.md`.
 
 `deploy/` holds the Kubernetes manifests for the three application processes --
 gunicorn (`web`), the Celery worker (`worker`) and the Celery beat scheduler
-(`beat`) -- plus a migration Job, config, secrets, an HPA and a PodDisruptionBudget
-for `web` and `worker`. PostgreSQL, Redis and object storage are not deployed by
-anything here: they are managed services or existing cluster infrastructure, reached
-through `DATABASE_URL`, `REDIS_URL` and the `AWS_S3_*` variables in
-`deploy/base/configmap.yaml` and `deploy/base/secret.yaml`.
+(`beat`) -- plus the PgBouncer they reach PostgreSQL through, a migration Job, config,
+secrets, an HPA for `web` and `worker`, and a PodDisruptionBudget for all three.
+PostgreSQL, Redis and object storage are not deployed by anything here: they are
+managed services or existing cluster infrastructure, reached through `DATABASE_URL`,
+`REDIS_URL` and the `AWS_S3_*` variables in `deploy/base/configmap.yaml` and
+`deploy/base/secret.yaml`.
+
+PgBouncer is the one piece of infrastructure that does ship with the application, because
+what it promises a transaction is something the application's settings are written
+against. `DATABASE_URL` names its Service; the PostgreSQL instance is named once, in
+`deploy/base/pgbouncer-configmap.yaml`, and no application pod is told where it is.
 
 It is organised as a kustomize base plus one overlay:
 
@@ -298,6 +334,8 @@ A Job is immutable once created, so a second rollout needs
 
 `deploy/base/configmap.yaml` carries the connection-budget arithmetic behind the
 replica counts and HPA limits, and the reasoning behind `DJANGO_TRUSTED_PROXY_COUNT`.
+That budget now has two halves: connections into PgBouncer, which grow with the pod
+count, and connections PgBouncer opens to PostgreSQL, which do not.
 `deploy/base/migrate-job.yaml` and `deploy/base/beat-deployment.yaml` carry the
 reasoning for the migration Job's place in a rollout and for beat's single replica.
 Read those comments before changing the numbers next to them.

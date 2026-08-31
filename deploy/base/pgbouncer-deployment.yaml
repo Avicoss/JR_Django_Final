@@ -1,0 +1,119 @@
+# PgBouncer, in transaction mode, between the three application processes and
+# PostgreSQL. Every one of them reaches the database through pgbouncer-service.yaml
+# and none of them by any other route: DATABASE_URL in secret.yaml names this
+# Service, and nothing in the application knows the real instance's address.
+#
+# Two replicas, and the number matters twice over. It is what stops the pooler being
+# the single thing whose loss takes the whole shop down -- a one-replica Deployment
+# has a gap on every node drain and every rollout -- and it is a multiplier on the
+# server side of the connection budget in configmap.yaml, because each replica keeps
+# a pool of its own and knows nothing of the other's. Changing it means redoing that
+# arithmetic.
+#
+# No HPA. What a pooler is for is holding the server side of the budget still while
+# the client side grows, so scaling it with load would undo the thing it was added
+# to do; and PgBouncer is a single-threaded event loop whose ceiling is far above
+# what this shop's traffic asks of it.
+#
+# PgBouncer reads its configuration once, at startup, and a ConfigMap change does not
+# restart the pods that mounted it. A change to pgbouncer-configmap.yaml therefore
+# has to be followed by `kubectl rollout restart deployment/pgbouncer`, or the pooler
+# goes on running pool sizes the connection budget no longer describes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer
+  labels:
+    app.kubernetes.io/name: pgbouncer
+    app.kubernetes.io/part-of: klev
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Same shape as web and worker, and for a sharper reason: every application
+      # process reaches PostgreSQL through this Deployment, so a moment with fewer
+      # pods than the PDB promises is a moment the whole shop is degraded.
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pgbouncer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pgbouncer
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      # A pod told to stop must not cut off a transaction that is mid-flight; the
+      # client would see a connection reset where the database had already begun
+      # writing. This is above the 30 seconds a request can take and well under the
+      # 300 seconds a Celery task can (CELERY_TASK_TIME_LIMIT in base.py) -- a task
+      # that long is holding no single transaction open for all of it.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: pgbouncer
+          # Pinned to a patch release rather than a floating tag, matching
+          # docker-compose.yml: max_prepared_statements changed its default between
+          # PgBouncer versions, and this deployment's correctness argument rests on
+          # it being what pgbouncer-configmap.yaml says.
+          image: edoburu/pgbouncer:v1.25.2-p0
+          # The image's entrypoint writes a configuration file out of environment
+          # variables when it does not find one. Ours is mounted, so PgBouncer is
+          # started against it directly.
+          command: ["pgbouncer"]
+          args: ["/etc/pgbouncer/pgbouncer.ini"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          ports:
+            - name: postgres
+              containerPort: 6432
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pgbouncer/pgbouncer.ini
+              subPath: pgbouncer.ini
+              readOnly: true
+            - name: auth
+              mountPath: /etc/pgbouncer/userlist.txt
+              subPath: userlist.txt
+              readOnly: true
+          # A TCP probe and not a query. Both probes here have to answer without
+          # reaching PostgreSQL, for the reason web-deployment.yaml gives about its
+          # own: a probe that queries the database turns one bad minute for the
+          # database into every pooler pod being restarted at once, which is how a
+          # dependency's outage becomes a total one. What is being asked is whether
+          # this process is listening, and that is what this asks.
+          readinessProbe:
+            tcpSocket:
+              port: postgres
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: postgres
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          # Small on purpose. PgBouncer is a single-threaded event loop holding
+          # buffers, not a runtime: what it needs scales with connection count, and
+          # max_client_conn (100) and max_db_connections (15) are both small.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+      volumes:
+        - name: config
+          configMap:
+            name: pgbouncer-config
+        - name: auth
+          secret:
+            secretName: pgbouncer-secrets

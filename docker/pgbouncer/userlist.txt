@@ -1,0 +1,4 @@
+; auth_type is plain (pgbouncer.ini), so this is the password itself and not a
+; verifier. These are the local Compose credentials and nothing else; a real
+; deployment authenticates through auth_query and never reads this file.
+"shop" "shop"

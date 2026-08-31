@@ -125,6 +125,45 @@ TEMPLATES = [
 DATABASES = {"default": env.db("DATABASE_URL")}
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DJANGO_DB_CONN_MAX_AGE", default=60)
 
+# Everything below is what PgBouncer in transaction mode costs, and it is set here
+# rather than in production.py on purpose: development, the test suite and CI all
+# run through the same pooler (docker-compose.yml, .github/workflows/ci.yml), so a
+# setting that only production applied would be a setting nothing ever tested.
+# Neither of these is a pooler-only precaution -- against PostgreSQL directly they
+# give up an optimisation and change nothing else -- so there is no environment that
+# wants them off, and therefore no switch to turn them off with.
+#
+# A transaction pooler hands the next transaction whichever server connection is
+# free, so anything a connection remembers between transactions is remembered by the
+# wrong one.
+#
+# psycopg 3 prepares a query server-side once it has seen the same text
+# prepare_threshold (5) times, and names it on that server connection. The next
+# execution lands wherever the pooler sends it and fails with
+#   prepared statement "_pg3_0" does not exist
+# -- intermittently, under load, once a code path is hot enough to have been prepared
+# at all.
+#
+# This line is not what prevents that today, and saying otherwise would be worth
+# nothing to the next reader: Django's psycopg 3 backend already overrides
+# prepare_threshold to None, in get_connection_params, for this exact reason, and its
+# default client-side binding never reaches psycopg's prepared-statement path at all.
+# What the line does is state the value where OPTIONS is edited, so that adding
+# server_side_binding here -- which is the one change that would arm the failure --
+# happens next to the reason not to. tests/test_connection_pooling.py provokes the
+# failure on a connection configured that way, and holds the real one to this.
+DATABASES["default"]["OPTIONS"] = {"prepare_threshold": None}
+
+# This one is load-bearing on its own: without it, QuerySet.iterator() declares a
+# named cursor, the pooler moves the connection between chunks, and the next FETCH
+# fails with
+#   cursor "_django_curs_..." does not exist
+# Django's documentation requires the setting with a transaction pooler. Iteration
+# then buffers client side instead, which the two management commands using
+# .iterator() (catalog.seed_catalog, core.seed_benchmark) can afford: neither streams
+# a result set large enough to care.
+DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REDIS_URL = env("REDIS_URL")

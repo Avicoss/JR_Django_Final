@@ -1,4 +1,4 @@
-"""Production settings: pooled database connections, HTTPS enforced, Sentry enabled."""
+"""Production settings: HTTPS enforced, Sentry enabled, the placeholder secret refused."""
 
 import sentry_sdk
 from django.core.exceptions import ImproperlyConfigured
@@ -15,18 +15,13 @@ if SECRET_KEY == EXAMPLE_SECRET_KEY:
         "Generate a unique key for this deployment before starting the application."
     )
 
-# A pool is per-process, so persistent connections must be off or they fight each other.
-# TODO(infra-pgbouncer): drop this pool when PgBouncer lands in task 8.3 -- two pooling
-# layers multiply the connection count. PgBouncer in transaction mode also requires
-# psycopg to run with prepare_threshold=None, or server-side prepared statements break
-# on reused connections.
-DATABASES["default"]["CONN_MAX_AGE"] = 0
-DATABASES["default"]["OPTIONS"] = {
-    "pool": {
-        "min_size": env.int("DJANGO_DB_POOL_MIN", default=2),
-        "max_size": env.int("DJANGO_DB_POOL_MAX", default=10),
-    },
-}
+# Nothing about the database is configured here any more. PgBouncer owns pooling now
+# (deploy/base/pgbouncer-deployment.yaml), and the psycopg pool that used to stand in
+# for it is gone: a per-process pool behind a pooler multiplies server connections
+# instead of reducing them, which is the opposite of why PgBouncer is in front. What
+# base.py sets -- prepare_threshold, DISABLE_SERVER_SIDE_CURSORS, CONN_MAX_AGE from
+# the environment -- is what production runs, unchanged, and is what the suite runs
+# against too.
 
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
