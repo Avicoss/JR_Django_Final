@@ -1,5 +1,7 @@
 """Read queries over the catalogue."""
 
+from collections import defaultdict
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from django.conf import settings
@@ -139,6 +141,14 @@ def list_newest_products(limit: int) -> QuerySet[Product]:
     Price and availability are annotated rather than walked through the relations: a
     grid of cards reading `product.variants` and then `variant.stock` is the N+1 this
     page would be judged by, and both answers are one aggregate over the variants.
+
+    `active_variant_count` and `single_variant_sku` carry the same meaning they do in
+    `_with_catalog_annotations`, computed here through the join this function already
+    pays for rather than a second subquery: with `variants__price` already joined for
+    `min_price`, an extra aggregate over the same alias adds a column, not a query.
+    `single_variant_sku` reads as Min rather than a plain lookup because an aggregate is
+    what a GROUP BY query can return per product; it is only ever one row wide when
+    active_variant_count is 1, which is the only time a template reads it.
     """
     # Asked through the variant rather than through inventory.StockItem so that the
     # catalogue keeps reading its own models; the join is the same either way.
@@ -159,6 +169,8 @@ def list_newest_products(limit: int) -> QuerySet[Product]:
             min_price=Min("variants__price", filter=active_variant),
             max_price=Max("variants__price", filter=active_variant),
             has_stock=Exists(sellable),
+            active_variant_count=Count("variants", filter=active_variant, distinct=True),
+            single_variant_sku=Min("variants__sku", filter=active_variant),
         )
         .order_by("-created_at", "-id")
     )
@@ -179,12 +191,18 @@ def filter_by_category_subtree(
 
 
 def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
-    """Price range and availability, as correlated subqueries over `products`.
+    """Price range, availability and variant count, as correlated subqueries.
 
     Shared between the catalogue listing and search results, so that the filters, the
     sort keys and the paginator behave identically over either: both need `min_price`
     to filter and sort on and `has_stock` to filter on. Demand (`ordered_quantity`) is
     deliberately not here -- see _with_popularity below.
+
+    `active_variant_count` and `single_variant_sku` exist for the card's add-to-cart
+    control (ADR 0009: the variant, not the product, is what a customer adds), so a
+    template can tell a one-variant product from one that needs the product page to
+    choose on without ever touching `product.variants` -- which is the query per card
+    this function's docstring already warns a join would cost.
 
     Every derived value is a correlated subquery and not a join with GROUP BY. A join
     over the variants multiplies the product row, which the paginator would then count
@@ -194,9 +212,9 @@ def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
     """
     active_variants = ProductVariant.objects.filter(product=OuterRef("pk"), is_active=True)
 
-    def over_active_variants(aggregate: Min | Max) -> Subquery:
+    def over_active_variants(aggregate: Count | Min | Max) -> Subquery:
         return Subquery(
-            active_variants.order_by().values("product").annotate(price=aggregate).values("price")
+            active_variants.order_by().values("product").annotate(value=aggregate).values("value")
         )
 
     sellable = active_variants.filter(stock__quantity_on_hand__gt=F("stock__quantity_reserved"))
@@ -208,6 +226,12 @@ def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
             min_price=over_active_variants(Min("price")),
             max_price=over_active_variants(Max("price")),
             has_stock=Exists(sellable),
+            active_variant_count=over_active_variants(Count("id")),
+            # Sliced to one row so a product with several variants cannot make the
+            # subquery return more than one -- Postgres would refuse the whole query,
+            # not just this column. The row it picks is only ever read by the template
+            # when active_variant_count says there is exactly one to pick from.
+            single_variant_sku=Subquery(active_variants.order_by("sku").values("sku")[:1]),
         )
     )
 
@@ -288,9 +312,50 @@ def list_filter_brands() -> QuerySet[Brand]:
     return Brand.objects.active()
 
 
-def list_filter_categories() -> QuerySet[Category]:
-    """The whole active tree, in tree order, for the category select."""
-    return Category.objects.active()
+@dataclass
+class CategoryNode:
+    """A tree row as the sidebar renders it: the category plus the two flags a
+    <details> section needs, computed once here instead of re-derived in the template.
+    """
+
+    category: Category
+    is_current: bool
+    children: list["CategoryNode"] = field(default_factory=list)
+    is_open: bool = False
+
+
+def list_catalog_category_tree(current: Category | None) -> list[CategoryNode]:
+    """The two-level tree the catalogue sidebar browses: five root branches, each
+    carrying its own children.
+
+    One query for the whole tree, not the five a template calling get_children() on
+    every root would spend: a child's path is its parent's path with one more
+    steplen-wide segment appended, so grouping by that prefix in Python is the same
+    grouping get_children() would have asked the database for, one root at a time.
+    Nothing beyond depth 2 is read -- the catalogue this selector serves is two levels
+    deep, and a third level would need its own pass, not a deeper filter here.
+
+    `current` is the category the page is already showing -- the view resolved it from
+    the URL slug before this selector ever runs, so marking a node against it costs
+    nothing further. Every node gets `is_current`; every root also gets `is_open`, true
+    for the branch holding `current` so the template only ever reads a flag instead of
+    repeating the path arithmetic that produced it.
+    """
+    categories = list(Category.objects.active().filter(depth__lte=2))
+    children_by_parent_path: dict[str, list[CategoryNode]] = defaultdict(list)
+    roots: list[CategoryNode] = []
+    for category in categories:
+        is_current = current is not None and category.pk == current.pk
+        node = CategoryNode(category=category, is_current=is_current)
+        if category.depth == 1:
+            roots.append(node)
+        else:
+            children_by_parent_path[category.path[: -Category.steplen]].append(node)
+    for root in roots:
+        children = children_by_parent_path[root.category.path]
+        root.children = children
+        root.is_open = root.is_current or any(child.is_current for child in children)
+    return roots
 
 
 def list_child_categories(category: Category) -> QuerySet[Category]:

@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -38,6 +39,22 @@ def _stocked_product(price: str = "1000.00", quantity: int = 5, **kwargs: Any) -
 def _listed_ids(response: Any) -> list[int]:
     products: list[Product] = list(response.context["products"])
     return [product.pk for product in products]
+
+
+def _filter_section_open(body: str, summary_text: str) -> bool:
+    """Whether the <details> holding `summary_text` as its <summary> carries `open`.
+
+    Matched on the summary's own text rather than on position, so the test does not
+    care which section comes first in the markup -- only that the group named by this
+    heading is the one being asked about.
+    """
+    match = re.search(
+        rf'<details class="filter-group"([^>]*)>\s*<summary class="filter-label">'
+        rf"{re.escape(summary_text)}</summary>",
+        body,
+    )
+    assert match is not None, f"no <details> section found for {summary_text!r}"
+    return "open" in match.group(1)
 
 
 def _walk_every_page(client: Client, url: str, query: dict[str, str]) -> list[int]:
@@ -170,6 +187,36 @@ def test_a_product_with_several_variants_is_listed_once_under_a_price_filter(
 
     assert _listed_ids(response) == [product.pk]
     assert response.context["paginator"].count == 1
+
+
+def test_a_single_variant_product_is_annotated_with_its_sku(client: Client) -> None:
+    """The card's add-to-cart control reads this instead of walking product.variants."""
+    product = _stocked_product()
+    only_variant = product.variants.get()
+
+    listed = client.get(LISTING).context["products"][0]
+
+    assert listed.active_variant_count == 1
+    assert listed.single_variant_sku == only_variant.sku
+
+
+def test_a_multi_variant_product_is_annotated_with_its_variant_count(client: Client) -> None:
+    product = _stocked_product()
+    ProductVariantFactory.create(product=product, price=Decimal("1200.00"))
+    ProductVariantFactory.create(product=product, price=Decimal("1500.00"))
+
+    listed = client.get(LISTING).context["products"][0]
+
+    assert listed.active_variant_count == 3
+
+
+def test_a_withdrawn_variant_does_not_count_towards_active_variant_count(client: Client) -> None:
+    product = _stocked_product()
+    ProductVariantFactory.create(product=product, price=Decimal("1200.00"), is_active=False)
+
+    listed = client.get(LISTING).context["products"][0]
+
+    assert listed.active_variant_count == 1
 
 
 def test_the_stated_count_is_the_number_of_products_the_catalogue_really_has(
@@ -341,6 +388,25 @@ def test_the_listing_keeps_its_query_count_flat_under_every_other_sort(
         client.get(LISTING, {"sort": sort_key})
 
 
+def test_the_listing_keeps_its_query_count_flat_as_variants_per_product_grow(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    """active_variant_count and single_variant_sku are correlated subqueries too.
+
+    Unlike the tests above, which scale the number of products, this one holds the
+    product count at one and grows the number of variants under it -- the shape of the
+    N+1 a card reading product.variants in the template would have been judged by.
+    """
+    product = _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING)
+
+    for _ in range(10):
+        ProductVariantFactory.create(product=product, price=Decimal("1200.00"))
+    with django_assert_num_queries(6):
+        client.get(LISTING)
+
+
 def test_the_listing_keeps_its_query_count_flat_under_a_brand_filter(
     client: Client, django_assert_num_queries: DjangoAssertNumQueries
 ) -> None:
@@ -480,3 +546,65 @@ def test_the_site_navigation_points_at_the_category_pages(client: Client) -> Non
     assert reverse("catalog:category", args=["reels"]) in body
     assert reverse("catalog:product-list") in body
     assert 'href="#"' not in body
+
+
+def test_no_filter_section_opens_without_a_filter_applied(client: Client) -> None:
+    body = client.get(LISTING).content.decode()
+
+    assert not _filter_section_open(body, "Price, ₴")
+    assert not _filter_section_open(body, "Brand")
+    assert not _filter_section_open(body, "Availability")
+
+
+def test_the_price_section_opens_when_a_price_filter_is_applied(client: Client) -> None:
+    body = client.get(LISTING, {"price_min": "100"}).content.decode()
+
+    assert _filter_section_open(body, "Price, ₴")
+    assert not _filter_section_open(body, "Brand")
+    assert not _filter_section_open(body, "Availability")
+
+
+def test_the_price_section_opens_when_the_form_rejects_an_invalid_price(client: Client) -> None:
+    """The section holding the value has to stay visible, or the rejection is invisible too."""
+    body = client.get(LISTING, {"price_min": "not-a-number"}).content.decode()
+
+    assert _filter_section_open(body, "Price, ₴")
+
+
+def test_the_brand_section_opens_when_a_brand_filter_is_applied(client: Client) -> None:
+    BrandFactory.create(name="Shimano", slug="shimano")
+
+    body = client.get(LISTING, {"brand": "shimano"}).content.decode()
+
+    assert _filter_section_open(body, "Brand")
+    assert not _filter_section_open(body, "Price, ₴")
+
+
+def test_the_availability_section_opens_when_the_in_stock_box_is_ticked(client: Client) -> None:
+    body = client.get(LISTING, {"in_stock": "on"}).content.decode()
+
+    assert _filter_section_open(body, "Availability")
+    assert not _filter_section_open(body, "Price, ₴")
+
+
+def test_an_unticked_availability_box_leaves_its_section_closed(client: Client) -> None:
+    """The same trap keep_only_in_stock guards against: "" cleans to False, not open."""
+    body = client.get(LISTING, {"in_stock": ""}).content.decode()
+
+    assert not _filter_section_open(body, "Availability")
+
+
+def test_the_listing_query_count_does_not_grow_with_the_number_of_categories(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    """The sidebar's category tree is one query for the whole tree, not one per branch."""
+    _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING)
+
+    for index in range(5):
+        root = CategoryFactory.create(name=f"Root {index}")
+        for child_index in range(3):
+            CategoryFactory.create(name=f"Root {index} child {child_index}", parent=root)
+    with django_assert_num_queries(6):
+        client.get(LISTING)

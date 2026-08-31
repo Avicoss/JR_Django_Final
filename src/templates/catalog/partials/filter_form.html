@@ -16,8 +16,16 @@
     {{ product_filter.form.sort }}
   </div>
 
-  <fieldset class="filter-group">
-    <legend class="filter-label">{% translate "Price, ₴" %}</legend>
+  {# Sort sits outside the collapsible sections: it always carries a value -- #}
+  {# ProductFilter.__init__ defaults it in -- so "open the section holding a value" #}
+  {# would just pin it open all the time, for no benefit. ProductFilter's own #}
+  {# docstring already treats it apart from "price range, brand and availability". #}
+
+  {# A section holding a value the customer bound opens on load, so a narrowed listing #}
+  {# never hides the reason it is narrow. .value() reads what was submitted, even a #}
+  {# figure the form goes on to reject below, so the section holding the error opens too. #}
+  <details class="filter-group" {% if product_filter.form.price_min.value or product_filter.form.price_max.value %}open{% endif %}>
+    <summary class="filter-label">{% translate "Price, ₴" %}</summary>
     <div class="price-range">
       <label class="visually-hidden" for="{{ product_filter.form.price_min.id_for_label }}">{% translate "Price from" %}</label>
       {{ product_filter.form.price_min }}
@@ -29,22 +37,31 @@
     {# would widen back out with nothing said about why. #}
     {{ product_filter.form.price_min.errors }}
     {{ product_filter.form.price_max.errors }}
-  </fieldset>
+  </details>
 
-  <fieldset class="filter-group">
-    <legend class="filter-label">{% translate "Brand" %}</legend>
-    <div class="checkbox-list">
-      {% for option in product_filter.form.brand %}
-        <label class="checkbox-option" translate="no">{{ option.tag }} <span>{{ option.choice_label }}</span></label>
-      {% endfor %}
-    </div>
-  </fieldset>
+  <details class="filter-group" {% if product_filter.form.brand.value %}open{% endif %}>
+    <summary class="filter-label">{% translate "Brand" %}</summary>
+    <fieldset>
+      {# Visually hidden: the summary above already carries "Brand" as the visible, #}
+      {# clickable heading, and repeating it as a legend would be the same word twice #}
+      {# on the page. The legend still gives a screen reader the context "Brand" ahead #}
+      {# of each of the thirty-two checkboxes, which their own label -- a bare brand #}
+      {# name -- does not carry on its own. #}
+      <legend class="visually-hidden">{% translate "Brand" %}</legend>
+      <div class="checkbox-list">
+        {% for option in product_filter.form.brand %}
+          <label class="checkbox-option" translate="no">{{ option.tag }} <span>{{ option.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </details>
 
-  <div class="filter-group">
+  <details class="filter-group" {% if product_filter.form.in_stock.value %}open{% endif %}>
+    <summary class="filter-label">{% translate "Availability" %}</summary>
     <label class="checkbox-option">
       {{ product_filter.form.in_stock }} <span>{% translate "In stock only" %}</span>
     </label>
-  </div>
+  </details>
 
   <div class="filter-actions">
     <button class="button button--primary" type="submit">{% translate "Apply" %}</button>

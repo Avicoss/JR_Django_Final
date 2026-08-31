@@ -55,11 +55,43 @@
                    href="{% url 'catalog:product-list' %}{% querystring page=None %}"
                    {% if not category %}aria-current="page"{% endif %}>{% translate "All tackle" %}</a>
               </li>
-              {% for option in filter_categories %}
+              {% for root in category_tree %}
                 <li>
-                  <a class="category-tree__link category-tree__link--depth{{ option.depth }}{% if option.pk == category.pk %} category-tree__link--current{% endif %}"
-                     href="{% url 'catalog:category' option.slug %}{% querystring page=None %}"
-                     {% if option.pk == category.pk %}aria-current="page"{% endif %}>{{ option.name }}</a>
+                  {# The row's own link, always present and always visible: a branch is #}
+                  {# a real category with products of its own, and the toggle below does #}
+                  {# not stand in for it. Putting the two in one control -- a link inside #}
+                  {# the summary -- read as a single row to a screen reader and swallowed #}
+                  {# every click as a navigation instead of a toggle; caught by testing #}
+                  {# the running page, not by reading the markup. #}
+                  <a class="category-tree__link{% if root.is_current %} category-tree__link--current{% endif %}"
+                     href="{% url 'catalog:category' root.category.slug %}{% querystring page=None %}"
+                     {% if root.is_current %}aria-current="page"{% endif %}>{{ root.category.name }}</a>
+                  {% if root.children %}
+                    {# is_open, computed in catalog.selectors.list_catalog_category_tree #}
+                    {# against the category the view already resolved: the branch the #}
+                    {# customer is standing in opens on load, same rule as the filters. #}
+                    <details class="category-tree__branch"{% if root.is_open %} open{% endif %}>
+                      {# The summary's own text names what it does -- expose the #}
+                      {# subcategories -- so it needs no separate accessible name. #}
+                      <summary class="category-tree__branch-toggle">
+                        <svg class="category-tree__branch-icon" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                             stroke-linejoin="round" aria-hidden="true" focusable="false">
+                          <path d="M9 6l6 6-6 6"></path>
+                        </svg>
+                        {% blocktranslate count counter=root.children|length %}{{ counter }} subcategory{% plural %}{{ counter }} subcategories{% endblocktranslate %}
+                      </summary>
+                      <ul>
+                        {% for child in root.children %}
+                          <li>
+                            <a class="category-tree__link category-tree__link--depth2{% if child.is_current %} category-tree__link--current{% endif %}"
+                               href="{% url 'catalog:category' child.category.slug %}{% querystring page=None %}"
+                               {% if child.is_current %}aria-current="page"{% endif %}>{{ child.category.name }}</a>
+                          </li>
+                        {% endfor %}
+                      </ul>
+                    </details>
+                  {% endif %}
                 </li>
               {% endfor %}
             </ul>
