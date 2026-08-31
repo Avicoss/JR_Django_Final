@@ -1,0 +1,80 @@
+# gunicorn, behind web-service.yaml and ingress.yaml. Replica count is a starting
+# point only -- web-hpa.yaml owns it after the first rollout.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: klev
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Never serve with fewer pods than the PDB below already promises; the surge
+      # pod buys the headroom instead of a temporary dip in capacity.
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: web
+          # Placeholder; overlays/production pins this through the images:
+          # transformer in its kustomization.yaml.
+          image: ghcr.io/klev-shop/web:base-placeholder
+          securityContext:
+            allowPrivilegeEscalation: false
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: shop-config
+            - secretRef:
+                name: shop-secrets
+          # Neither probe queries PostgreSQL, Redis or object storage (decision:
+          # neither probe touches the database). /metrics renders django-prometheus's
+          # in-process registry -- it answers as long as the WSGI process is up and
+          # Django loaded, with no call to a shared dependency, so one bad minute for
+          # the database cannot take every pod out of the Service at once and turn a
+          # dependency's outage into a total one. It is the same endpoint
+          # docker-compose.yml already waits on for the web service's own
+          # healthcheck. It is deliberately not on the public Ingress (see
+          # ingress.yaml); these probes reach it by hitting the pod directly, which
+          # bypasses the Ingress and the Service entirely.
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /metrics
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            # More lenient than readiness on purpose: restarting a pod is
+            # disruptive, so liveness only acts on a sustained failure, not a single
+            # slow response readiness would already have pulled the pod out for.
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 300m
+              memory: 384Mi
+            limits:
+              cpu: 750m
+              memory: 768Mi

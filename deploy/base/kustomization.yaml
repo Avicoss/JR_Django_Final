@@ -1,0 +1,26 @@
+# Base manifests for the three application processes (web, worker, beat), the
+# migration Job, and everything they read configuration from. Nothing here deploys
+# PostgreSQL, Redis or object storage -- those are managed services or existing
+# cluster infrastructure, reached through DATABASE_URL, REDIS_URL and the AWS_S3_*
+# variables in configmap.yaml / secret.yaml, not through anything this directory
+# creates.
+#
+# This is a base, not a deployable target on its own: the hostnames, the image
+# reference and the allowed-hosts list below are all obviously-placeholder values.
+# overlays/production is where a real deployment fills them in.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - configmap.yaml
+  - secret.yaml
+  - web-deployment.yaml
+  - web-service.yaml
+  - web-hpa.yaml
+  - web-pdb.yaml
+  - worker-deployment.yaml
+  - worker-hpa.yaml
+  - worker-pdb.yaml
+  - beat-deployment.yaml
+  - migrate-job.yaml
+  - ingress.yaml

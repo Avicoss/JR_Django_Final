@@ -65,7 +65,8 @@ urlpatterns = [
     path("api/orders/", include("orders.api.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
-    # TODO(observability): keep /metrics off the public ingress in the k8s manifests.
+    # Kept off the public Ingress by routing, not by a flag here -- see the Exact
+    # match on /metrics in deploy/base/ingress.yaml.
     path("", include("django_prometheus.urls")),
 ]
 

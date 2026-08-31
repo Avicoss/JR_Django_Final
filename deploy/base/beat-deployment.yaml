@@ -1,0 +1,66 @@
+# The Celery scheduler. Exactly one of these may ever run: two schedulers fire every
+# periodic task twice -- the outbox dispatcher (ADR 0004) would publish each message
+# twice, and expire-pending-orders (base.py CELERY_BEAT_SCHEDULE) would race itself
+# releasing the same stock reservation. Two things enforce that, not one:
+#
+#   - replicas: 1, always. This is not something an HPA is attached to; there is
+#     deliberately no beat-hpa.yaml.
+#   - strategy: Recreate. A RollingUpdate briefly runs the old and the new pod
+#     together, which is the same two-schedulers problem for the seconds the
+#     rollout overlaps. Recreate tears down the old pod before starting the new one,
+#     trading a few seconds of no scheduler at all for never having two.
+#
+# No PodDisruptionBudget either: a PDB on a single-replica workload has nothing it
+# can ever satisfy other than refusing every voluntary disruption, which blocks a
+# node drain forever rather than protecting anything.
+#
+# No probe, matching docker-compose.yml, which defines none for this service either.
+# `celery inspect ping` (used for the worker's liveness probe) round-trips through
+# the worker side of the control bus and answers from a task-consuming process --
+# beat schedules, it does not consume, so that command has nothing to ask here.
+# Nothing else in this project has established what a meaningful health signal for
+# a scheduler looks like (a schedule file's mtime, say), and inventing one now would
+# be guessing at a mechanism this deployment has no evidence for. Single-replica
+# Recreate is what actually keeps this process safe; a liveness probe would only be
+# standing in for that guarantee, not adding to it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beat
+  labels:
+    app.kubernetes.io/name: beat
+    app.kubernetes.io/part-of: klev
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: beat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: beat
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: beat
+          image: ghcr.io/klev-shop/web:base-placeholder
+          command: ["celery"]
+          args: ["-A", "config", "beat", "--loglevel", "INFO"]
+          envFrom:
+            - configMapRef:
+                name: shop-config
+            - secretRef:
+                name: shop-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi

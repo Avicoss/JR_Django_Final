@@ -1,0 +1,62 @@
+# `manage.py migrate` as a Job, not an initContainer: an initContainer runs once per
+# pod, so web-hpa.yaml's multiple replicas would mean multiple concurrent `migrate`
+# runs against one database on every rollout. A Job runs it exactly once regardless
+# of how many web or worker pods are about to start.
+#
+# How this relates to the rollout: it does not, automatically. Plain kustomize has
+# no equivalent of a Helm pre-upgrade hook or an Argo CD sync wave to sequence a Job
+# ahead of a Deployment rollout, and building one is outside this task. The
+# migration has to finish, and the schema has to be settled, before new web or
+# worker pods start serving against it -- so a deployment applies this Job on its
+# own first and waits for it, and only then applies everything else:
+#
+#   kubectl apply -k <overlay> -l app.kubernetes.io/name=migrate
+#   kubectl wait --for=condition=complete job/migrate --timeout=300s -n <namespace>
+#   kubectl apply -k <overlay>
+#
+# See the README's deploying section for the full sequence. This also means the Job
+# name is static here on purpose, for kustomize to render cleanly and for the `-l`
+# selector above to find it -- but a Job is immutable once created, so a second
+# rollout has to `kubectl delete job migrate --ignore-not-found` (or apply under a
+# name that varies per release, which this base does not do) before applying again.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  labels:
+    app.kubernetes.io/name: migrate
+    app.kubernetes.io/part-of: klev
+spec:
+  # A failed migration must stop and be looked at, never be retried automatically
+  # against a schema that is now somewhere between the old state and the new one.
+  backoffLimit: 0
+  # Keeps a completed Job's pod around long enough to read its logs after the fact,
+  # then lets the cluster reclaim it instead of it sitting there forever.
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: migrate
+          image: ghcr.io/klev-shop/web:base-placeholder
+          command: ["python", "manage.py", "migrate", "--noinput"]
+          envFrom:
+            - configMapRef:
+                name: shop-config
+            - secretRef:
+                name: shop-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
