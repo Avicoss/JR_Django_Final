@@ -1,6 +1,10 @@
 {% load i18n %}
-{# Nothing on the card is clickable yet: the product page is task 2.3 and the cart is #}
-{# 3.1, and a control that does nothing is worse than no control. #}
+{# One link on the card, around the name, stretched over the whole card by the CSS. #}
+{# Not a second link around the image: two links to one destination is two stops for a #}
+{# screen reader and two tab stops for a keyboard, and the alt text already names the #}
+{# product the heading names. The card carried no link at all until the product page #}
+{# existed, and then for a long time after it did -- see catalog.tests.test_navigation, #}
+{# which is what now fails if a listing stops leading anywhere. #}
 <article class="product-card">
   <figure class="product-card__figure">
     {% with image=product.images.all|first %}
@@ -14,7 +18,9 @@
 
   <div class="product-card__body">
     {% if product.brand %}<p class="product-card__brand" translate="no">{{ product.brand.name }}</p>{% endif %}
-    <h3 class="product-card__name">{{ product.name }}</h3>
+    <h3 class="product-card__name">
+      <a class="product-card__link" href="{% url 'catalog:product-detail' product.slug %}">{{ product.name }}</a>
+    </h3>
     <p class="product-card__category">{{ product.category.name }}</p>
 
     <div class="product-card__footer">
