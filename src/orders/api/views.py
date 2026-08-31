@@ -64,8 +64,7 @@ from users.models import User
 # lost -- a body field would ask every caller to thread it through by hand. It is
 # required rather than defaulted on the server: a key place_order never saw twice gives
 # no protection, and generating one here when a caller omits the header would hide that
-# fact instead of refusing it (see .workspace/STATE.md's note on task 5.2 for the
-# alternatives this ruled out).
+# fact instead of refusing it.
 IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
 
 _IDEMPOTENCY_KEY_PARAMETER = OpenApiParameter(

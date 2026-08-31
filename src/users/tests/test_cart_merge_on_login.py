@@ -1,7 +1,7 @@
 """The anonymous-cart merge (cart.signals, ADR 0002) fires from django.contrib.auth's
 user_logged_in signal. This is not a test of the merge itself -- cart/tests/test_merge.py
 already covers the invariant -- it is a test that our login view still sends that
-signal, through the real form, the way task 4.0's handoff asked for.
+signal, through the real form, the way a customer actually reaches it.
 """
 
 import pytest

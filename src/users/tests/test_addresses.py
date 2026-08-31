@@ -242,9 +242,9 @@ def test_deleting_an_address_leaves_a_placed_order_reading_exactly_as_it_did(
 
 
 def test_deleting_the_default_address_leaves_the_checkout_working(client: Client) -> None:
-    """Nothing promotes a replacement default automatically (see .workspace/STATE.md):
-    the checkout still has to open and prefill from whatever Address.Meta.ordering
-    finds first once there is no default any more.
+    """Nothing promotes a replacement default automatically: the checkout still has to
+    open and prefill from whatever Address.Meta.ordering finds first once there is no
+    default any more.
     """
     customer = UserFactory.create()
     only_address = AddressFactory.create(user=customer, is_default=True, city="Lviv")

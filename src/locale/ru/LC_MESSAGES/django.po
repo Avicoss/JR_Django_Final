@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 02:42+0300\n"
+"POT-Creation-Date: 2026-08-31 06:42+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -211,17 +211,23 @@ msgstr "Запись инвентаризации"
 msgid ""
 "How many of each selected variant were counted on the shelf. What is "
 "recorded is the difference against the ledger, never the count itself."
-msgstr "Сколько единиц каждого выбранного варианта насчитано на полке. Записывается разница с журналом движений, а не само насчитанное количество."
+msgstr ""
+"Сколько единиц каждого выбранного варианта насчитано на полке. Записывается "
+"разница с журналом движений, а не само насчитанное количество."
 
 #: src/inventory/admin.py:247
 #, python-format
 msgid "%(count)d variant was already at that level, so nothing was recorded."
 msgid_plural ""
 "%(count)d variants were already at that level, so nothing was recorded."
-msgstr[0] "%(count)d вариант уже был на этом уровне, поэтому ничего не записано."
-msgstr[1] "%(count)d варианта уже были на этом уровне, поэтому ничего не записано."
-msgstr[2] "%(count)d вариантов уже были на этом уровне, поэтому ничего не записано."
-msgstr[3] "%(count)d варианта уже было на этом уровне, поэтому ничего не записано."
+msgstr[0] ""
+"%(count)d вариант уже был на этом уровне, поэтому ничего не записано."
+msgstr[1] ""
+"%(count)d варианта уже были на этом уровне, поэтому ничего не записано."
+msgstr[2] ""
+"%(count)d вариантов уже были на этом уровне, поэтому ничего не записано."
+msgstr[3] ""
+"%(count)d варианта уже было на этом уровне, поэтому ничего не записано."
 
 #: src/inventory/admin.py:319
 #, python-format
@@ -237,7 +243,9 @@ msgstr[3] "Запас обновлён для %(count)d варианта."
 msgid ""
 "%(sku)s was left alone: %(counted)d counted, but %(reserved)d are already "
 "reserved for open orders. Release those reservations first."
-msgstr "%(sku)s оставлен без изменений: насчитано %(counted)d, но %(reserved)d уже зарезервировано под открытые заказы. Сначала снимите эти резервы."
+msgstr ""
+"%(sku)s оставлен без изменений: насчитано %(counted)d, но %(reserved)d уже "
+"зарезервировано под открытые заказы. Сначала снимите эти резервы."
 
 #: src/inventory/forms.py:15
 msgid "Quantity received"
@@ -587,26 +595,6 @@ msgstr "Отделение перевозчика"
 msgid "Too many attempts"
 msgstr "Слишком много попыток"
 
-#: src/templates/429.html:4 src/templates/base.html:14
-#: src/templates/cart/detail.html:4 src/templates/catalog/product_detail.html:4
-#: src/templates/catalog/product_list.html:4
-#: src/templates/catalog/search_results.html:4 src/templates/home.html:7
-#: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
-#: src/templates/orders/history.html:4
-#: src/templates/partials/site_footer.html:31
-#: src/templates/users/account.html:4 src/templates/users/address_book.html:4
-#: src/templates/users/address_form.html:4 src/templates/users/login.html:4
-#: src/templates/users/password_change.html:4
-#: src/templates/users/password_change_done.html:4
-#: src/templates/users/password_reset.html:4
-#: src/templates/users/password_reset_complete.html:4
-#: src/templates/users/password_reset_confirm.html:4
-#: src/templates/users/password_reset_done.html:4
-#: src/templates/users/profile.html:4 src/templates/users/register.html:4
-#: src/templates/users/register_done.html:4
-msgid "Fishing tackle shop"
-msgstr "Магазин рыболовных снастей"
-
 #: src/templates/429.html:14
 msgid ""
 "You have sent this too many times in a short while. Wait a few minutes and "
@@ -920,6 +908,10 @@ msgstr "Фильтры"
 #: src/templates/emails/base.html:29
 msgid "This is an automated message; please do not reply to it."
 msgstr "Это автоматическое сообщение, не отвечайте на него."
+
+#: src/templates/home.html:7 src/templates/partials/site_footer.html:31
+msgid "Fishing tackle shop"
+msgstr "Магазин рыболовных снастей"
 
 #: src/templates/home.html:8
 msgid "Everything for the next cast"

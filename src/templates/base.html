@@ -11,7 +11,7 @@
     {# server sends no inline styles, and Alpine sets display through the CSSOM, which #}
     {# the policy does not govern. #}
     <meta name="htmx-config" content='{"includeIndicatorStyles":false,"attributesToSettle":["class","width","height"]}'>
-    <title>{% block title %}{% translate "Fishing tackle shop" %}{% endblock %}</title>
+    <title>{% block title %}{{ shop_name }}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{% translate "Rods, reels, lines and lures for spinning, feeder and float fishing." %}{% endblock %}">
     <meta name="theme-color" content="#0b2027">
     {# Supplied by catalog.seo.page_seo, and absent on a page that declares neither -- #}

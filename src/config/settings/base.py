@@ -22,6 +22,13 @@ CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 
 AUTH_USER_MODEL = "users.User"
 
+# The shop's name, in one place because it is rendered by every page title, the site
+# header, the site footer, the OpenAPI document and the From line of every message the
+# shop sends. It is a brand name: it is never passed through gettext and never becomes
+# a msgid. "Fishing tackle shop" is what the shop sells, not what it is called, and
+# stays where a description belongs -- the meta description and the home page.
+SHOP_NAME = "KLEV"
+
 INSTALLED_APPS = [
     "django_prometheus",
     # Ahead of django.contrib.admin: modeltranslation swaps the admin's forms and media
@@ -107,6 +114,9 @@ TEMPLATES = [
                 # And again: the cart counter sits in the site header, so every page
                 # that renders the header needs it and no view should have to remember.
                 "cart.context_processors.cart_counter",
+                # And again: the name in the header, the footer and every page title.
+                # Read from one setting so that a template cannot spell it a second way.
+                "core.context_processors.shop_name",
             ],
         },
     },
@@ -159,7 +169,7 @@ AUTHENTICATION_BACKENDS = [
 # reversal at the one place it is supposed to happen: inside request handling, under
 # that request's own language. checkout's @login_required (orders.views) is the
 # reason this exists at all -- task 3.3 shipped a checkout an anonymous customer could
-# reach but never pass, because nothing pointed LOGIN_URL anywhere (task 4.0 handoff).
+# reach but never pass, because nothing pointed LOGIN_URL anywhere.
 LOGIN_URL = "users:login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
@@ -255,7 +265,7 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=25)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="shop@example.com")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=f"{SHOP_NAME} <shop@example.com>")
 # Where orders.tasks.send_admin_order_notification writes. A shop with more than one
 # person watching orders is a mailing list at this address, not a setting that grows a
 # second name.
@@ -413,7 +423,7 @@ _API_DESCRIPTION = (
 )
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Fishing tackle shop API",
+    "TITLE": f"{SHOP_NAME} API",
     "DESCRIPTION": _API_DESCRIPTION,
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
