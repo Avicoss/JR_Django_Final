@@ -1,0 +1,11 @@
+{% load i18n %}{% translate "Still thinking it over?" %}
+
+{% translate "You left these in your cart. They are still here whenever you are ready." %}
+
+{% for line in lines %}- {{ line.item.variant.product.name }} ({{ line.item.variant.name }}) x{{ line.item.quantity }} -- {{ line.line_total.amount|floatformat:"0g" }} ₴
+{% endfor %}
+{% translate "Total" %}: {{ total.amount|floatformat:"0g" }} ₴
+
+{{ cart_url }}
+
+{% translate "Stop receiving these emails" %}: {{ opt_out_url }}

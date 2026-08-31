@@ -311,6 +311,16 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=f"{SHOP_NAME} <shop@examp
 # second name.
 SHOP_ADMIN_EMAIL = env("SHOP_ADMIN_EMAIL", default="admin@example.com")
 
+# Every other absolute link this project builds -- catalog.seo's canonical addresses,
+# users.services._queue_reset_email's reset link -- is built from request.build_absolute_
+# uri, which stays correct behind any host or CDN because it reads the request that is
+# actually being served. cart.tasks.send_abandoned_cart_email has no request behind it:
+# it runs from a schedule, publishing an outbox message a worker picks up on its own,
+# sometimes hours after the browser that left the cart full has gone. There is nothing
+# to read a host from, so the opt-out link in that one message is built against this
+# instead.
+SHOP_BASE_URL = env("SHOP_BASE_URL", default="http://localhost:8000")
+
 CELERY_BROKER_URL = f"{REDIS_URL}/0"
 CELERY_RESULT_BACKEND = f"{REDIS_URL}/0"
 CELERY_TASK_ACKS_LATE = True
@@ -335,6 +345,15 @@ CELERY_BEAT_SCHEDULE = {
     # is forbidden to sell while it is held, so the delay between the timeout expiring
     # and the goods returning to the shelf is time the shop is turning customers away.
     "expire-pending-orders": {"task": "orders.expire_pending_orders", "schedule": 60.0},
+    # Every thirty minutes: nothing is lost by waiting, unlike the reservation above, so
+    # there is no reason to run this once a minute. Thirty minutes is still a small slice
+    # of the four-hour window a cart has to sit untouched before it qualifies at all
+    # (ABANDONED_CART_EMAIL_WINDOW_HOURS), so a cart is never made to wait meaningfully
+    # longer than that window for the run that actually queues its message.
+    "send-abandoned-cart-emails": {
+        "task": "cart.send_abandoned_cart_emails",
+        "schedule": crontab(minute="*/30"),
+    },
 }
 
 # A message that can never be published stays the oldest unpublished row and would head
@@ -346,6 +365,14 @@ OUTBOX_MAX_ATTEMPTS = env.int("OUTBOX_MAX_ATTEMPTS", default=10)
 # it (ADR 0002). Long enough that a customer who comes back next weekend still finds
 # what they left; carts belonging to an account are never swept, whatever this says.
 ANONYMOUS_CART_RETENTION_DAYS = env.int("ANONYMOUS_CART_RETENTION_DAYS", default=30)
+
+# How long an account's cart may sit untouched before it is written to about what it
+# still holds (task 9.3). Long enough that somebody who wandered off to make tea is not
+# chased two hours before their supper is even ready; short enough that the message
+# still arrives while they remember what they were looking at. Unlike the retention
+# window above, this cart is never deleted -- ADR 0002 keeps an account's cart standing
+# forever -- so what this bounds is only when the one message it may ever receive fires.
+ABANDONED_CART_EMAIL_WINDOW_HOURS = env.int("ABANDONED_CART_EMAIL_WINDOW_HOURS", default=4)
 
 # How long an order may sit unpaid before the shop takes its stock reservation back and
 # cancels it (ADR 0003). Long enough for a customer to finish a bank transfer or fetch a

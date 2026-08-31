@@ -43,6 +43,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.utils.translation import override
 
+from cart.models import Cart, CartItem
 from catalog.management.commands.seed_catalog import (
     LEAVES,
     LeafSpec,
@@ -271,6 +272,7 @@ class Command(BaseCommand):
             return
         customers = self._seed_customers(customer_count)
         self._seed_orders(order_count, customers)
+        self._seed_carts(customers)
 
     def _seed_catalogue(
         self, product_count: int, categories: dict[str, Category], brands: dict[str, Brand]
@@ -509,6 +511,86 @@ class Command(BaseCommand):
         ]
         OrderItem.objects.bulk_create(items, batch_size=ORDER_CHUNK * 4)
 
+    # -- carts -------------------------------------------------------------------------
+
+    def _seed_carts(self, customers: list[User]) -> None:
+        """One cart per benchmark customer (ADR 0002's one-cart-per-account), spread
+        across a range of ages and states so cart.selectors.list_abandoned_cart_
+        candidates (task 9.3) has a realistic table to be measured against instead of
+        an empty one: some carts hold nothing at all, some have already had their one
+        message, and every one of them has an owner who might have opted out.
+        """
+        variant_ids = list(
+            ProductVariant.objects.filter(sku__startswith="BENCH-").values_list("pk", flat=True)
+        )
+        if not variant_ids:
+            self.stdout.write("no benchmark variants to build carts from -- seed products first")
+            return
+
+        rng = random.Random(f"{SLUG_PREFIX}carts")
+        window_end = timezone.now()
+        window_start = window_end - timedelta(days=14)
+
+        seeded = 0
+        while seeded < len(customers):
+            chunk = customers[seeded : seeded + PRODUCT_CHUNK]
+            with transaction.atomic():
+                carts = Cart.objects.bulk_create(
+                    [Cart(customer=customer) for customer in chunk], batch_size=PRODUCT_CHUNK
+                )
+                self._seed_cart_lines_and_state(carts, variant_ids, rng, window_start, window_end)
+            seeded += len(chunk)
+            self.stdout.write(f"carts {seeded}/{len(customers)}")
+
+    def _seed_cart_lines_and_state(
+        self,
+        carts: list[Cart],
+        variant_ids: list[int],
+        rng: random.Random,
+        window_start: datetime,
+        window_end: datetime,
+    ) -> None:
+        items: list[CartItem] = []
+        updated_ats: list[datetime] = []
+        sent_ats: list[datetime | None] = []
+        for cart in carts:
+            # A slice is never shopped from at all -- the empty-cart case
+            # list_abandoned_cart_candidates has to exclude regardless of age.
+            has_lines = rng.random() >= 0.1
+            if has_lines:
+                variant_count = min(rng.randint(1, 4), len(variant_ids))
+                for variant_id in rng.sample(variant_ids, k=variant_count):
+                    items.append(
+                        CartItem(cart=cart, variant_id=variant_id, quantity=rng.randint(1, 3))
+                    )
+            touched_at = _random_moment(rng, window_start, window_end)
+            updated_ats.append(touched_at)
+            # "One message per cart, ever" (task 9.3) means an account that has ever
+            # abandoned a full cart is, in a shop old enough to have 200 000 customers,
+            # overwhelmingly likely to have already received it. 95 per cent of carts
+            # that hold anything are seeded as already sent, so that true candidates --
+            # holding lines and never yet written to -- land around 2-3 per cent of the
+            # whole table, the vanishing-fraction shape this query was measured against.
+            already_sent = has_lines and rng.random() < 0.95
+            sent_ats.append(touched_at if already_sent else None)
+        CartItem.objects.bulk_create(items, batch_size=PRODUCT_CHUNK * 4)
+        for cart, updated_at, sent_at in zip(carts, updated_ats, sent_ats, strict=True):
+            cart.updated_at = updated_at
+            cart.abandoned_email_sent_at = sent_at
+        Cart.objects.bulk_update(
+            carts, ["updated_at", "abandoned_email_sent_at"], batch_size=PRODUCT_CHUNK
+        )
+        # A small, realistic slice of the owners has already followed an opt-out link
+        # on some earlier message -- realistic enough that the join to users_user has
+        # something to filter on rather than passing every row it sees.
+        opted_out = [
+            cart.customer for cart in carts if cart.customer is not None and rng.random() < 0.02
+        ]
+        if opted_out:
+            for customer in opted_out:
+                customer.abandoned_cart_opt_out_at = timezone.now()
+            User.objects.bulk_update(opted_out, ["abandoned_cart_opt_out_at"])
+
     # -- purge -----------------------------------------------------------------------
 
     def _purge(self) -> None:
@@ -516,9 +598,14 @@ class Command(BaseCommand):
         deleted_orders = orders.count()
         orders.delete()
 
-        deleted_customers = User.objects.filter(
+        # Carts and their lines are not queried separately: Cart.customer is CASCADE
+        # (cart.models), so deleting the benchmark customers below takes their carts
+        # with them. _breakdown is read only to report how many, not to drive anything.
+        _deleted_customers, _breakdown = User.objects.filter(
             email__endswith=f"@{CUSTOMER_EMAIL_DOMAIN}"
-        ).delete()[0]
+        ).delete()
+        deleted_customers: int = _breakdown.get("users.User", 0)
+        deleted_carts: int = _breakdown.get("cart.Cart", 0)
 
         products = Product.objects.filter(slug__startswith=SLUG_PREFIX)
         deleted_products = products.count()
@@ -526,5 +613,5 @@ class Command(BaseCommand):
 
         self.stdout.write(
             f"deleted: orders {deleted_orders}, customers {deleted_customers}, "
-            f"products {deleted_products}"
+            f"carts {deleted_carts}, products {deleted_products}"
         )

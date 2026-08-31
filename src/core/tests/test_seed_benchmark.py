@@ -16,6 +16,8 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 
+from cart.models import Cart
+from cart.selectors import list_abandoned_cart_candidates
 from catalog.models import Category, Product, ProductVariant
 from inventory.models import StockItem
 from inventory.tests.test_ledger import replay_from_zero
@@ -60,8 +62,36 @@ def test_seeding_creates_the_asked_for_products_customers_and_orders(
 
 
 @pytest.mark.django_db
+def test_seeding_gives_every_customer_exactly_one_cart(seeded_benchmark: None) -> None:
+    """ADR 0002's one-cart-per-account, reproduced by the seed rather than assumed --
+    this is what one_cart_per_customer would refuse if a chunked bulk_create ever
+    inserted two.
+    """
+    customers = User.objects.filter(email__endswith="@benchmark.invalid")
+    assert Cart.objects.filter(customer__in=customers).count() == customers.count()
+
+
+@pytest.mark.django_db
+def test_the_seeded_carts_split_between_candidates_and_not(seeded_benchmark: None) -> None:
+    """cart.selectors.list_abandoned_cart_candidates (task 9.3) has something to find
+    and something to exclude: an empty cart, an already-emailed one and a genuine
+    candidate all have to exist, or a query measured against this seed would be
+    measured against a table shaped nothing like the one it is written for.
+    """
+    customers = User.objects.filter(email__endswith="@benchmark.invalid")
+    carts = Cart.objects.filter(customer__in=customers)
+
+    assert carts.filter(abandoned_email_sent_at__isnull=False).exists()
+    assert carts.filter(items__isnull=True).exists()
+    long_past = timezone.now() + timedelta(days=365)
+    assert list_abandoned_cart_candidates(long_past).filter(customer__in=customers).exists()
+
+
+@pytest.mark.django_db
 def test_a_second_run_without_purge_adds_nothing(seeded_benchmark: None) -> None:
-    before = {model: model.objects.count() for model in (Product, ProductVariant, Order, OrderItem)}
+    before = {
+        model: model.objects.count() for model in (Product, ProductVariant, Order, OrderItem, Cart)
+    }
 
     seed()
 
@@ -83,6 +113,9 @@ def test_purge_removes_only_what_this_command_seeded(seeded_benchmark: None) -> 
     assert ProductVariant.objects.filter(sku__startswith="BENCH-").exists() is False
     assert User.objects.filter(email__endswith="@benchmark.invalid").count() == 0
     assert Order.objects.filter(customer__email__endswith="@benchmark.invalid").count() == 0
+    # Not queried directly: Cart.customer is CASCADE (cart.models), so the carts go
+    # with the customers above and there is nothing of this command's own left to ask.
+    assert Cart.objects.filter(customer__email__endswith="@benchmark.invalid").count() == 0
     assert Category.objects.filter(pk=shared_category_pk).exists()
 
 
