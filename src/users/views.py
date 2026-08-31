@@ -33,6 +33,8 @@ from users.selectors import get_customer_address, list_customer_addresses
 from users.services import (
     create_address,
     delete_address,
+    get_user_from_abandoned_cart_opt_out_link,
+    opt_out_of_abandoned_cart_emails,
     register_user,
     request_password_reset,
     set_default_address,
@@ -140,6 +142,32 @@ def password_reset(request: HttpRequest) -> HttpResponse:
 
 def password_reset_done(request: HttpRequest) -> HttpResponse:
     return render(request, "users/password_reset_done.html")
+
+
+@require_http_methods(["GET", "POST"])
+def abandoned_cart_opt_out(request: HttpRequest, uidb64: str, token: str) -> HttpResponse:
+    """The link an abandoned-cart email carries, followed by a customer who is not signed in.
+
+    GET shows a confirmation rather than acting on the spot: an email client or a
+    corporate mail gateway that prefetches links to scan them would otherwise opt a
+    customer out on their behalf without them ever having clicked anything, and the
+    same reason address_delete below refuses a GET applies here even though nothing
+    this action does can be undone by clicking again.
+
+    Rate limiting is deliberately absent, the same as password-reset-confirm's own
+    view: the token is a salted hash a caller cannot feasibly guess, and every attempt
+    this page could be asked to check is against one account named by the link itself,
+    not a code shared across a whole campaign the way a discount code is.
+    """
+    user = get_user_from_abandoned_cart_opt_out_link(uidb64, token)
+    if request.method == "POST" and user is not None:
+        opt_out_of_abandoned_cart_emails(user)
+        return redirect("users:abandoned-cart-opt-out-done")
+    return render(request, "users/abandoned_cart_opt_out.html", {"validlink": user is not None})
+
+
+def abandoned_cart_opt_out_done(request: HttpRequest) -> HttpResponse:
+    return render(request, "users/abandoned_cart_opt_out_done.html")
 
 
 @login_required

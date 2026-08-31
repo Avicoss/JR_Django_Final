@@ -55,6 +55,16 @@ class User(AbstractBaseUser, PermissionsMixin, TimestampedModel):
     phone = models.CharField(max_length=32, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # Set once a customer follows the opt-out link an abandoned-cart email carries
+    # (cart.tasks.send_abandoned_cart_email, users.services.opt_out_of_abandoned_cart_
+    # emails), and never cleared automatically. Per account rather than per cart: a
+    # cart is one row for the life of the account (ADR 0002), so a preference about
+    # being written to about it belongs to the account the message was about, not to
+    # the row that happened to be full when it opted out. Honoured by
+    # cart.selectors.list_abandoned_cart_candidates, which is where a customer who
+    # opted out stops being a candidate at all -- not by the consumer that would
+    # otherwise still send to them and just discard the result.
+    abandoned_cart_opt_out_at = models.DateTimeField(null=True, default=None)
 
     objects = UserManager()
 

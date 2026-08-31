@@ -6,19 +6,48 @@ goes out, and, below, what a signed-in customer may change about their own accou
 
 from dataclasses import asdict, dataclass
 
+from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.forms import PasswordResetForm
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from core.services import enqueue_message
 from users.models import Address, PasswordResetRequest, User, canonical_email
 
 PASSWORD_RESET_TASK = "users.send_password_reset_email"
+
+
+class _AbandonedCartOptOutTokenGenerator(PasswordResetTokenGenerator):
+    """Verifies a one-click unsubscribe link the way default_token_generator verifies a
+    password reset link, and deliberately not with default_token_generator itself: the
+    two links authorise different, unrelated things, and a customer's password changing
+    must not silently invalidate their opt-out link or the other way around.
+
+    Folding abandoned_cart_opt_out_at into the hash rather than only the pk gives the
+    link the same single-use property a password reset token gets from the password
+    hash: the value that produced the token changes the moment it is used, so a link
+    forwarded or clicked twice stops verifying after the first time instead of running
+    the opt-out again for no visible effect.
+    """
+
+    key_salt = "cart.abandoned_cart_opt_out"
+
+    def _make_hash_value(self, user: AbstractBaseUser, timestamp: int) -> str:
+        # Typed against the base class's own AbstractBaseUser, which carries no
+        # abandoned_cart_opt_out_at of its own -- this generator is only ever handed a
+        # users.models.User in practice, the one concrete auth model this project has.
+        opted_out_at = getattr(user, "abandoned_cart_opt_out_at", None)
+        return f"{user.pk}{opted_out_at}{timestamp}"
+
+
+_abandoned_cart_opt_out_token_generator = _AbandonedCartOptOutTokenGenerator()
 
 
 def register_user(email: str, password: str) -> User | None:
@@ -83,6 +112,52 @@ def _queue_reset_email(user: User, request: HttpRequest) -> None:
                 "language": translation.get_language(),
             },
         )
+
+
+def build_abandoned_cart_opt_out_url(user: User) -> str:
+    """The link a customer follows, without signing in, to stop abandoned-cart emails.
+
+    Built the way _queue_reset_email above builds a password reset link, except there
+    is no request to build it from: cart.tasks.send_abandoned_cart_email runs from a
+    worker processing an outbox message, not from a view, so the host comes from
+    settings.SHOP_BASE_URL rather than request.build_absolute_uri. The caller is
+    responsible for the language this resolves to -- wrapping the call in
+    translation.override the way cart.tasks already does for the message's own
+    templates -- because i18n_patterns picks the address's language prefix from
+    whatever is active, and nothing here has a request to read one from either.
+    """
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = _abandoned_cart_opt_out_token_generator.make_token(user)
+    path = reverse("users:abandoned-cart-opt-out", kwargs={"uidb64": uid, "token": token})
+    return f"{settings.SHOP_BASE_URL.rstrip('/')}{path}"
+
+
+def get_user_from_abandoned_cart_opt_out_link(uidb64: str, token: str) -> User | None:
+    """The account an opt-out link names, or None if the link does not verify.
+
+    The same two-step Django's own PasswordResetConfirmView takes internally: decode
+    the id, then check the token against the account it names. A link that fails either
+    step answers identically -- an account that does not exist and a token that does
+    not verify are the same "this link no longer works" to whoever is holding it.
+    """
+    try:
+        user = User.objects.get(pk=urlsafe_base64_decode(uidb64).decode())
+    except (TypeError, ValueError, OverflowError, ValidationError, User.DoesNotExist):
+        return None
+    if not _abandoned_cart_opt_out_token_generator.check_token(user, token):
+        return None
+    return user
+
+
+def opt_out_of_abandoned_cart_emails(user: User) -> None:
+    """Stop the account from ever being written to about an abandoned cart again.
+
+    The filter guards against the same double click that keyed the token's own single-
+    use property above; a second call finds nothing to update and changes nothing.
+    """
+    User.objects.filter(pk=user.pk, abandoned_cart_opt_out_at__isnull=True).update(
+        abandoned_cart_opt_out_at=timezone.now()
+    )
 
 
 def update_profile(customer: User, *, first_name: str, last_name: str, phone: str) -> None:

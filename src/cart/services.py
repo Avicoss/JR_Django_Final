@@ -10,15 +10,23 @@ else's cart.
 
 from datetime import datetime
 
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.base import SessionBase
 from django.db import transaction
+from django.utils import translation
 
 from cart.models import Cart, CartItem, generate_cart_token
-from cart.selectors import map_available_quantities
+from cart.selectors import list_abandoned_cart_candidates, map_available_quantities
 from catalog.models import ProductVariant
 from core.exceptions import InsufficientResource, InvariantViolation
+from core.services import enqueue_message
 from users.models import User
+
+# Registered by cart.tasks under this exact name; read from here rather than typed
+# again there, the same discipline orders.services keeps its own task names under, so
+# that renaming the task cannot leave this call enqueuing one nothing consumes.
+ABANDONED_CART_EMAIL_TASK = "cart.send_abandoned_cart_email"
 
 # The session key the anonymous cart's token is kept under. The session is the only
 # place it is ever written to; it never reaches a URL, because addresses end up in the
@@ -192,6 +200,36 @@ def delete_abandoned_anonymous_carts(older_than: datetime) -> int:
     return deleted_per_model.get("cart.Cart", 0)
 
 
+def enqueue_abandoned_cart_emails(older_than: datetime) -> int:
+    """Queue one abandoned-cart message for every account cart still eligible, and count them.
+
+    Eligibility is entirely cart.selectors.list_abandoned_cart_candidates' own: an
+    account cart, still holding lines, never yet written to about it, its customer
+    never having opted out, and last touched before `older_than`. Nothing here repeats
+    that decision.
+
+    Each cart gets its own outbox row in its own transaction, the same shape
+    orders.services.release_expired_reservations uses for a batch of unrelated
+    cancellations: one cart failing to enqueue -- a database error the retry above it
+    will pick up next run -- must not roll back the messages already queued for every
+    cart ahead of it.
+
+    Two runs finding the same cart is not the failure this guards against. The consumer
+    checks Cart.abandoned_email_sent_at before sending and writes it after (ADR 0004),
+    so a second outbox row enqueued for a cart the first row has already been sent for
+    is delivered into a no-op, the same at-least-once tolerance every other outbox
+    consumer in this project already lives with. What list_abandoned_cart_candidates
+    actually prevents is the ordinary case: once a cart's email is sent, it is excluded
+    from every run after, forever, which is task 9.3's "one message per cart, ever."
+    """
+    queued_count = 0
+    for cart in list_abandoned_cart_candidates(older_than):
+        with transaction.atomic():
+            enqueue_message(ABANDONED_CART_EMAIL_TASK, {"cart_id": cart.pk})
+        queued_count += 1
+    return queued_count
+
+
 def _available_for(variant: ProductVariant) -> int:
     return map_available_quantities([variant.pk]).get(variant.pk, 0)
 
@@ -216,7 +254,16 @@ def _touch(cart: Cart) -> None:
     # The retention job measures a cart's age by its own updated_at, and adding a line
     # does not write the cart row. Without this an anonymous cart being used every day
     # would still be swept away as abandoned.
-    cart.save(update_fields=["updated_at"])
+    #
+    # language is captured here for the same reason: this is the one moment a request is
+    # actually present and LocaleMiddleware has a real answer, and it is also exactly the
+    # moment the abandoned-cart email (task 9.3) measures staleness from. Stamping it on
+    # every touch, not only when the cart is first created, is what keeps it honest for a
+    # returning customer who now reads the site in a different language than they did
+    # last time -- the email has to speak whichever one they were last actually looking
+    # at, not whichever one happened to be active when the cart was opened.
+    cart.language = translation.get_language() or settings.LANGUAGE_CODE
+    cart.save(update_fields=["updated_at", "language"])
 
 
 def _lock_customer_cart(user: User) -> Cart:

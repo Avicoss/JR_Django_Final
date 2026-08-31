@@ -1,0 +1,32 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block subject %}{% translate "You left something in your cart" %}{% endblock %}
+
+{% block content %}
+  <h1>{% translate "Still thinking it over?" %}</h1>
+  <p>{% translate "You left these in your cart. They are still here whenever you are ready." %}</p>
+
+  <table>
+    {% for line in lines %}
+      <tr>
+        <td>
+          {{ line.item.variant.product.name }} ({{ line.item.variant.name }})<br>
+          <span translate="no">{{ line.item.variant.sku }}</span> &middot; {{ line.item.quantity }} &times; {{ line.item.variant.price|floatformat:"0g" }}&nbsp;&#8372;
+        </td>
+        <td style="text-align:right; white-space:nowrap;">{{ line.line_total.amount|floatformat:"0g" }}&nbsp;&#8372;</td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <table class="totals">
+    <tr class="totals-final">
+      <td>{% translate "Total" %}</td>
+      <td style="text-align:right;">{{ total.amount|floatformat:"0g" }}&nbsp;&#8372;</td>
+    </tr>
+  </table>
+
+  <p><a class="button" href="{{ cart_url }}">{% translate "Go back to your cart" %}</a></p>
+
+  <p class="footer"><a href="{{ opt_out_url }}">{% translate "Stop receiving these emails" %}</a></p>
+{% endblock %}

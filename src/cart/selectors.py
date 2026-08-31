@@ -2,10 +2,11 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import F, QuerySet, Sum, Value
+from django.db.models import Exists, F, OuterRef, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 
 from cart.models import Cart, CartItem
@@ -107,6 +108,63 @@ def get_cart_contents(cart: Cart | None) -> CartContents:
         total = total + line_total
         item_count += item.quantity
     return CartContents(lines=lines, total=total, item_count=item_count)
+
+
+def list_abandoned_cart_candidates(older_than: datetime) -> QuerySet[Cart]:
+    """Account carts due an abandoned-cart message: full, stale, unwritten to, opted in.
+
+    Four conditions, every one of them load-bearing:
+
+    - customer__isnull=False. An anonymous cart has no address to write to at all
+      (task 9.3's own decision), and the account carts this excludes are exactly the
+      ones cart.tasks.purge_abandoned_carts is free to delete out from under a query
+      that assumed they would still be here.
+    - Exists(...) rather than items__isnull=False. A cart is not a candidate with
+      nothing in it -- an account that has never shopped, or one whose cart was
+      emptied by checkout, which also re-stamps updated_at (cart.services.clear_cart
+      calls _touch), so the second half of this filter would have excluded it anyway
+      on a fresh cart. Exists is a semi-join: it answers "does at least one line exist"
+      without pulling any of them back or multiplying the cart row per line, which
+      items__isnull=False under .distinct() would do at the cost of a query the
+      planner has to deduplicate afterwards.
+    - abandoned_email_sent_at__isnull=True. The whole of "one message per cart, ever":
+      once the consumer has actually sent it, this cart never appears in this query
+      again, whatever it holds or how old it gets.
+    - customer__abandoned_cart_opt_out_at__isnull=True. Where opting out is honoured
+      (task 9.3's decision that this is the selector's job, not the consumer's): a
+      customer who opted out is simply never a candidate, rather than being selected
+      and then silently skipped further down the pipeline.
+
+    select_related("customer") joins the one row the caller needs an email address and
+    an opt-out flag from, in the same query -- the whole point being that this runs on
+    a schedule, over a table with no ceiling on its size, and must cost the same query
+    whether it finds one candidate or ten thousand.
+
+    No index was added for this query. One shaped like cart_anonymous_stale_idx was
+    built and measured (EXPLAIN, seeded to a realistic 200 006 and then 2 000 006
+    carts, about 2.7 per cent of them true candidates) and left the plan unchanged
+    either way -- see cart.models.Cart.Meta for the reading. The Exists join against
+    cart_cartitem already gives the planner a cheap, sorted path into this table that
+    an index on updated_at could not improve on.
+
+
+    Everybody with an account who has not asked to stop is written to, rather than
+    only those who asked to be. That is the owner's decision, taken on 31 August
+    2026, not an engineering one -- recorded here because a reader meeting a query
+    over every account will otherwise either be alarmed by it or narrow it "to be
+    safe", and both are worse than knowing who decided.
+    """
+    has_a_line = CartItem.objects.filter(cart=OuterRef("pk"))
+    return (
+        Cart.objects.filter(
+            customer__isnull=False,
+            abandoned_email_sent_at__isnull=True,
+            customer__abandoned_cart_opt_out_at__isnull=True,
+            updated_at__lt=older_than,
+        )
+        .filter(Exists(has_a_line))
+        .select_related("customer")
+    )
 
 
 def count_cart_items(cart: Cart | None) -> int:

@@ -8,7 +8,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.base import SessionBase
 from django.contrib.sessions.backends.db import SessionStore
 from django.db import connection, transaction
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from cart.models import Cart, CartItem
 from cart.selectors import get_cart_contents
@@ -180,6 +180,33 @@ def test_every_change_touches_the_cart_row_so_the_purge_can_see_it() -> None:
 
     cart.refresh_from_db()
     assert cart.updated_at > long_ago
+
+
+def test_every_change_records_the_language_active_for_the_request() -> None:
+    # cart.language feeds the abandoned-cart email (task 9.3), which is written by a
+    # worker with no active locale of its own and has to read whichever one the
+    # customer was actually browsing in when the cart was last touched.
+    cart = AnonymousCartFactory.create()
+    variant = a_variant()
+
+    with translation.override("ru"):
+        add_to_cart(cart, variant, 1)
+
+    cart.refresh_from_db()
+    assert cart.language == "ru"
+
+
+def test_a_later_change_in_a_different_language_overwrites_the_earlier_one() -> None:
+    cart = AnonymousCartFactory.create()
+    variant = a_variant()
+    with translation.override("ru"):
+        add_to_cart(cart, variant, 1)
+
+    with translation.override("en"):
+        set_cart_item_quantity(cart, variant, 2)
+
+    cart.refresh_from_db()
+    assert cart.language == "en"
 
 
 def test_the_total_is_the_sum_of_the_lines() -> None:

@@ -2,6 +2,8 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
 from users.views import (
+    abandoned_cart_opt_out,
+    abandoned_cart_opt_out_done,
     account_home,
     address_book,
     address_create,
@@ -73,5 +75,19 @@ urlpatterns = [
             template_name="users/password_reset_complete.html",
         ),
         name="password-reset-complete",
+    ),
+    # Followed from an abandoned-cart email (task 9.3), by a customer who is not signed
+    # in and may never have been. Under account/ rather than under cart/ because what it
+    # changes -- users.User.abandoned_cart_opt_out_at -- is a preference of the account,
+    # not of any one cart.
+    path(
+        "abandoned-cart-emails/opt-out/<uidb64>/<token>/",
+        abandoned_cart_opt_out,
+        name="abandoned-cart-opt-out",
+    ),
+    path(
+        "abandoned-cart-emails/opt-out/done/",
+        abandoned_cart_opt_out_done,
+        name="abandoned-cart-opt-out-done",
     ),
 ]

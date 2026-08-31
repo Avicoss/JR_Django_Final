@@ -37,6 +37,10 @@ class UserAdmin(UserAdminBase):
             },
         ),
         (_("Important dates"), {"fields": ("last_login", "created_at", "updated_at")}),
+        (
+            _("Abandoned cart emails"),
+            {"fields": ("abandoned_cart_opt_out_at",)},
+        ),
     )
     add_fieldsets = (
         (
@@ -50,7 +54,11 @@ class UserAdmin(UserAdminBase):
     list_display = ("email", "first_name", "last_name", "phone", "is_staff", "is_active")
     search_fields = ("email", "first_name", "last_name", "phone")
     ordering = ("email",)
-    readonly_fields = ("last_login", "created_at", "updated_at")
+    # abandoned_cart_opt_out_at is set from the opt-out link an abandoned-cart email
+    # carries (users.services.opt_out_of_abandoned_cart_emails), never typed in here --
+    # an administrator opting a customer out on their behalf is not the request this
+    # column records.
+    readonly_fields = ("last_login", "created_at", "updated_at", "abandoned_cart_opt_out_at")
 
 
 @admin.register(Address)

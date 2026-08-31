@@ -43,11 +43,23 @@ class CartItemInline(CartItemInlineBase):
 
 @admin.register(Cart)
 class CartAdmin(CartAdminBase):
-    list_display = ("owner", "line_count", "updated_at")
+    list_display = ("owner", "line_count", "updated_at", "abandoned_email_sent_at")
     search_fields = ("customer__email", "token")
     list_select_related = ("customer",)
     inlines = (CartItemInline,)
-    readonly_fields = ("customer", "token", "created_at", "updated_at")
+    # abandoned_email_sent_at and language are here for the same reason the rest of the
+    # row is read-only (CartAdmin's own docstring): support looking up whether a
+    # customer who wrote in about a nudge email already received one, never a value
+    # this page sets. There is no action to clear the marker and send a second one --
+    # task 9.3's "one message per cart, ever" is not a preference this admin overrides.
+    readonly_fields = (
+        "customer",
+        "token",
+        "language",
+        "abandoned_email_sent_at",
+        "created_at",
+        "updated_at",
+    )
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Cart]:
         return super().get_queryset(request).annotate(line_count_annotation=Count("items"))

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Stop abandoned cart emails" %} · {{ shop_name }}{% endblock %}
+
+{% block content %}
+  <div class="container auth-page">
+    {% if validlink %}
+      <div class="page-intro">
+        <h1>{% translate "Stop these emails?" %}</h1>
+        <p>{% translate "You will no longer be reminded by email about items left in your cart." %}</p>
+      </div>
+
+      <form class="auth-form" method="post">
+        {% csrf_token %}
+        <button class="button button--primary auth-form__submit" type="submit">{% translate "Stop these emails" %}</button>
+      </form>
+    {% else %}
+      <div class="empty-state">
+        <h2>{% translate "This link no longer works" %}</h2>
+        <p>{% translate "It may have already been used." %}</p>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

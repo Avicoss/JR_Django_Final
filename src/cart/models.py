@@ -45,6 +45,25 @@ class Cart(TimestampedModel):
         db_index=False,
     )
     token = models.CharField(max_length=64, unique=True, null=True, blank=True, default=None)
+    # The language a customer was reading the site in the last time this cart changed --
+    # captured by cart.services._touch on every write a request makes to the cart, the
+    # same moment updated_at is bumped, and for the same reason: the abandoned-cart
+    # email (task 9.3) is written days after the request that filled the cart is gone,
+    # in a Celery worker with no active locale of its own to ask (ADR 0004), and the
+    # language the customer was last actually looking at the site in is a fact about
+    # this cart, not about the worker that eventually reads it. db_default rather than
+    # default (ADR 0017): a column added to a table that already exists must survive an
+    # insert from the release still running beside this one.
+    language = models.CharField(
+        max_length=2, choices=settings.LANGUAGES, db_default=settings.LANGUAGE_CODE
+    )
+    # Set once, by cart.tasks.send_abandoned_cart_email, and never again: task 9.3's
+    # decision that a customer gets at most one of these messages for the life of this
+    # cart, not one per abandoned session. Checked before sending and written after, the
+    # same shape order.confirmation_email_sent_at uses and for the same reason (ADR
+    # 0004) -- a send that raises must leave this column unset, or a transient SMTP
+    # failure would read exactly like a message the customer actually received.
+    abandoned_email_sent_at = models.DateTimeField(null=True, default=None)
 
     class Meta:
         indexes = [
@@ -57,6 +76,23 @@ class Cart(TimestampedModel):
                 condition=models.Q(customer__isnull=True),
                 name="cart_anonymous_stale_idx",
             ),
+            # No index for cart.selectors.list_abandoned_cart_candidates (task 9.3), and
+            # this is measured rather than assumed. A partial index shaped the way
+            # cart_anonymous_stale_idx is above -- on updated_at, conditioned on
+            # customer_id IS NOT NULL AND abandoned_email_sent_at IS NULL -- was added,
+            # seeded to a realistic shape (core.management.commands.seed_benchmark,
+            # 200 006 carts, about 2.7 per cent of them true candidates once already-
+            # emailed carts are excluded, then re-checked at 2 000 006), and measured
+            # with EXPLAIN (ANALYZE, BUFFERS) both with the index present and with it
+            # dropped. The plan was identical either way at both sizes: a parallel merge
+            # join between cart_cart_pkey and cart_cartitem's own index on cart_id, ~40-
+            # 80 ms end to end, because the query already joins cart_cartitem to answer
+            # "does this cart still have lines", and that join alone gives the planner a
+            # cheap, already-sorted path into cart_cart it prefers over any index this
+            # table could offer on its own. cart_cart is also a narrow table -- a handful
+            # of columns, no address or price fields -- so even at 2 000 006 rows it is
+            # 145 MB, comfortably read whole. The index was removed rather than kept
+            # unused (CONVENTIONS section 9).
         ]
         constraints = [
             # One account, one cart, decided by the database. A check in the service
