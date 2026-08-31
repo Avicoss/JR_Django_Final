@@ -1,0 +1,57 @@
+{% load i18n reviews_tags %}
+{# Composed onto the product page by the product_reviews template tag; product carries #}
+{# avg_rating and review_count already, annotated once by catalog.selectors. #}
+<section class="product-reviews" id="reviews" aria-labelledby="reviews-heading">
+  <h2 id="reviews-heading">{% translate "Reviews" %}</h2>
+
+  {% if product.review_count %}
+    <p class="product-reviews__summary">
+      <strong>{{ product.avg_rating|floatformat:1 }}</strong>
+      {% blocktranslate count counter=product.review_count trimmed %}
+        out of 5, {{ counter }} review
+      {% plural %}
+        out of 5, {{ counter }} reviews
+      {% endblocktranslate %}
+    </p>
+  {% endif %}
+
+  {% if page_obj.object_list %}
+    <ul class="product-reviews__list">
+      {% for review in page_obj %}
+        <li class="review-card">
+          <p class="review-card__meta">
+            <span class="review-card__stars" aria-hidden="true">{{ review.rating|stars }}</span>
+            <span class="visually-hidden">
+              {% blocktranslate with rating=review.rating %}Rated {{ rating }} out of 5{% endblocktranslate %}
+            </span>
+            {% translate "Verified buyer" as fallback_author %}
+            <span class="review-card__author">{% firstof review.customer.first_name fallback_author %}</span>
+            <time class="review-card__date" datetime="{{ review.created_at|date:'Y-m-d' }}">
+              {{ review.created_at|date:"SHORT_DATE_FORMAT" }}
+            </time>
+          </p>
+          <p class="review-card__body">{{ review.body|linebreaksbr }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "reviews/partials/review_pagination.html" %}
+  {% else %}
+    <p class="product-reviews__empty">{% translate "No reviews yet." %}</p>
+  {% endif %}
+
+  {% if own_review %}
+    <div class="review-own">
+      <h3>{% translate "Your review" %}</h3>
+      <p class="review-own__status">{{ own_review.get_status_display }}</p>
+      <p class="review-card__stars" aria-hidden="true">{{ own_review.rating|stars }}</p>
+      <p>{{ own_review.body|linebreaksbr }}</p>
+    </div>
+  {% elif review_form %}
+    <form class="review-form" method="post" action="{% url 'reviews:create' slug=product.slug %}">
+      {% csrf_token %}
+      {% include "orders/partials/field.html" with field=review_form.rating %}
+      {% include "orders/partials/field.html" with field=review_form.body %}
+      <button class="button button--primary" type="submit">{% translate "Submit review" %}</button>
+    </form>
+  {% endif %}
+</section>

@@ -6,6 +6,20 @@ x-app: &app
   build:
     context: .
     target: dev
+  # The dev stage is built on runtime, which now bakes DJANGO_SETTINGS_MODULE=
+  # config.settings.production into the image (Dockerfile), so that a container
+  # started with nothing else configured refuses rather than serves with every
+  # protection off. The bare key below strips that back out of this container's
+  # environment -- Compose looks it up in the shell running `docker compose` itself,
+  # finds nothing, and omits it entirely -- which hands each process back to the
+  # config.settings.local default manage.py, celery.py, wsgi.py and asgi.py already
+  # fall back to. Setting it explicitly here instead, to config.settings.local,
+  # would "fix" the running server but break `docker compose exec web pytest`: that
+  # value would then outrank the config.settings.test named in pyproject.toml, since
+  # pytest-django prefers an environment variable over its own ini setting, and the
+  # suite would silently run against the real development database instead of its own.
+  environment:
+    - DJANGO_SETTINGS_MODULE
   env_file:
     - path: .env.example
       required: false
@@ -32,6 +46,53 @@ services:
     ports:
       - "55432:5432"
 
+  # The transaction-mode pooler every process reaches PostgreSQL through
+  # (DATABASE_URL in .env.example points here, not at `db`). Compose runs it for the
+  # same reason it runs Redis and MinIO: transaction pooling changes what a database
+  # connection guarantees, and a change of that kind has to be exercised where the
+  # tests run rather than discovered in production.
+  #
+  # `db` stays published on 55432 and reachable inside this network. That is not an
+  # oversight: CREATE DATABASE cannot run inside a transaction, so the one step that
+  # has to bypass the pooler -- creating the suite's test database, see the Makefile
+  # -- has a way to. Everything the application itself does goes through 6432.
+  #
+  # Pinned rather than floating, unlike the other images here, because
+  # max_prepared_statements changed its default between PgBouncer releases and this
+  # project's correctness argument depends on that value being what
+  # docker/pgbouncer/pgbouncer.ini says it is.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.25.2-p0
+    # The image's entrypoint writes a pgbouncer.ini out of environment variables when
+    # it does not find one. Ours is mounted, so pgbouncer is started directly: a
+    # configuration assembled half from a file and half from the environment is one
+    # no reader can check in a single place.
+    entrypoint: ["pgbouncer", "/etc/pgbouncer/pgbouncer.ini"]
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    # Also what makes the admin console a one-liner, which is how the pooler is
+    # inspected: docker compose exec pgbouncer psql -c 'SHOW POOLS'
+    environment:
+      PGHOST: 127.0.0.1
+      PGPORT: "6432"
+      PGUSER: ${POSTGRES_USER:-shop}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-shop}
+      PGDATABASE: pgbouncer
+    depends_on:
+      db:
+        condition: service_healthy
+    # The admin console rather than a TCP probe, because a socket accepting
+    # connections says nothing about whether PgBouncer parsed its configuration or
+    # can authenticate anybody. This answers only when both are true.
+    healthcheck:
+      test: ["CMD-SHELL", "psql -tAc 'SHOW VERSION' > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "56432:6432"
+
   redis:
     image: redis:7-alpine
     healthcheck:
@@ -47,9 +108,7 @@ services:
     environment:
       MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-minioadmin}
       MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
-    # A directory under /data is a bucket, so the media bucket exists on first boot
-    # without a separate provisioning container.
-    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/${AWS_STORAGE_BUCKET_NAME:-media} && exec minio server /data --console-address :9001"]
+    command: server /data --console-address :9001
     volumes:
       - minio_data:/data
     healthcheck:
@@ -61,6 +120,16 @@ services:
       - "9000:9000"
       - "9001:9001"
 
+  # Creates the media bucket and opens it for anonymous reading, then exits. Product
+  # photos are meant to be looked at: a signed URL expires, breaks the browser cache and
+  # leaves a CDN nothing it can serve. Reading only -- writing still needs the keys.
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c", "mc alias set shop http://minio:9000 '${AWS_ACCESS_KEY_ID:-minioadmin}' '${AWS_SECRET_ACCESS_KEY:-minioadmin}' && mc mb --ignore-existing shop/${AWS_STORAGE_BUCKET_NAME:-media} && mc anonymous set download shop/${AWS_STORAGE_BUCKET_NAME:-media}"]
+
   mailpit:
     image: axllent/mailpit:latest
     ports:
@@ -69,14 +138,21 @@ services:
 
   web:
     <<: *app
-    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    # compilemessages stands next to migrate for the same reason: both turn a source
+    # kept in the repository into the form the running application needs. It walks the
+    # whole tree looking for locale directories, and the repository is bind-mounted
+    # with the developer's .venv inside it -- without the exclusion it compiles the
+    # seven hundred catalogues Django ships, on every start, into someone's venv.
+    command: sh -c "python manage.py migrate --noinput && python manage.py compilemessages --ignore=.venv && python manage.py runserver 0.0.0.0:8000"
     ports:
       - "8000:8000"
     depends_on:
-      db:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics')"]
       interval: 5s

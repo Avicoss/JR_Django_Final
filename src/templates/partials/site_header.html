@@ -1,0 +1,93 @@
+{% load i18n %}
+{# x-data on the header so that the toggle button and the navigation it controls share #}
+{# one scope. The language menu below opens its own. #}
+<header class="site-header" x-data="disclosure" x-on:keydown.escape.window="close">
+  <div class="container site-header__bar">
+    <a class="header__logo" href="{% url 'home' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="15" cy="3.6" r="2"></circle>
+        <path d="M15 5.6v8.1a5.6 5.6 0 0 1-11.2 0v-1.5"></path>
+        <path d="m3.8 12.2 3 2.7"></path>
+      </svg>
+      <span class="header__logo-text" translate="no">
+        {{ shop_name }}
+        <span>{% translate "Fishing tackle" %}</span>
+      </span>
+    </a>
+
+    <div class="header__actions">
+      <button class="icon-button nav-toggle" type="button"
+              aria-controls="site-nav" x-bind:aria-expanded="isOpen" x-on:click="toggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M4 7h16M4 12h16M4 17h16"></path>
+        </svg>
+        {% translate "Catalogue" %}
+      </button>
+      <a class="icon-button header__cart" href="{% url 'cart:detail' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3 5h2.2l2.3 10.2a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6"></path>
+          <circle cx="10" cy="20" r="1.2"></circle>
+          <circle cx="17" cy="20" r="1.2"></circle>
+        </svg>
+        {% translate "Cart" %}
+        {% include "cart/partials/cart_count.html" %}
+      </a>
+      {% if user.is_authenticated %}
+        <div class="header__account">
+          <a class="icon-button" href="{% url 'users:account' %}">{% translate "My account" %}</a>
+          {# A logout link would let a page on someone else's site log a customer out #}
+          {# by loading it as an image; Django 5's LogoutView already refuses anything #}
+          {# but POST, and this is the form that sends one. #}
+          <form method="post" action="{% url 'users:logout' %}">
+            {% csrf_token %}
+            <button class="icon-button" type="submit">{% translate "Log out" %}</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="header__account">
+          <a class="icon-button" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
+          <a class="icon-button" href="{% url 'users:register' %}">{% translate "Register" %}</a>
+        </div>
+      {% endif %}
+      {% include "partials/language_switcher.html" %}
+    </div>
+  </div>
+
+  <div class="container site-header__search">
+    {# A plain GET form: without JavaScript this is the whole of the search feature, #}
+    {# and it works. htmx only adds the suggestions dropdown on top of it. #}
+    {# htmx:afterSwap fires on the swapped content, inside #site-search-suggestions, and #}
+    {# bubbles from there -- past the input, which is its sibling and not its ancestor -- #}
+    {# so the listener sits on the form, the nearest element both share. #}
+    <form class="site-search" role="search" method="get" action="{% url 'catalog:search' %}"
+          x-data="searchSuggestions" x-on:click.outside="close" x-on:keydown.escape="close"
+          x-on:htmx:after-swap.camel="open">
+      <label class="visually-hidden" for="site-search-input">{% translate "Search the catalogue" %}</label>
+      <input class="site-search__input" type="search" id="site-search-input" name="q"
+             autocomplete="off" placeholder="{% translate 'Rods, reels, lines…' %}"
+             hx-get="{% url 'catalog:search-suggestions' %}" hx-trigger="input changed delay:400ms"
+             hx-target="#site-search-suggestions" hx-swap="innerHTML"
+             hx-indicator="#site-search-status"
+             x-bind:aria-expanded="isOpen" aria-controls="site-search-suggestions"
+             role="combobox" aria-autocomplete="list">
+      <button class="icon-button site-search__submit" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <span class="visually-hidden">{% translate "Search" %}</span>
+      </button>
+      <span class="site-search__status htmx-indicator" id="site-search-status">{% translate "Searching…" %}</span>
+      {# aria-live, not a role on this wrapper itself: the listbox htmx swaps in is what #}
+      {# carries role="listbox", and a live region announces it arriving. #}
+      <div class="site-search__suggestions" id="site-search-suggestions" aria-live="polite"
+           x-show="isOpen" x-cloak></div>
+    </form>
+  </div>
+
+  <nav class="container site-nav" id="site-nav" x-show="isOpen" x-cloak
+       aria-label="{% translate 'Product categories' %}">
+    {% include "partials/category_nav.html" %}
+  </nav>
+</header>
+<div class="sounding-rule"></div>

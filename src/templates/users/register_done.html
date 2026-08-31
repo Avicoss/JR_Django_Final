@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Registration received" %} · {{ shop_name }}{% endblock %}
+
+{% block content %}
+  <div class="container auth-page">
+    {# The same page whether the address was free or already had an account: see #}
+    {# users.services.register_user for why this cannot say which one happened. #}
+    <div class="empty-state">
+      <h2>{% translate "Registration received" %}</h2>
+      <p>
+        {% blocktranslate %}If this address was free, the account has been created and you can log in with the password you chose. If it was already registered, log in with that account instead.{% endblocktranslate %}
+      </p>
+      <a class="button button--primary" href="{% url 'users:login' %}">{% translate "Log in" %}</a>
+    </div>
+  </div>
+{% endblock %}

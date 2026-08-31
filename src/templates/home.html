@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+  <div class="container">
+    <div class="page-intro">
+      <span class="page-intro__eyebrow">{% translate "Fishing tackle shop" %}</span>
+      <h1>{% translate "Everything for the next cast" %}</h1>
+      <p class="page-intro__lead">
+        {% translate "Rods, reels, lines, hooks and lures, with the stock figure you see taken from the warehouse ledger rather than from a promise." %}
+      </p>
+    </div>
+
+    <section aria-labelledby="latest-heading">
+      <div class="section-heading">
+        <h2 id="latest-heading">{% translate "New in the catalogue" %}</h2>
+        <p class="section-heading__count">
+          {% blocktranslate with shown=products|length total=product_count %}Newest {{ shown }} of {{ total }}{% endblocktranslate %}
+        </p>
+      </div>
+
+      <div class="product-grid">
+        {% for product in products %}
+          {% include "partials/product_card.html" with is_priority=forloop.first %}
+        {% empty %}
+          <p>{% translate "The catalogue is empty" %}</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

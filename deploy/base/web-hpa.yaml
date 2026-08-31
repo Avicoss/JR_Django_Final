@@ -1,0 +1,27 @@
+# minReplicas and maxReplicas are inputs to the connection-budget arithmetic in
+# configmap.yaml -- raising maxReplicas here without redoing that arithmetic is how
+# this deployment quietly exceeds PostgreSQL's connection limit.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleDown:
+      # Scaling down and back up in quick succession churns the pool of database
+      # connections each new pod has to open; a few minutes of stability before
+      # giving up a pod costs little against a CPU spike and avoids that churn.
+      stabilizationWindowSeconds: 300

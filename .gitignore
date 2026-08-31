@@ -23,6 +23,10 @@ local_settings.py
 db.sqlite3
 /media/
 /staticfiles/
+# Built from the .po files by compilemessages. A committed .mo can drift away from
+# its source without a sound: the interface shows a stale translation and no test
+# notices.
+*.mo
 
 # Environment
 .env

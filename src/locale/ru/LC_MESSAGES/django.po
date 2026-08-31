@@ -1,0 +1,1692 @@
+# Russian translation of the storefront.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: fishing-shop\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-01 00:55+0300\n"
+"PO-Revision-Date: 2026-08-29 11:05+0300\n"
+"Last-Translator: \n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+
+#: src/cart/admin.py:67
+msgid "Owner"
+msgstr "Владелец"
+
+#: src/cart/admin.py:69
+msgid "Anonymous"
+msgstr "Аноним"
+
+#: src/cart/admin.py:71
+msgid "Lines"
+msgstr "Строки"
+
+#: src/cart/forms.py:28
+msgid "This item is no longer in the catalogue."
+msgstr "Этого товара больше нет в каталоге."
+
+#: src/cart/views.py:50
+msgid "Added to your cart."
+msgstr "Добавлено в корзину."
+
+#: src/cart/views.py:60
+msgid "Your cart is empty."
+msgstr "Ваша корзина пуста."
+
+#: src/cart/views.py:65
+msgid "Cart updated."
+msgstr "Корзина обновлена."
+
+#: src/cart/views.py:76
+msgid "Removed from your cart."
+msgstr "Удалено из корзины."
+
+#: src/cart/views.py:147
+msgid "This item is out of stock."
+msgstr "Этого товара нет в наличии."
+
+#: src/cart/views.py:149
+#, python-format
+msgid "Only %(count)d of this item is left in stock."
+msgid_plural "Only %(count)d of this item are left in stock."
+msgstr[0] "В наличии осталась только %(count)d единица."
+msgstr[1] "В наличии осталось только %(count)d единицы."
+msgstr[2] "В наличии осталось только %(count)d единиц."
+msgstr[3] "В наличии осталось только %(count)d единицы."
+
+#: src/catalog/admin.py:87
+msgid "Activate the selected products"
+msgstr "Активировать выбранные товары"
+
+#: src/catalog/admin.py:91
+msgid "Deactivate the selected products"
+msgstr "Деактивировать выбранные товары"
+
+#: src/catalog/admin.py:108
+#, python-format
+msgid "%(count)d product updated."
+msgid_plural "%(count)d products updated."
+msgstr[0] "%(count)d товар обновлён."
+msgstr[1] "%(count)d товара обновлено."
+msgstr[2] "%(count)d товаров обновлено."
+msgstr[3] "%(count)d товара обновлено."
+
+#: src/catalog/filters.py:28
+msgid "Newest first"
+msgstr "Сначала новые"
+
+#: src/catalog/filters.py:29
+msgid "Price: low to high"
+msgstr "Цена: по возрастанию"
+
+#: src/catalog/filters.py:30
+msgid "Price: high to low"
+msgstr "Цена: по убыванию"
+
+#: src/catalog/filters.py:31
+msgid "Most popular"
+msgstr "Самые популярные"
+
+#: src/catalog/filters.py:39
+msgid "Most relevant"
+msgstr "По релевантности"
+
+#: src/catalog/filters.py:55 src/catalog/filters.py:132
+#: src/templates/catalog/partials/filter_form.html:15
+msgid "Sort by"
+msgstr "Сортировка"
+
+#: src/catalog/filters.py:60 src/templates/catalog/partials/filter_form.html:30
+msgid "Price from"
+msgstr "Цена от"
+
+#: src/catalog/filters.py:68 src/templates/catalog/partials/filter_form.html:33
+msgid "Price to"
+msgstr "Цена до"
+
+#: src/catalog/filters.py:77 src/templates/catalog/partials/filter_form.html:43
+#: src/templates/catalog/partials/filter_form.html:50
+msgid "Brand"
+msgstr "Бренд"
+
+#: src/catalog/filters.py:86 src/templates/catalog/partials/filter_form.html:62
+msgid "In stock only"
+msgstr "Только в наличии"
+
+#: src/catalog/seo.py:115 src/templates/admin/analytics.html:8
+#: src/templates/admin/inventory/stock_action.html:10
+msgid "Home"
+msgstr "Главная"
+
+#: src/catalog/views.py:184
+msgid "Start typing to search the catalogue"
+msgstr "Начните вводить запрос, чтобы найти нужное в каталоге"
+
+#: src/catalog/views.py:186
+msgid "Enter a product name, a brand, or a word from its description."
+msgstr "Введите название товара, бренд или слово из описания."
+
+#: src/catalog/views.py:189
+#, python-format
+msgid "Nothing found for “%(query)s”"
+msgstr "По запросу «%(query)s» ничего не найдено"
+
+#: src/catalog/views.py:193
+msgid ""
+"Check the spelling, try a shorter word, or browse the catalogue instead."
+msgstr ""
+"Проверьте написание, попробуйте более короткое слово или посмотрите каталог."
+
+#: src/catalog/views.py:196 src/templates/429.html:16
+#: src/templates/cart/partials/cart_panel.html:90
+#: src/templates/orders/checkout.html:147
+#: src/templates/orders/partials/order_results.html:40
+msgid "Browse the catalogue"
+msgstr "Смотреть каталог"
+
+#: src/catalog/views.py:306 src/templates/catalog/product_detail.html:90
+#: src/templates/partials/product_card.html:34
+msgid "In stock"
+msgstr "Есть в наличии"
+
+#: src/catalog/views.py:306 src/inventory/admin.py:81
+#: src/templates/catalog/product_detail.html:92
+#: src/templates/partials/product_card.html:36
+msgid "Out of stock"
+msgstr "Нет в наличии"
+
+#: src/core/admin_site.py:114 src/templates/admin/analytics.html:9
+#: src/templates/admin/shop_index.html:16
+msgid "Sales analytics"
+msgstr "Аналитика продаж"
+
+#: src/inventory/admin.py:74
+msgid "availability"
+msgstr "доступность"
+
+#: src/inventory/admin.py:82
+msgid "Everything reserved"
+msgstr "Всё зарезервировано"
+
+#: src/inventory/admin.py:116 src/templates/cart/partials/cart_panel.html:32
+#: src/templates/catalog/product_detail.html:86
+msgid "SKU"
+msgstr "Артикул"
+
+#: src/inventory/admin.py:120 src/templates/admin/analytics.html:42
+msgid "Product"
+msgstr "Товар"
+
+#: src/inventory/admin.py:124
+msgid "Available"
+msgstr "Доступно"
+
+#: src/inventory/admin.py:190
+msgid "Receive stock for the selected variants"
+msgstr "Оприходовать запас для выбранных вариантов"
+
+#: src/inventory/admin.py:203
+msgid "Receive stock"
+msgstr "Оприходование запаса"
+
+#: src/inventory/admin.py:204
+msgid "How many of each selected variant arrived."
+msgstr "Сколько единиц каждого выбранного варианта поступило."
+
+#: src/inventory/admin.py:217
+msgid "Record a stocktake for the selected variants"
+msgstr "Записать инвентаризацию для выбранных вариантов"
+
+#: src/inventory/admin.py:229
+msgid "Record a stocktake"
+msgstr "Запись инвентаризации"
+
+#: src/inventory/admin.py:231
+msgid ""
+"How many of each selected variant were counted on the shelf. What is "
+"recorded is the difference against the ledger, never the count itself."
+msgstr ""
+"Сколько единиц каждого выбранного варианта насчитано на полке. Записывается "
+"разница с журналом движений, а не само насчитанное количество."
+
+#: src/inventory/admin.py:247
+#, python-format
+msgid "%(count)d variant was already at that level, so nothing was recorded."
+msgid_plural ""
+"%(count)d variants were already at that level, so nothing was recorded."
+msgstr[0] ""
+"%(count)d вариант уже был на этом уровне, поэтому ничего не записано."
+msgstr[1] ""
+"%(count)d варианта уже были на этом уровне, поэтому ничего не записано."
+msgstr[2] ""
+"%(count)d вариантов уже были на этом уровне, поэтому ничего не записано."
+msgstr[3] ""
+"%(count)d варианта уже было на этом уровне, поэтому ничего не записано."
+
+#: src/inventory/admin.py:319
+#, python-format
+msgid "Stock updated for %(count)d variant."
+msgid_plural "Stock updated for %(count)d variants."
+msgstr[0] "Запас обновлён для %(count)d варианта."
+msgstr[1] "Запас обновлён для %(count)d вариантов."
+msgstr[2] "Запас обновлён для %(count)d вариантов."
+msgstr[3] "Запас обновлён для %(count)d варианта."
+
+#: src/inventory/admin.py:329
+#, python-format
+msgid ""
+"%(sku)s was left alone: %(counted)d counted, but %(reserved)d are already "
+"reserved for open orders. Release those reservations first."
+msgstr ""
+"%(sku)s оставлен без изменений: насчитано %(counted)d, но %(reserved)d уже "
+"зарезервировано под открытые заказы. Сначала снимите эти резервы."
+
+#: src/inventory/forms.py:15
+msgid "Quantity received"
+msgstr "Полученное количество"
+
+#: src/inventory/forms.py:18 src/inventory/forms.py:23
+msgid "Note"
+msgstr "Примечание"
+
+#: src/inventory/forms.py:22
+msgid "Counted quantity"
+msgstr "Насчитанное количество"
+
+#: src/orders/admin.py:120
+msgid "Cancel the selected orders and release their stock"
+msgstr "Отменить выбранные заказы и снять резерв товара"
+
+#: src/orders/admin.py:133
+#, python-format
+msgid "%(count)d order cancelled."
+msgid_plural "%(count)d orders cancelled."
+msgstr[0] "%(count)d заказ отменён."
+msgstr[1] "%(count)d заказа отменено."
+msgstr[2] "%(count)d заказов отменено."
+msgstr[3] "%(count)d заказа отменено."
+
+#: src/orders/admin.py:140
+#, python-format
+msgid ""
+"%(count)d order was left alone: it is already cancelled, or too far along to "
+"cancel."
+msgid_plural ""
+"%(count)d orders were left alone: they are already cancelled, or too far "
+"along to cancel."
+msgstr[0] ""
+"%(count)d заказ оставлен без изменений: он уже отменён или зашёл слишком "
+"далеко."
+msgstr[1] ""
+"%(count)d заказа оставлены без изменений: они уже отменены или зашли слишком "
+"далеко."
+msgstr[2] ""
+"%(count)d заказов оставлены без изменений: они уже отменены или зашли "
+"слишком далеко."
+msgstr[3] ""
+"%(count)d заказа оставлены без изменений: они уже отменены или зашли слишком "
+"далеко."
+
+#: src/orders/admin.py:150
+msgid "Mark the selected orders as shipped"
+msgstr "Отметить выбранные заказы как отправленные"
+
+#: src/orders/admin.py:154
+msgid "Mark the selected orders as delivered"
+msgstr "Отметить выбранные заказы как доставленные"
+
+#: src/orders/admin.py:174
+#, python-format
+msgid "%(count)d order updated."
+msgid_plural "%(count)d orders updated."
+msgstr[0] "%(count)d заказ обновлён."
+msgstr[1] "%(count)d заказа обновлено."
+msgstr[2] "%(count)d заказов обновлено."
+msgstr[3] "%(count)d заказа обновлено."
+
+#: src/orders/admin.py:181
+#, python-format
+msgid ""
+"%(count)d order was left alone: it is not in a state this action can move it "
+"from."
+msgid_plural ""
+"%(count)d orders were left alone: they are not in a state this action can "
+"move them from."
+msgstr[0] ""
+"%(count)d заказ оставлен без изменений: он не в том статусе, из которого "
+"доступно это действие."
+msgstr[1] ""
+"%(count)d заказа оставлены без изменений: они не в том статусе, из которого "
+"доступно это действие."
+msgstr[2] ""
+"%(count)d заказов оставлены без изменений: они не в том статусе, из которого "
+"доступно это действие."
+msgstr[3] ""
+"%(count)d заказа оставлены без изменений: они не в том статусе, из которого "
+"доступно это действие."
+
+#: src/orders/filters.py:20 src/templates/orders/detail.html:17
+#: src/templates/orders/partials/order_filters.html:9
+msgid "Status"
+msgstr "Статус"
+
+#: src/orders/filters.py:20
+msgid "Any status"
+msgstr "Любой статус"
+
+#: src/orders/filters.py:25 src/templates/admin/analytics.html:15
+#: src/templates/orders/partials/order_filters.html:16
+msgid "From"
+msgstr "От"
+
+#: src/orders/filters.py:31 src/templates/admin/analytics.html:17
+#: src/templates/orders/partials/order_filters.html:19
+msgid "To"
+msgstr "До"
+
+#: src/orders/forms.py:54
+msgid "This checkout form has expired. Reload the page."
+msgstr "Эта форма оформления устарела. Обновите страницу."
+
+#: src/orders/forms.py:60
+msgid "Delivery method"
+msgstr "Способ доставки"
+
+#: src/orders/forms.py:68 src/templates/orders/checkout.html:92
+msgid "Discount code"
+msgstr "Промокод"
+
+#: src/orders/forms.py:71
+msgid "Leave empty if you do not have one."
+msgstr "Если промокода нет, оставьте поле пустым."
+
+#: src/orders/forms.py:78 src/templates/users/account.html:15
+#: src/templates/users/profile.html:16 src/users/forms.py:53
+#: src/users/forms.py:91
+msgid "Email"
+msgstr "Электронная почта"
+
+#: src/orders/forms.py:79 src/templates/users/account.html:20
+#: src/users/forms.py:138
+msgid "Phone"
+msgstr "Телефон"
+
+#: src/orders/forms.py:80 src/users/forms.py:174
+msgid "Recipient"
+msgstr "Получатель"
+
+#: src/orders/forms.py:81 src/users/forms.py:175
+msgid "Recipient phone"
+msgstr "Телефон получателя"
+
+#: src/orders/forms.py:82 src/users/forms.py:176
+msgid "Region"
+msgstr "Область"
+
+#: src/orders/forms.py:83 src/users/forms.py:177
+msgid "City or village"
+msgstr "Город или село"
+
+#: src/orders/forms.py:84 src/users/forms.py:178
+msgid "Street"
+msgstr "Улица"
+
+#: src/orders/forms.py:85 src/users/forms.py:179
+msgid "Building"
+msgstr "Дом"
+
+#: src/orders/forms.py:86 src/users/forms.py:180
+msgid "Apartment"
+msgstr "Квартира"
+
+#: src/orders/forms.py:87 src/users/forms.py:181
+msgid "Postal code"
+msgstr "Почтовый индекс"
+
+#: src/orders/forms.py:90
+msgid "The order confirmation is sent here."
+msgstr "Сюда придёт подтверждение заказа."
+
+#: src/orders/forms.py:91 src/users/forms.py:184
+msgid "Leave empty for a private house."
+msgstr "Для частного дома оставьте пустым."
+
+#: src/orders/models.py:37
+msgid "Awaiting payment"
+msgstr "Ожидает оплаты"
+
+#: src/orders/models.py:38
+msgid "Paid"
+msgstr "Оплачен"
+
+#: src/orders/models.py:39
+msgid "Shipped"
+msgstr "Отправлен"
+
+#: src/orders/models.py:40
+msgid "Delivered"
+msgstr "Доставлен"
+
+#: src/orders/models.py:41
+msgid "Cancelled"
+msgstr "Отменён"
+
+#
+#: src/orders/views.py:215
+msgid "Your order has been cancelled."
+msgstr "Ваш заказ отменён."
+
+#
+#: src/orders/views.py:219
+msgid "This order can no longer be cancelled."
+msgstr "Этот заказ больше нельзя отменить."
+
+#: src/orders/views.py:310
+#, python-format
+msgid ""
+"%(product)s (%(variant)s) is no longer sold. Remove it from your cart to "
+"continue."
+msgstr ""
+"%(product)s (%(variant)s) больше не продаётся. Удалите эту позицию из "
+"корзины, чтобы продолжить."
+
+#: src/orders/views.py:313
+msgid "This checkout form has expired. Reload the page and try again."
+msgstr "Эта форма оформления устарела. Обновите страницу и попробуйте ещё раз."
+
+#: src/orders/views.py:318
+msgid "Your cart is empty, so there is nothing to order."
+msgstr "Корзина пуста, поэтому заказывать нечего."
+
+#: src/orders/views.py:350
+msgid "We do not recognise that discount code. Check it and try again."
+msgstr "Мы не распознали этот промокод. Проверьте его и попробуйте ещё раз."
+
+#: src/orders/views.py:352
+msgid "That discount code cannot be used yet."
+msgstr "Этот промокод ещё не действует."
+
+#: src/orders/views.py:354
+msgid "That discount code has expired."
+msgstr "Срок действия этого промокода уже истёк."
+
+#: src/orders/views.py:356
+msgid "That discount code has been fully used."
+msgstr "Этот промокод уже использован полностью."
+
+#: src/orders/views.py:359
+#, python-format
+msgid ""
+"You have already used that discount code, and it is good for %(count)d order "
+"per account."
+msgid_plural ""
+"You have already used that discount code, and it is good for %(count)d "
+"orders per account."
+msgstr[0] ""
+"Вы уже использовали этот промокод, а он действует только на %(count)d заказ "
+"для одного аккаунта."
+msgstr[1] ""
+"Вы уже использовали этот промокод, а он действует только на %(count)d заказа "
+"для одного аккаунта."
+msgstr[2] ""
+"Вы уже использовали этот промокод, а он действует только на %(count)d "
+"заказов для одного аккаунта."
+msgstr[3] ""
+"Вы уже использовали этот промокод, а он действует только на %(count)d заказа "
+"для одного аккаунта."
+
+#: src/orders/views.py:366
+#, python-format
+msgid "That discount code applies to orders from %(minimum)s ₴."
+msgstr "Этот промокод действует для заказов от %(minimum)s ₴."
+
+#: src/orders/views.py:369
+msgid "That discount code is worth more than the items in your cart."
+msgstr "Этот промокод превышает стоимость товаров в вашей корзине."
+
+#: src/orders/views.py:403
+msgid "Choose a delivery method to continue."
+msgstr "Выберите способ доставки, чтобы продолжить."
+
+#: src/orders/views.py:405
+msgid "We currently deliver within Ukraine only."
+msgstr "Пока мы доставляем только по Украине."
+
+#: src/orders/views.py:406
+#, python-format
+msgid "Courier delivery is only available within %(city)s."
+msgstr "Курьерская доставка доступна только в пределах %(city)s."
+
+#: src/orders/views.py:422
+#, python-format
+msgid "%(product)s has just sold out. Remove it from your cart to continue."
+msgstr ""
+"%(product)s только что раскупили. Удалите эту позицию из корзины, чтобы "
+"продолжить."
+
+#: src/orders/views.py:426
+#, python-format
+msgid "Only %(count)d of %(product)s is left. Lower the quantity to continue."
+msgid_plural ""
+"Only %(count)d of %(product)s are left. Lower the quantity to continue."
+msgstr[0] ""
+"Осталась только %(count)d единица %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+msgstr[1] ""
+"Осталось только %(count)d единицы %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+msgstr[2] ""
+"Осталось только %(count)d единиц %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+msgstr[3] ""
+"Осталось только %(count)d единицы %(product)s. Уменьшите количество, чтобы "
+"продолжить."
+
+#: src/payments/admin.py:64
+msgid "Order status"
+msgstr "Статус заказа"
+
+#
+#: src/payments/admin.py:152
+msgid "Order number"
+msgstr "Номер заказа"
+
+#: src/payments/models.py:11
+msgid "Succeeded"
+msgstr "Успешный"
+
+#: src/payments/models.py:12
+msgid "Failed"
+msgstr "Неудачный"
+
+#: src/payments/models.py:123
+msgid "No order of that number"
+msgstr "Заказа с таким номером нет"
+
+#: src/payments/models.py:124
+msgid "Not the amount the order owes"
+msgstr "Сумма не совпадает с суммой заказа"
+
+#: src/promotions/admin.py:39
+msgid ""
+"Read out over the phone and printed on leaflets, so keep it short and "
+"unambiguous. A campaign meant for one mailing list rather than for everybody "
+"needs a code nobody can arrive at by guessing: add a few random characters, "
+"because a checkout will tell anyone who types it what it is worth."
+msgstr ""
+"Его диктуют по телефону и печатают на листовках, поэтому делайте его "
+"коротким и однозначным. Если акция предназначена только для одной рассылки, "
+"а не для всех, код должен быть таким, чтобы его нельзя было угадать: "
+"добавьте несколько случайных символов, ведь оформление заказа покажет "
+"каждому, кто его введёт, сколько он стоит."
+
+#: src/promotions/admin.py:93
+msgid "takes off"
+msgstr "скидка"
+
+#: src/promotions/admin.py:100
+msgid "used"
+msgstr "использовано"
+
+#: src/reviews/admin.py:61
+msgid "Publish the selected reviews"
+msgstr "Опубликовать выбранные отзывы"
+
+#: src/reviews/admin.py:65
+msgid "Reject the selected reviews"
+msgstr "Отклонить выбранные отзывы"
+
+#: src/reviews/admin.py:81
+#, python-format
+msgid "%(count)d review updated."
+msgid_plural "%(count)d reviews updated."
+msgstr[0] "%(count)d отзыв обновлён."
+msgstr[1] "%(count)d отзыва обновлено."
+msgstr[2] "%(count)d отзывов обновлено."
+msgstr[3] "%(count)d отзыва обновлено."
+
+#: src/reviews/api/serializers.py:17
+#: src/templates/reviews/partials/reviews_section.html:27
+msgid "Verified buyer"
+msgstr "Подтверждённый покупатель"
+
+#: src/reviews/forms.py:27
+msgid "Rating"
+msgstr "Оценка"
+
+#: src/reviews/forms.py:27
+#: src/templates/reviews/partials/reviews_section.html:44
+msgid "Your review"
+msgstr "Ваш отзыв"
+
+#: src/reviews/models.py:32
+msgid "Awaiting moderation"
+msgstr "На проверке"
+
+#: src/reviews/models.py:33
+msgid "Published"
+msgstr "Опубликован"
+
+#: src/reviews/models.py:34
+msgid "Rejected"
+msgstr "Отклонён"
+
+#: src/reviews/views.py:34
+msgid "Choose a rating from 1 to 5 and write a few words."
+msgstr "Выберите оценку от 1 до 5 и напишите несколько слов."
+
+#: src/reviews/views.py:47
+msgid "Only customers who have received this product may review it."
+msgstr "Оставить отзыв могут только покупатели, получившие этот товар."
+
+#: src/reviews/views.py:50
+msgid "You have already reviewed this product."
+msgstr "Вы уже оставили отзыв об этом товаре."
+
+#: src/reviews/views.py:52
+msgid "Thank you. Your review is awaiting moderation."
+msgstr "Спасибо. Ваш отзыв ожидает проверки."
+
+#: src/shipping/services.py:44
+msgid "Pickup from our store"
+msgstr "Самовывоз из нашего магазина"
+
+#: src/shipping/services.py:47
+#, python-format
+msgid "Courier within %(city)s"
+msgstr "Курьер в пределах %(city)s"
+
+#: src/shipping/services.py:49
+msgid "Carrier branch pickup point"
+msgstr "Отделение перевозчика"
+
+#: src/templates/429.html:4 src/templates/429.html:12
+msgid "Too many attempts"
+msgstr "Слишком много попыток"
+
+#: src/templates/429.html:14
+msgid ""
+"You have sent this too many times in a short while. Wait a few minutes and "
+"try again."
+msgstr ""
+"Вы отправили это слишком много раз за короткое время. Подождите несколько "
+"минут и попробуйте снова."
+
+#: src/templates/admin/analytics.html:19
+#: src/templates/cart/partials/cart_panel.html:55
+msgid "Update"
+msgstr "Обновить"
+
+#: src/templates/admin/analytics.html:24 src/templates/admin/analytics.html:44
+#: src/templates/admin/analytics.html:68
+msgid "Revenue"
+msgstr "Выручка"
+
+#: src/templates/admin/analytics.html:28 src/templates/admin/analytics.html:67
+#: src/templates/orders/partials/order_results.html:6
+msgid "Orders"
+msgstr "Заказы"
+
+#: src/templates/admin/analytics.html:32
+msgid "Average order value"
+msgstr "Средний чек"
+
+#: src/templates/admin/analytics.html:37
+msgid "Top products"
+msgstr "Топ товаров"
+
+#: src/templates/admin/analytics.html:43
+msgid "Quantity sold"
+msgstr "Продано, шт."
+
+#: src/templates/admin/analytics.html:58 src/templates/admin/analytics.html:87
+msgid "No orders in this period."
+msgstr "За этот период нет заказов."
+
+#: src/templates/admin/analytics.html:61
+msgid "Orders and revenue by day"
+msgstr "Заказы и выручка по дням"
+
+#: src/templates/admin/analytics.html:66
+msgid "Day"
+msgstr "День"
+
+#: src/templates/admin/inventory/stock_action.html:29
+#: src/templates/catalog/partials/filter_form.html:67
+#: src/templates/orders/partials/order_filters.html:29
+msgid "Apply"
+msgstr "Применить"
+
+#: src/templates/admin/inventory/stock_action.html:30
+msgid "Cancel"
+msgstr "Отменить"
+
+#: src/templates/base.html:15
+msgid "Rods, reels, lines and lures for spinning, feeder and float fishing."
+msgstr ""
+"Удилища, катушки, лески и приманки для спиннинга, фидера и поплавочной ловли."
+
+#: src/templates/base.html:43
+msgid "Skip to content"
+msgstr "Перейти к содержимому"
+
+#: src/templates/cart/detail.html:4 src/templates/cart/detail.html:9
+msgid "Your cart"
+msgstr "Ваша корзина"
+
+#: src/templates/cart/emails/abandoned_cart.html:4
+#: src/templates/cart/emails/abandoned_cart_subject.txt:1
+msgid "You left something in your cart"
+msgstr "Вы кое-что оставили в корзине"
+
+#: src/templates/cart/emails/abandoned_cart.html:7
+#: src/templates/cart/emails/abandoned_cart.txt:1
+msgid "Still thinking it over?"
+msgstr "Всё ещё раздумываете?"
+
+#: src/templates/cart/emails/abandoned_cart.html:8
+#: src/templates/cart/emails/abandoned_cart.txt:3
+msgid ""
+"You left these in your cart. They are still here whenever you are ready."
+msgstr "Это осталось в вашей корзине. Всё ещё здесь и ждёт вас."
+
+#: src/templates/cart/emails/abandoned_cart.html:24
+#: src/templates/cart/emails/abandoned_cart.txt:7
+#: src/templates/cart/partials/cart_panel.html:79
+#: src/templates/orders/detail.html:74
+#: src/templates/orders/emails/admin_order_notification.html:28
+#: src/templates/orders/emails/admin_order_notification.txt:8
+#: src/templates/orders/emails/order_cancellation.html:24
+#: src/templates/orders/emails/order_cancellation.txt:8
+#: src/templates/orders/emails/order_confirmation.html:32
+#: src/templates/orders/emails/order_confirmation.txt:10
+#: src/templates/orders/partials/checkout_totals.html:28
+msgid "Total"
+msgstr "Итого"
+
+#: src/templates/cart/emails/abandoned_cart.html:29
+msgid "Go back to your cart"
+msgstr "Вернуться в корзину"
+
+#: src/templates/cart/emails/abandoned_cart.html:31
+#: src/templates/cart/emails/abandoned_cart.txt:11
+msgid "Stop receiving these emails"
+msgstr "Не присылать мне такие письма"
+
+#: src/templates/cart/partials/add_status.html:6
+msgid "Go to the cart"
+msgstr "Перейти в корзину"
+
+#: src/templates/cart/partials/cart_count.html:12
+#, python-format
+msgid "%(counter)s item in the cart"
+msgid_plural "%(counter)s items in the cart"
+msgstr[0] "%(counter)s товар в корзине"
+msgstr[1] "%(counter)s товара в корзине"
+msgstr[2] "%(counter)s товаров в корзине"
+msgstr[3] "%(counter)s товара в корзине"
+
+#: src/templates/cart/partials/cart_panel.html:36
+#: src/templates/orders/checkout.html:114
+msgid "No longer sold. Remove it to continue."
+msgstr "Больше не продаётся. Удалите, чтобы продолжить."
+
+#: src/templates/cart/partials/cart_panel.html:38
+#: src/templates/orders/checkout.html:116
+#, python-format
+msgid "Only %(counter)s left in stock."
+msgid_plural "Only %(counter)s left in stock."
+msgstr[0] "Осталась только %(counter)s штука."
+msgstr[1] "Осталось только %(counter)s штуки."
+msgstr[2] "Осталось только %(counter)s штук."
+msgstr[3] "Осталось только %(counter)s штуки."
+
+#: src/templates/cart/partials/cart_panel.html:40
+#: src/templates/orders/checkout.html:118
+msgid "Out of stock at the moment."
+msgstr "Сейчас нет в наличии."
+
+#: src/templates/cart/partials/cart_panel.html:51
+#: src/templates/catalog/product_detail.html:107
+msgid "Quantity"
+msgstr "Количество"
+
+#: src/templates/cart/partials/cart_panel.html:63
+msgid "Remove"
+msgstr "Удалить"
+
+#: src/templates/cart/partials/cart_panel.html:69
+msgid "Line total"
+msgstr "Сумма строки"
+
+#: src/templates/cart/partials/cart_panel.html:82
+msgid "Delivery is agreed after the order is placed."
+msgstr "Доставку согласуем после оформления заказа."
+
+#: src/templates/cart/partials/cart_panel.html:83
+msgid "Check out"
+msgstr "Оформить заказ"
+
+#: src/templates/cart/partials/cart_panel.html:84
+#: src/templates/orders/detail.html:93
+#: src/templates/users/password_change_done.html:11
+msgid "Continue shopping"
+msgstr "Продолжить покупки"
+
+#: src/templates/cart/partials/cart_panel.html:88
+msgid "Your cart is empty"
+msgstr "Ваша корзина пуста"
+
+#: src/templates/cart/partials/cart_panel.html:89
+msgid "Everything you add to it stays here until you are ready to order."
+msgstr "Всё, что вы добавите, останется здесь, пока вы не оформите заказ."
+
+#: src/templates/catalog/partials/filter_form.html:28
+msgid "Price, ₴"
+msgstr "Цена, ₴"
+
+#: src/templates/catalog/partials/filter_form.html:60
+msgid "Availability"
+msgstr "Доступность"
+
+#: src/templates/catalog/partials/filter_form.html:68
+#: src/templates/orders/partials/order_filters.html:30
+msgid "Reset"
+msgstr "Сбросить"
+
+#: src/templates/catalog/partials/pagination.html:5
+msgid "Catalogue pages"
+msgstr "Страницы каталога"
+
+#: src/templates/catalog/partials/pagination.html:9
+#: src/templates/orders/partials/order_pagination.html:9
+#: src/templates/reviews/partials/review_pagination.html:8
+msgid "Previous"
+msgstr "Назад"
+
+#: src/templates/catalog/partials/pagination.html:31
+#: src/templates/orders/partials/order_pagination.html:31
+#: src/templates/reviews/partials/review_pagination.html:25
+msgid "Next"
+msgstr "Далее"
+
+#: src/templates/catalog/partials/product_results.html:6
+msgid "Products"
+msgstr "Товары"
+
+#: src/templates/catalog/partials/product_results.html:8
+#, python-format
+msgid "%(found)s product"
+msgid_plural "%(found)s products"
+msgstr[0] "%(found)s товар"
+msgstr[1] "%(found)s товара"
+msgstr[2] "%(found)s товаров"
+msgstr[3] "%(found)s товара"
+
+#: src/templates/catalog/partials/product_results.html:10
+#: src/templates/orders/partials/order_results.html:10
+msgid "Updating…"
+msgstr "Обновляем…"
+
+#: src/templates/catalog/partials/product_results.html:24
+msgid "Nothing here matches those filters"
+msgstr "По этим фильтрам ничего нет"
+
+#: src/templates/catalog/partials/product_results.html:25
+msgid ""
+"Widen the price range, or drop a brand or the in-stock tick, and the shelf "
+"fills up again."
+msgstr ""
+"Расширьте диапазон цен или снимите бренд либо отметку наличия — и полка "
+"снова наполнится."
+
+#: src/templates/catalog/partials/product_results.html:26
+#: src/templates/orders/partials/order_results.html:34
+msgid "Reset the filters"
+msgstr "Сбросить фильтры"
+
+#: src/templates/catalog/partials/search_suggestions.html:5
+msgid "Suggestions"
+msgstr "Подсказки"
+
+#: src/templates/catalog/partials/search_suggestions.html:13
+msgid "No matches"
+msgstr "Ничего не найдено"
+
+#: src/templates/catalog/product_detail.html:15
+msgid "Breadcrumb"
+msgstr "Хлебные крошки"
+
+#: src/templates/catalog/product_detail.html:69
+msgid "Variant"
+msgstr "Вариант"
+
+#: src/templates/catalog/product_detail.html:114
+#: src/templates/partials/product_card.html:53
+msgid "Add to cart"
+msgstr "Добавить в корзину"
+
+#: src/templates/catalog/product_detail.html:128
+msgid "Description"
+msgstr "Описание"
+
+#: src/templates/catalog/product_list.html:4
+#: src/templates/catalog/product_list.html:9
+#: src/templates/partials/site_footer.html:10
+#: src/templates/partials/site_footer.html:11
+#: src/templates/partials/site_header.html:24
+msgid "Catalogue"
+msgstr "Каталог"
+
+#: src/templates/catalog/product_list.html:12
+msgid "Everything in this branch of the catalogue, subcategories included."
+msgstr "Всё из этой ветки каталога, включая подкатегории."
+
+#: src/templates/catalog/product_list.html:14
+#: src/templates/catalog/product_list.html:56
+#: src/templates/partials/category_nav.html:5
+#: src/templates/partials/site_footer.html:16
+msgid "All tackle"
+msgstr "Все снасти"
+
+#: src/templates/catalog/product_list.html:15
+msgid ""
+"Narrow the shelf by category, price, brand and availability, then sort what "
+"is left the way you shop."
+msgstr ""
+"Сузьте полку по категории, цене, бренду и наличию, а потом отсортируйте "
+"оставшееся так, как вам удобно."
+
+#: src/templates/catalog/product_list.html:20
+msgid "Subcategories"
+msgstr "Подкатегории"
+
+#: src/templates/catalog/product_list.html:42
+msgid "Categories and filters"
+msgstr "Категории и фильтры"
+
+#: src/templates/catalog/product_list.html:48
+msgid "Catalogue categories"
+msgstr "Категории каталога"
+
+#: src/templates/catalog/product_list.html:49
+msgid "Category"
+msgstr "Категория"
+
+#: src/templates/catalog/product_list.html:82
+#, python-format
+msgid "%(counter)s subcategory"
+msgid_plural "%(counter)s subcategories"
+msgstr[0] "%(counter)s подкатегория"
+msgstr[1] "%(counter)s подкатегории"
+msgstr[2] "%(counter)s подкатегорий"
+msgstr[3] "%(counter)s подкатегории"
+
+#: src/templates/catalog/search_results.html:4
+#, python-format
+msgid "Search: %(query)s"
+msgstr "Поиск: %(query)s"
+
+#: src/templates/catalog/search_results.html:15
+#: src/templates/partials/site_header.html:78
+msgid "Search"
+msgstr "Поиск"
+
+#: src/templates/catalog/search_results.html:17
+#, python-format
+msgid "Results for “%(query)s”"
+msgstr "Результаты по запросу «%(query)s»"
+
+#: src/templates/catalog/search_results.html:19
+#: src/templates/partials/site_header.html:65
+msgid "Search the catalogue"
+msgstr "Поиск по каталогу"
+
+#: src/templates/catalog/search_results.html:25
+#, python-format
+msgid ""
+"No exact matches for “%(query)s”. Showing results that look similar — maybe "
+"you meant one of these."
+msgstr ""
+"Точных совпадений по запросу «%(query)s» нет. Показаны похожие варианты — "
+"возможно, вы искали именно это."
+
+#: src/templates/catalog/search_results.html:39
+msgid "Filters"
+msgstr "Фильтры"
+
+#: src/templates/emails/base.html:29
+msgid "This is an automated message; please do not reply to it."
+msgstr "Это автоматическое сообщение, не отвечайте на него."
+
+#: src/templates/home.html:7 src/templates/partials/site_footer.html:31
+msgid "Fishing tackle shop"
+msgstr "Магазин рыболовных снастей"
+
+#: src/templates/home.html:8
+msgid "Everything for the next cast"
+msgstr "Всё для следующего заброса"
+
+#: src/templates/home.html:10
+msgid ""
+"Rods, reels, lines, hooks and lures, with the stock figure you see taken "
+"from the warehouse ledger rather than from a promise."
+msgstr ""
+"Удилища, катушки, лески, крючки и приманки. Остаток, который вы видите, взят "
+"из складского журнала, а не из обещания."
+
+#: src/templates/home.html:16
+msgid "New in the catalogue"
+msgstr "Новое в каталоге"
+
+#: src/templates/home.html:18
+#, python-format
+msgid "Newest %(shown)s of %(total)s"
+msgstr "Самые новые %(shown)s из %(total)s"
+
+#: src/templates/home.html:26 src/templates/partials/category_nav.html:11
+msgid "The catalogue is empty"
+msgstr "Каталог пуст"
+
+#: src/templates/orders/checkout.html:4 src/templates/orders/checkout.html:9
+msgid "Checkout"
+msgstr "Оформление заказа"
+
+#: src/templates/orders/checkout.html:43
+msgid "Fields marked * are required."
+msgstr "Поля, отмеченные *, обязательны."
+
+#: src/templates/orders/checkout.html:46
+msgid "How we reach you"
+msgstr "Как с вами связаться"
+
+#: src/templates/orders/checkout.html:52
+msgid "Where it goes"
+msgstr "Куда доставить"
+
+#: src/templates/orders/checkout.html:74
+msgid "How it gets to you"
+msgstr "Как это к вам попадёт"
+
+#: src/templates/orders/checkout.html:97
+msgid "Place the order"
+msgstr "Оформить заказ"
+
+#: src/templates/orders/checkout.html:102
+msgid "Your order"
+msgstr "Ваш заказ"
+
+#: src/templates/orders/checkout.html:132 src/templates/orders/detail.html:60
+#: src/templates/orders/emails/admin_order_notification.txt:5
+#: src/templates/orders/emails/order_cancellation.txt:5
+#: src/templates/orders/emails/order_confirmation.html:24
+#: src/templates/orders/emails/order_confirmation.txt:5
+#: src/templates/orders/emails/order_confirmation.txt:8
+msgid "Items"
+msgstr "Товары"
+
+#: src/templates/orders/checkout.html:140
+msgid "Change the cart"
+msgstr "Изменить корзину"
+
+#: src/templates/orders/checkout.html:145
+msgid "There is nothing to order"
+msgstr "Заказывать нечего"
+
+#: src/templates/orders/checkout.html:146
+msgid "Your cart is empty, so there is nothing to check out yet."
+msgstr "Ваша корзина пуста, поэтому оформлять пока нечего."
+
+#: src/templates/orders/detail.html:4 src/templates/orders/detail.html:12
+#: src/templates/orders/emails/order_confirmation.html:7
+#: src/templates/orders/emails/order_confirmation.txt:1
+#, python-format
+msgid "Order %(number)s"
+msgstr "Заказ %(number)s"
+
+#: src/templates/orders/detail.html:8
+msgid "Back to order history"
+msgstr "К истории заказов"
+
+#: src/templates/orders/detail.html:11
+msgid "Thank you"
+msgstr "Спасибо"
+
+#: src/templates/orders/detail.html:13
+#: src/templates/orders/emails/order_confirmation.html:8
+#: src/templates/orders/emails/order_confirmation.txt:3
+msgid "We have your order. Quote this number if you write to us about it."
+msgstr ""
+"Мы получили ваш заказ. Называйте этот номер, если будете писать нам о нём."
+
+#: src/templates/orders/detail.html:26
+msgid "Your items are held for you until this order is paid."
+msgstr "Ваши товары зарезервированы за вами, пока этот заказ не будет оплачен."
+
+#: src/templates/orders/detail.html:27
+msgid "Pay for this order"
+msgstr "Оплатить заказ"
+
+#
+#: src/templates/orders/detail.html:34
+msgid "Cancel this order"
+msgstr "Отменить заказ"
+
+#: src/templates/orders/detail.html:65
+#: src/templates/orders/partials/checkout_totals.html:10
+msgid "Discount"
+msgstr "Скидка"
+
+#: src/templates/orders/detail.html:70 src/templates/orders/detail.html:80
+#: src/templates/orders/emails/admin_order_notification.html:24
+#: src/templates/orders/emails/order_confirmation.html:28
+#: src/templates/orders/emails/order_confirmation.txt:9
+#: src/templates/orders/partials/checkout_totals.html:18
+#: src/templates/payments/emails/payment_confirmation.html:9
+#: src/templates/payments/emails/payment_confirmation.txt:5
+msgid "Delivery"
+msgstr "Доставка"
+
+#: src/templates/orders/detail.html:85
+#: src/templates/orders/emails/admin_order_notification.html:36
+#: src/templates/orders/emails/admin_order_notification.txt:12
+#: src/templates/orders/emails/order_confirmation.html:41
+#: src/templates/orders/emails/order_confirmation.txt:15
+#: src/templates/users/address_book.html:24
+msgid "apt."
+msgstr "кв."
+
+#: src/templates/orders/detail.html:89
+#: src/templates/orders/emails/order_confirmation.html:45
+#: src/templates/orders/emails/order_confirmation.txt:18
+msgid "We will write to"
+msgstr "Мы напишем на"
+
+#: src/templates/orders/emails/admin_order_notification.html:4
+#: src/templates/orders/emails/admin_order_notification.html:7
+#: src/templates/orders/emails/admin_order_notification.txt:1
+#: src/templates/orders/emails/admin_order_notification_subject.txt:1
+#, python-format
+msgid "New order %(number)s"
+msgstr "Новый заказ %(number)s"
+
+#: src/templates/orders/emails/admin_order_notification.html:8
+#: src/templates/orders/emails/admin_order_notification.txt:3
+msgid "Customer"
+msgstr "Покупатель"
+
+#: src/templates/orders/emails/admin_order_notification.html:33
+#: src/templates/orders/emails/admin_order_notification.txt:10
+#: src/templates/orders/emails/order_confirmation.html:37
+#: src/templates/orders/emails/order_confirmation.txt:12
+msgid "Delivery address"
+msgstr "Адрес доставки"
+
+#: src/templates/orders/emails/admin_order_notification.txt:8
+msgid "delivery"
+msgstr "доставка"
+
+#: src/templates/orders/emails/order_cancellation.html:4
+#: src/templates/orders/emails/order_cancellation.html:7
+#: src/templates/orders/emails/order_cancellation.txt:1
+#: src/templates/orders/emails/order_cancellation_subject.txt:1
+#, python-format
+msgid "Order %(number)s has been cancelled"
+msgstr "Заказ %(number)s отменён"
+
+#: src/templates/orders/emails/order_cancellation.html:8
+#: src/templates/orders/emails/order_cancellation.txt:3
+msgid ""
+"This order has been cancelled and will not be delivered. The items are back "
+"on sale."
+msgstr "Этот заказ отменён и не будет доставлен. Товары снова в продаже."
+
+#: src/templates/orders/emails/order_cancellation.html:29
+#: src/templates/orders/emails/order_cancellation.txt:10
+msgid ""
+"If you paid for this order, we send the money back to where it came from and "
+"write to you again once it is on its way."
+msgstr ""
+"Если вы оплатили этот заказ, мы возвращаем деньги тем же путём и напишем вам "
+"ещё раз, когда они будут в дороге."
+
+#: src/templates/orders/emails/order_confirmation.html:4
+#: src/templates/orders/emails/order_confirmation_subject.txt:1
+#, python-format
+msgid "Order %(number)s received"
+msgstr "Заказ %(number)s получен"
+
+#: src/templates/orders/history.html:4 src/templates/orders/history.html:10
+#: src/templates/users/account.html:38
+msgid "Order history"
+msgstr "История заказов"
+
+#: src/templates/orders/history.html:9
+#: src/templates/partials/site_header.html:37
+#: src/templates/users/account.html:4 src/templates/users/account.html:9
+#: src/templates/users/address_book.html:9
+msgid "My account"
+msgstr "Личный кабинет"
+
+#: src/templates/orders/partials/checkout_totals.html:21
+msgid "Free"
+msgstr "Бесплатно"
+
+#: src/templates/orders/partials/order_filters.html:14
+msgid "Placed"
+msgstr "Оформлен"
+
+#: src/templates/orders/partials/order_pagination.html:5
+msgid "Order history pages"
+msgstr "Страницы истории заказов"
+
+#: src/templates/orders/partials/order_results.html:8
+#, python-format
+msgid "%(found)s order"
+msgid_plural "%(found)s orders"
+msgstr[0] "%(found)s заказ"
+msgstr[1] "%(found)s заказа"
+msgstr[2] "%(found)s заказов"
+msgstr[3] "%(found)s заказа"
+
+#: src/templates/orders/partials/order_results.html:22
+#, python-format
+msgid "%(count)s item"
+msgid_plural "%(count)s items"
+msgstr[0] "%(count)s товар"
+msgstr[1] "%(count)s товара"
+msgstr[2] "%(count)s товаров"
+msgstr[3] "%(count)s товара"
+
+#: src/templates/orders/partials/order_results.html:32
+msgid "No orders match these filters"
+msgstr "По этим фильтрам нет заказов"
+
+#: src/templates/orders/partials/order_results.html:33
+msgid "Widen the date range or clear the status to see more of your orders."
+msgstr "Расширьте период или сбросьте статус, чтобы увидеть больше заказов."
+
+#: src/templates/orders/partials/order_results.html:38
+msgid "No orders yet"
+msgstr "Заказов пока нет"
+
+#: src/templates/orders/partials/order_results.html:39
+msgid "Everything you buy will show up here."
+msgstr "Здесь появятся все ваши покупки."
+
+#: src/templates/partials/language_switcher.html:15
+msgid "Change language"
+msgstr "Сменить язык"
+
+#: src/templates/partials/product_card.html:29
+msgid "from"
+msgstr "от"
+
+#: src/templates/partials/product_card.html:65
+msgid "Choose a variant on the product page"
+msgstr "Выберите вариант на странице товара"
+
+#: src/templates/partials/site_footer.html:7
+msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
+msgstr ""
+"Снасти для спиннинга, фидера и поплавочной ловли с доставкой по всей Украине."
+
+#: src/templates/partials/site_footer.html:21
+msgid "Shop"
+msgstr "Магазин"
+
+#: src/templates/partials/site_footer.html:23
+msgid "Prices in hryvnia"
+msgstr "Цены в гривне"
+
+#: src/templates/partials/site_footer.html:24
+msgid "Ukrainian, Russian and English"
+msgstr "Украинский, русский и английский"
+
+#: src/templates/partials/site_header.html:14
+msgid "Fishing tackle"
+msgstr "Рыболовные снасти"
+
+#: src/templates/partials/site_header.html:32
+msgid "Cart"
+msgstr "Корзина"
+
+#: src/templates/partials/site_header.html:43
+msgid "Log out"
+msgstr "Выйти"
+
+#: src/templates/partials/site_header.html:48 src/templates/users/login.html:4
+#: src/templates/users/login.html:9 src/templates/users/login.html:28
+#: src/templates/users/password_reset_complete.html:11
+#: src/templates/users/register.html:31
+#: src/templates/users/register_done.html:15
+msgid "Log in"
+msgstr "Войти"
+
+#: src/templates/partials/site_header.html:49
+msgid "Register"
+msgstr "Регистрация"
+
+#: src/templates/partials/site_header.html:67
+msgid "Rods, reels, lines…"
+msgstr "Удилища, катушки, лески…"
+
+#: src/templates/partials/site_header.html:80
+msgid "Searching…"
+msgstr "Ищем…"
+
+#: src/templates/partials/site_header.html:89
+msgid "Product categories"
+msgstr "Категории товаров"
+
+#: src/templates/payments/emails/payment_confirmation.html:4
+#: src/templates/payments/emails/payment_confirmation.html:7
+#: src/templates/payments/emails/payment_confirmation.txt:1
+#: src/templates/payments/emails/payment_confirmation_subject.txt:1
+#, python-format
+msgid "Payment received for order %(number)s"
+msgstr "Оплата заказа %(number)s получена"
+
+#: src/templates/payments/emails/payment_confirmation.html:8
+#: src/templates/payments/emails/payment_confirmation.txt:3
+#, python-format
+msgid ""
+"We received your payment of %(amount)s ₴. Your order is now being prepared."
+msgstr "Мы получили вашу оплату на сумму %(amount)s ₴. Заказ уже готовят."
+
+#: src/templates/payments/emails/refund_confirmation.html:4
+#: src/templates/payments/emails/refund_confirmation.html:7
+#: src/templates/payments/emails/refund_confirmation.txt:1
+#: src/templates/payments/emails/refund_confirmation_subject.txt:1
+#, python-format
+msgid "Refund sent for order %(number)s"
+msgstr "Возврат по заказу %(number)s отправлен"
+
+#: src/templates/payments/emails/refund_confirmation.html:8
+#: src/templates/payments/emails/refund_confirmation.txt:3
+#, python-format
+msgid ""
+"We have sent back %(amount)s ₴ for this cancelled order. How long it takes "
+"to appear is up to your bank."
+msgstr ""
+"Мы вернули %(amount)s ₴ за отменённый заказ. Когда именно деньги появятся на "
+"счёте, зависит от вашего банка."
+
+#: src/templates/reviews/partials/review_pagination.html:5
+msgid "Review pages"
+msgstr "Страницы отзывов"
+
+#: src/templates/reviews/partials/reviews_section.html:5
+msgid "Reviews"
+msgstr "Отзывы"
+
+#: src/templates/reviews/partials/reviews_section.html:10
+#, python-format
+msgid "out of 5, %(counter)s review"
+msgid_plural "out of 5, %(counter)s reviews"
+msgstr[0] "из 5, %(counter)s отзыв"
+msgstr[1] "из 5, %(counter)s отзыва"
+msgstr[2] "из 5, %(counter)s отзывов"
+msgstr[3] "из 5, %(counter)s отзыва"
+
+#: src/templates/reviews/partials/reviews_section.html:25
+#, python-format
+msgid "Rated %(rating)s out of 5"
+msgstr "Оценка %(rating)s из 5"
+
+#: src/templates/reviews/partials/reviews_section.html:39
+msgid "No reviews yet."
+msgstr "Отзывов пока нет."
+
+#: src/templates/reviews/partials/reviews_section.html:54
+msgid "Submit review"
+msgstr "Оставить отзыв"
+
+#: src/templates/users/abandoned_cart_opt_out.html:4
+#: src/templates/users/abandoned_cart_opt_out_done.html:4
+msgid "Stop abandoned cart emails"
+msgstr "Отказ от писем о брошенной корзине"
+
+#: src/templates/users/abandoned_cart_opt_out.html:10
+msgid "Stop these emails?"
+msgstr "Прекратить присылать эти письма?"
+
+#: src/templates/users/abandoned_cart_opt_out.html:11
+msgid "You will no longer be reminded by email about items left in your cart."
+msgstr ""
+"Вы больше не будете получать письма-напоминания о товарах, оставленных в "
+"корзине."
+
+#: src/templates/users/abandoned_cart_opt_out.html:16
+msgid "Stop these emails"
+msgstr "Прекратить рассылку"
+
+#: src/templates/users/abandoned_cart_opt_out.html:20
+#: src/templates/users/password_reset_confirm.html:27
+msgid "This link no longer works"
+msgstr "Эта ссылка больше не работает"
+
+#: src/templates/users/abandoned_cart_opt_out.html:21
+msgid "It may have already been used."
+msgstr "Возможно, она уже использована."
+
+#: src/templates/users/abandoned_cart_opt_out_done.html:9
+msgid "You will not receive these emails again"
+msgstr "Вы больше не будете получать такие письма"
+
+#: src/templates/users/account.html:25
+msgid "Customer since"
+msgstr "Клиент с"
+
+#: src/templates/users/account.html:30
+msgid "Account sections"
+msgstr "Разделы кабинета"
+
+#: src/templates/users/account.html:32 src/templates/users/profile.html:4
+#: src/templates/users/profile.html:9
+msgid "Edit profile"
+msgstr "Редактировать профиль"
+
+#: src/templates/users/account.html:35 src/templates/users/address_book.html:4
+#: src/templates/users/address_book.html:10
+msgid "Address book"
+msgstr "Адресная книга"
+
+#: src/templates/users/account.html:41
+#: src/templates/users/password_change.html:4
+#: src/templates/users/password_change.html:9
+#: src/templates/users/password_change.html:23
+msgid "Change password"
+msgstr "Изменить пароль"
+
+#: src/templates/users/address_book.html:19
+msgid "Default"
+msgstr "Основной"
+
+#: src/templates/users/address_book.html:30
+msgid "Edit"
+msgstr "Изменить"
+
+#: src/templates/users/address_book.html:39
+msgid "Make default"
+msgstr "Сделать основным"
+
+#: src/templates/users/address_book.html:47
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/templates/users/address_book.html:55
+msgid "No addresses yet"
+msgstr "Адресов пока нет"
+
+#: src/templates/users/address_book.html:56
+msgid "Add a delivery address to fill in the checkout automatically next time."
+msgstr "Добавьте адрес доставки, чтобы он подставлялся при оформлении заказа."
+
+#: src/templates/users/address_book.html:61
+msgid "Add a new address"
+msgstr "Добавить новый адрес"
+
+#: src/templates/users/address_form.html:4
+#: src/templates/users/address_form.html:9
+msgid "Add address"
+msgstr "Добавить адрес"
+
+#: src/templates/users/address_form.html:4
+#: src/templates/users/address_form.html:9
+msgid "Edit address"
+msgstr "Изменить адрес"
+
+#: src/templates/users/address_form.html:43
+msgid "Save address"
+msgstr "Сохранить адрес"
+
+#: src/templates/users/emails/password_reset.html:4
+#: src/templates/users/emails/password_reset.html:7
+#: src/templates/users/emails/password_reset.txt:1
+#: src/templates/users/emails/password_reset_subject.txt:1
+#: src/templates/users/password_reset.html:4
+#: src/templates/users/password_reset.html:9
+#: src/templates/users/password_reset_confirm.html:29
+msgid "Reset your password"
+msgstr "Сброс пароля"
+
+#: src/templates/users/emails/password_reset.html:8
+#: src/templates/users/emails/password_reset.txt:3
+msgid ""
+"Somebody asked to reset the password for this account. If it was you, follow "
+"this link to choose a new one:"
+msgstr ""
+"Кто-то запросил сброс пароля для этого аккаунта. Если это были вы, перейдите "
+"по ссылке, чтобы выбрать новый:"
+
+#: src/templates/users/emails/password_reset.html:9
+#: src/templates/users/password_reset_confirm.html:4
+#: src/templates/users/password_reset_confirm.html:10
+msgid "Choose a new password"
+msgstr "Выбрать новый пароль"
+
+#: src/templates/users/emails/password_reset.html:10
+#: src/templates/users/emails/password_reset.txt:7
+msgid ""
+"If you did not ask for this, ignore this email and your password will stay "
+"the same."
+msgstr ""
+"Если вы не делали этот запрос, просто проигнорируйте это письмо — пароль "
+"останется прежним."
+
+#: src/templates/users/login.html:32
+msgid "Forgot your password?"
+msgstr "Забыли пароль?"
+
+#: src/templates/users/login.html:35
+msgid "New here?"
+msgstr "Впервые здесь?"
+
+#: src/templates/users/login.html:36 src/templates/users/register.html:4
+#: src/templates/users/register.html:9
+msgid "Create an account"
+msgstr "Создать аккаунт"
+
+#: src/templates/users/password_change_done.html:4
+#: src/templates/users/password_change_done.html:9
+msgid "Password changed"
+msgstr "Пароль изменён"
+
+#: src/templates/users/password_change_done.html:10
+msgid "Your password has been updated."
+msgstr "Ваш пароль обновлён."
+
+#: src/templates/users/password_reset.html:11
+msgid ""
+"Enter the address you signed up with and we will send a link to choose a new "
+"password."
+msgstr ""
+"Укажите адрес, который использовали при регистрации, и мы отправим ссылку "
+"для установки нового пароля."
+
+#: src/templates/users/password_reset.html:24
+msgid "Send reset link"
+msgstr "Отправить ссылку"
+
+#: src/templates/users/password_reset.html:28
+#: src/templates/users/password_reset_done.html:15
+msgid "Back to log in"
+msgstr "Вернуться ко входу"
+
+#: src/templates/users/password_reset_complete.html:4
+#: src/templates/users/password_reset_complete.html:9
+msgid "Password reset"
+msgstr "Пароль сброшен"
+
+#: src/templates/users/password_reset_complete.html:10
+msgid "Your password has been set. You can log in with it now."
+msgstr "Ваш пароль установлен. Теперь вы можете войти с ним."
+
+#: src/templates/users/password_reset_confirm.html:23
+msgid "Set new password"
+msgstr "Установить новый пароль"
+
+#: src/templates/users/password_reset_confirm.html:28
+msgid "It may have already been used, or it has expired. Request a new one."
+msgstr ""
+"Возможно, она уже использована или истёк срок действия. Запросите новую."
+
+#: src/templates/users/password_reset_done.html:4
+#: src/templates/users/password_reset_done.html:11
+msgid "Check your email"
+msgstr "Проверьте почту"
+
+#: src/templates/users/password_reset_done.html:13
+msgid ""
+"If that address has an account, we have sent a link to reset its password."
+msgstr ""
+"Если на этот адрес зарегистрирован аккаунт, мы отправили ссылку для сброса "
+"пароля."
+
+#: src/templates/users/profile.html:20
+msgid "This is your login. It cannot be changed here."
+msgstr "Это ваш логин. Здесь его нельзя изменить."
+
+#: src/templates/users/profile.html:46
+msgid "Save changes"
+msgstr "Сохранить изменения"
+
+#: src/templates/users/register.html:11
+msgid ""
+"Just an email and a password. We ask for your name and delivery address at "
+"checkout."
+msgstr "Только email и пароль. Имя и телефон мы спросим при оформлении заказа."
+
+#: src/templates/users/register.html:26
+msgid "Create account"
+msgstr "Создать аккаунт"
+
+#: src/templates/users/register.html:30
+msgid "Already have an account?"
+msgstr "Уже есть аккаунт?"
+
+#: src/templates/users/register_done.html:4
+#: src/templates/users/register_done.html:11
+msgid "Registration received"
+msgstr "Регистрация принята"
+
+#: src/templates/users/register_done.html:13
+msgid ""
+"If this address was free, the account has been created and you can log in "
+"with the password you chose. If it was already registered, log in with that "
+"account instead."
+msgstr ""
+"Если этот адрес был свободен, аккаунт создан, и вы можете войти с указанным "
+"паролем. Если он уже был зарегистрирован, войдите в тот аккаунт."
+
+#: src/users/admin.py:26
+msgid "Personal info"
+msgstr "Личные данные"
+
+#: src/users/admin.py:28
+msgid "Permissions"
+msgstr "Права доступа"
+
+#: src/users/admin.py:39
+msgid "Important dates"
+msgstr "Важные даты"
+
+#: src/users/admin.py:41
+msgid "Abandoned cart emails"
+msgstr "Письма о брошенной корзине"
+
+#: src/users/forms.py:136
+msgid "First name"
+msgstr "Имя"
+
+#: src/users/forms.py:137
+msgid "Last name"
+msgstr "Фамилия"
+
+#: src/users/views.py:186
+msgid "Your profile has been updated."
+msgstr "Профиль обновлён."
+
+#: src/users/views.py:213
+msgid "Address added."
+msgstr "Адрес добавлен."
+
+#: src/users/views.py:228
+msgid "Address updated."
+msgstr "Адрес обновлён."
+
+#: src/users/views.py:246
+msgid "Address removed."
+msgstr "Адрес удалён."
+
+#: src/users/views.py:255
+msgid "Default address updated."
+msgstr "Основной адрес обновлён."

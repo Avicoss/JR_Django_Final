@@ -1,0 +1,36 @@
+{% load i18n %}
+{# Rendered on its own for every htmx request, so it has to stand alone: the id below #}
+{# is the swap target and the pagination links inside it carry their own htmx wiring. #}
+<section class="catalog-results" id="product-results" aria-labelledby="results-heading">
+  <div class="section-heading">
+    <h2 id="results-heading">{% translate "Products" %}</h2>
+    <p class="section-heading__count" aria-live="polite">
+      {% blocktranslate count found=paginator.count %}{{ found }} product{% plural %}{{ found }} products{% endblocktranslate %}
+    </p>
+    <span class="section-heading__status htmx-indicator" id="catalog-status">{% translate "Updating…" %}</span>
+  </div>
+
+  {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+        {% include "partials/product_card.html" with is_priority=forloop.first %}
+      {% endfor %}
+    </div>
+    {% include "catalog/partials/pagination.html" %}
+  {% else %}
+    {# The catalogue listing renders this with no context beyond listing_url, and gets #}
+    {# back exactly the wording it always had. Search supplies its own: a filtered-out #}
+    {# search still says "widen the filters," but an empty search says something else. #}
+    {% translate "Nothing here matches those filters" as default_empty_heading %}
+    {% translate "Widen the price range, or drop a brand or the in-stock tick, and the shelf fills up again." as default_empty_text %}
+    {% translate "Reset the filters" as default_empty_cta_text %}
+    <div class="empty-state">
+      <h3>{{ empty_heading|default:default_empty_heading }}</h3>
+      <p>{{ empty_text|default:default_empty_text }}</p>
+      {# firstof, not a chain of |default: filters: a filter argument that turns out to #}
+      {# not exist in context at all raises instead of resolving empty, and reset_url #}
+      {# is only ever set by the search view. #}
+      <a class="button button--primary" href="{% firstof empty_cta_url reset_url listing_url %}">{{ empty_cta_text|default:default_empty_cta_text }}</a>
+    </div>
+  {% endif %}
+</section>

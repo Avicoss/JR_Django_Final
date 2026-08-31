@@ -35,11 +35,36 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgres://shop:shop@localhost:5432/shop
+      # 6432, not 5432: every process in this project reaches PostgreSQL through the
+      # transaction pooler, and CI is not the place that quietly does not.
+      DATABASE_URL: postgres://shop:shop@localhost:6432/shop
       REDIS_URL: redis://localhost:6379
 
     steps:
       - uses: actions/checkout@v4
+
+      # The suite has to run through PgBouncer, or it is not testing the configuration
+      # the application ships with: transaction pooling changes what a connection
+      # promises between transactions, and src/config/settings/base.py is written
+      # against the changed promise. This is the same docker/pgbouncer/pgbouncer.ini
+      # the Compose stack mounts, not a second configuration that happens to agree
+      # with it today -- `db` is pointed at the runner's loopback, where the postgres
+      # service above listens, so the file itself needs nothing environment-specific.
+      - name: Start PgBouncer
+        run: |
+          docker run -d --name pgbouncer --network host --add-host db:127.0.0.1 \
+            -v "$PWD/docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+            -v "$PWD/docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro" \
+            --entrypoint pgbouncer edoburu/pgbouncer:v1.25.2-p0 \
+            /etc/pgbouncer/pgbouncer.ini
+          for attempt in $(seq 1 30); do
+            if PGPASSWORD=shop psql -h 127.0.0.1 -p 6432 -U shop -d pgbouncer -tAc 'SHOW VERSION'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs pgbouncer
+          exit 1
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -56,3 +81,273 @@ jobs:
       - run: uv run mypy src
 
       - run: uv run pytest
+
+      # The three checks below were in the local definition of done and not here, which
+      # meant a migration nobody generated, a schema warning and a drop in coverage could
+      # all reach develop with a green tick. A check that only ever runs on somebody's
+      # laptop is a check that runs when they remember.
+      - run: uv run python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+
+      - run: uv run python manage.py spectacular --fail-on-warn --file /dev/null
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test
+
+  # Every check above runs against the source tree and never builds or starts the image
+  # the project actually ships. Two defects lived in exactly that gap: a production
+  # image with no compiled catalogue and no collected static manifest, both invisible to
+  # a suite that only ever imports Python. This builds the production stage and exercises
+  # it the way a deployment would: real HTTP, in Ukrainian, for a static file by the
+  # hashed name only a completed collectstatic run produces.
+  image:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: shop
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shop -d shop"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The suite has to run through PgBouncer, or it is not testing the configuration
+      # the application ships with: transaction pooling changes what a connection
+      # promises between transactions, and src/config/settings/base.py is written
+      # against the changed promise. This is the same docker/pgbouncer/pgbouncer.ini
+      # the Compose stack mounts, not a second configuration that happens to agree
+      # with it today -- `db` is pointed at the runner's loopback, where the postgres
+      # service above listens, so the file itself needs nothing environment-specific.
+      - name: Start PgBouncer
+        run: |
+          docker run -d --name pgbouncer --network host --add-host db:127.0.0.1 \
+            -v "$PWD/docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+            -v "$PWD/docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro" \
+            --entrypoint pgbouncer edoburu/pgbouncer:v1.25.2-p0 \
+            /etc/pgbouncer/pgbouncer.ini
+          for attempt in $(seq 1 30); do
+            if PGPASSWORD=shop psql -h 127.0.0.1 -p 6432 -U shop -d pgbouncer -tAc 'SHOW VERSION'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs pgbouncer
+          exit 1
+
+      - run: docker build --target runtime -t shop-image-check .
+
+      # The runtime image now defaults to config.settings.production (Dockerfile), so a
+      # container started with nothing configured has to refuse rather than serve with
+      # DEBUG on and every throttle and lockout off. This is the same class of defect as
+      # the two the rest of this job checks -- a misconfiguration that only shows up once
+      # something starts the image for real -- so it gets the same treatment here.
+      - run: |
+          if docker run --rm shop-image-check; then
+            echo "the image started with no environment configured; it should have refused" >&2
+            exit 1
+          fi
+
+      # None of these values are real. Production settings evaluate SECRET_KEY, the S3
+      # options and the webhook secret on import regardless of what a request needs, so
+      # a placeholder has to stand in for each -- migrate and the pages requested below
+      # never read any of them for real. --network host puts the container on the
+      # runner's own loopback, where the services above already listen.
+      - run: >
+          docker run --rm --network host
+          -e DJANGO_SETTINGS_MODULE=config.settings.production
+          -e DJANGO_SECRET_KEY=image-check-placeholder-not-a-real-secret
+          -e DATABASE_URL=postgres://shop:shop@localhost:6432/shop
+          -e REDIS_URL=redis://localhost:6379
+          -e AWS_STORAGE_BUCKET_NAME=image-check
+          -e AWS_ACCESS_KEY_ID=image-check
+          -e AWS_SECRET_ACCESS_KEY=image-check
+          -e EMAIL_HOST=localhost
+          -e PAYMENT_WEBHOOK_SECRET=image-check-placeholder
+          shop-image-check python manage.py migrate --noinput
+
+      - run: >
+          docker run -d --name shop-image-check --network host
+          -e DJANGO_SETTINGS_MODULE=config.settings.production
+          -e DJANGO_SECRET_KEY=image-check-placeholder-not-a-real-secret
+          -e DJANGO_ALLOWED_HOSTS=localhost
+          -e DATABASE_URL=postgres://shop:shop@localhost:6432/shop
+          -e REDIS_URL=redis://localhost:6379
+          -e AWS_STORAGE_BUCKET_NAME=image-check
+          -e AWS_ACCESS_KEY_ID=image-check
+          -e AWS_SECRET_ACCESS_KEY=image-check
+          -e EMAIL_HOST=localhost
+          -e PAYMENT_WEBHOOK_SECRET=image-check-placeholder
+          shop-image-check
+
+      # SECURE_SSL_REDIRECT sends a plain HTTP request to a 301 in production, so every
+      # request here carries the header the load balancer would add in production for
+      # SECURE_PROXY_SSL_HEADER to trust it as HTTPS already.
+      - run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS -H "X-Forwarded-Proto: https" http://localhost:8000/uk/ -o home.html; then
+              break
+            fi
+            sleep 1
+          done
+          test -s home.html
+
+      - run: grep -q 'Каталог' home.html
+
+      - run: |
+          asset=$(grep -oE '/static/css/storefront\.[0-9a-f]+\.css' home.html | head -1)
+          test -n "$asset"
+          curl -fsS -H "X-Forwarded-Proto: https" "http://localhost:8000$asset" -o /dev/null
+
+      - if: always()
+        run: docker logs shop-image-check
+
+      - if: always()
+        run: docker rm -f shop-image-check
+
+      - if: always()
+        run: docker logs pgbouncer
+
+  # Everything above proves the image is correct; nothing above ships it anywhere.
+  # Only `main` publishes, matching docs/CONVENTIONS.md section 12: `develop` is
+  # where work in progress lands, and `main` is the branch that stays deployable, so
+  # it is the only one a customer's browser should ever end up running.
+  publish:
+    name: Publish image
+    needs: [quality, image]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # packages: write is what lets GITHUB_TOKEN push to GHCR; nothing here uses a
+    # secret invented for this job. contents: read is all the checkout below needs.
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - run: docker build --target runtime -t "ghcr.io/klev-shop/web:${{ github.sha }}" .
+
+      # The commit SHA, not `latest`: a rollout has to be able to say exactly which
+      # build is running and step back to the one before it, and a floating tag can
+      # do neither. Two pulls of `latest` a minute apart can return two different
+      # images, and "roll back to latest" means "roll back to whatever was pushed
+      # most recently", not to a chosen build. The SHA is already the name a
+      # rollback or an incident report would reach for.
+      - run: docker push "ghcr.io/klev-shop/web:${{ github.sha }}"
+
+  # Encodes the sequence deploy/base/migrate-job.yaml's own comment and the README's
+  # Deploying section describe: the migration Job first, waited on to completion,
+  # and only then the rest of the manifests.
+  deploy:
+    name: Roll out to production
+    needs: publish
+    # A skipped job does not satisfy the success() that needs: publish already
+    # requires implicitly, so publish being skipped already skips this job. Kept
+    # explicit anyway so the condition is legible here rather than only inferred
+    # from another job's gate.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # There is no cluster credential yet -- see the README's Deploying section --
+      # and that is a fact about this repository's current operational state, not a
+      # broken workflow. Failing here would page somebody for a secret nobody has
+      # chosen to create yet; succeeding silently would look identical in the run
+      # list to a rollout that actually happened. Neither is acceptable, so this
+      # step gates every step below it and states, in the run's own log, exactly
+      # why nothing happened. Adding the secret is the only change needed to turn
+      # the rollout on -- no other `if:` in this job names it.
+      - name: Check for cluster credentials
+        id: guard
+        env:
+          KUBE_CONFIG_PRODUCTION: ${{ secrets.KUBE_CONFIG_PRODUCTION }}
+        run: |
+          if [ -z "$KUBE_CONFIG_PRODUCTION" ]; then
+            echo "::notice title=Rollout skipped::secrets.KUBE_CONFIG_PRODUCTION is not set, so there is no production cluster this workflow can reach. The image was published; nothing was rolled out. Add a repository or environment secret named KUBE_CONFIG_PRODUCTION -- a base64-encoded kubeconfig with access to the klev-production namespace -- to turn this job on."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write kubeconfig
+        if: steps.guard.outputs.ready == 'true'
+        env:
+          KUBE_CONFIG_PRODUCTION: ${{ secrets.KUBE_CONFIG_PRODUCTION }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/kubeconfig"
+          echo "$KUBE_CONFIG_PRODUCTION" | base64 -d > "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+
+      # Pinned to the kustomize release kubectl's own built-in `kubectl kustomize`
+      # currently vendors, so a manifest that renders one way locally renders the
+      # same way here. The standalone binary is what this needs: kubectl can render
+      # and apply a kustomization but has no `edit` subcommand, so `kustomize edit
+      # set image` below has no kubectl equivalent to fall back to.
+      - name: Install kustomize
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s v5.7.1
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      # Never hand-edit the manifests in a pipeline step. This writes the same
+      # `images:` transformer deploy/overlays/production/kustomization.yaml already
+      # declares, through the tool that owns that file, instead of a pattern that
+      # would have to be kept in sync with it by hand.
+      - name: Set the image tag
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          cd deploy/overlays/production
+          kustomize edit set image "ghcr.io/klev-shop/web:${{ needs.publish.outputs.tag }}"
+
+      # The Job is immutable once created (migrate-job.yaml), so a repeat rollout
+      # has to clear the one a previous rollout left before applying again -- the
+      # same command the README's Deploying section names.
+      - name: Delete the previous migration Job
+        if: steps.guard.outputs.ready == 'true'
+        run: kubectl delete job migrate --ignore-not-found -n klev-production
+
+      # migrate-job.yaml's own comment is the reason this is two applies and a wait
+      # rather than one: plain kustomize has no equivalent of a pre-upgrade hook to
+      # sequence a Job ahead of a rollout on its own, so this does it by hand --
+      # apply only the migrate Job, wait for it to finish, and only then apply the
+      # rest of the manifests.
+      - name: Apply and wait for the migration
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          kubectl apply -k deploy/overlays/production -l app.kubernetes.io/name=migrate
+          kubectl wait --for=condition=complete job/migrate --timeout=300s -n klev-production
+
+      - name: Apply the rest of the manifests
+        if: steps.guard.outputs.ready == 'true'
+        run: kubectl apply -k deploy/overlays/production
+
+      - name: Remove kubeconfig
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kubeconfig"

@@ -1,0 +1,69 @@
+{% load i18n %}
+{# One link on the card, around the name, stretched over the whole card by the CSS. #}
+{# Not a second link around the image: two links to one destination is two stops for a #}
+{# screen reader and two tab stops for a keyboard, and the alt text already names the #}
+{# product the heading names. The card carried no link at all until the product page #}
+{# existed, and then for a long time after it did -- see catalog.tests.test_navigation, #}
+{# which is what now fails if a listing stops leading anywhere. #}
+<article class="product-card">
+  <figure class="product-card__figure">
+    {% with image=product.images.all|first %}
+      {% if image %}
+        <img class="product-card__image" src="{{ image.image.url }}" alt="{{ image.alt_text }}"
+             width="800" height="800" decoding="async"
+             {% if is_priority %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+      {% endif %}
+    {% endwith %}
+  </figure>
+
+  <div class="product-card__body">
+    {% if product.brand %}<p class="product-card__brand" translate="no">{{ product.brand.name }}</p>{% endif %}
+    <h3 class="product-card__name">
+      <a class="product-card__link" href="{% url 'catalog:product-detail' product.slug %}">{{ product.name }}</a>
+    </h3>
+    <p class="product-card__category">{{ product.category.name }}</p>
+
+    <div class="product-card__footer">
+      <p class="product-card__price">
+        {% if product.min_price != product.max_price %}
+          <span class="product-card__price-from">{% translate "from" %}</span>
+        {% endif %}
+        {{ product.min_price|floatformat:"0g" }}&nbsp;&#8372;
+      </p>
+      {% if product.has_stock %}
+        <p class="stock-badge stock-badge--available">{% translate "In stock" %}</p>
+      {% else %}
+        <p class="stock-badge stock-badge--sold-out">{% translate "Out of stock" %}</p>
+      {% endif %}
+    </div>
+
+    {% if product.has_stock %}
+      {% if product.active_variant_count == 1 %}
+        {# The one active variant, added directly at quantity one, over the same #}
+        {# endpoint the product page posts to (cart:add) -- no second view. Raised #}
+        {# above the whole-card link with z-index; see .product-card__add in #}
+        {# storefront.css, and the trap it exists for. #}
+        <form class="product-card__add" method="post" action="{% url 'cart:add' %}"
+              hx-post="{% url 'cart:add' %}"
+              hx-target="#add-to-cart-status-{{ product.pk }}" hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="sku" value="{{ product.single_variant_sku }}">
+          <input type="hidden" name="quantity" value="1">
+          <button class="button button--primary product-card__add-button" type="submit">
+            {% translate "Add to cart" %}
+          </button>
+        </form>
+        {# A live region already on the page when the swap lands in it -- the same #}
+        {# reason product_detail.html's #add-to-cart-status exists ahead of its swap. #}
+        {# One per card, by product id, since a grid can hold many of these at once. #}
+        <div class="product-card__add-status" id="add-to-cart-status-{{ product.pk }}"
+             role="status" aria-live="polite"></div>
+      {% elif product.active_variant_count > 1 %}
+        {# Not a second link to the product page -- the whole card already is one, #}
+        {# see the note at the top of this file. Left unelevated on purpose: a click #}
+        {# here falls through to that same link instead of stopping on inert text. #}
+        <p class="product-card__hint">{% translate "Choose a variant on the product page" %}</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</article>

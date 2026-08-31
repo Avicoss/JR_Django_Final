@@ -1,17 +1,18 @@
-.git/
-.venv/
-.claude/
-.agents/
-.workspace/
-.github/
-.env
-.mypy_cache/
-.ruff_cache/
-.pytest_cache/
-__pycache__/
-*.py[cod]
-htmlcov/
-.coverage
-staticfiles/
-CLAUDE.md
-skills-lock.json
+# An allowlist rather than a list of things to leave out. The image copies the whole
+# working directory, so a denylist means every new file at the repository root lands in
+# the image until someone remembers to exclude it. This way the default is out.
+*
+
+!src/
+!tests/
+!manage.py
+!pyproject.toml
+!uv.lock
+
+# Build artefacts that live inside the directories above.
+**/__pycache__/
+**/*.py[cod]
+
+# Compiled catalogues are generated, not carried: the container compiles the .po files
+# it was given. A copied .mo would silently outrank the source it came from.
+**/*.mo

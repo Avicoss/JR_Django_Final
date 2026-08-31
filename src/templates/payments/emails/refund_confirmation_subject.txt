@@ -1,0 +1,1 @@
+{% load i18n %}{% blocktranslate with number=order.number %}Refund sent for order {{ number }}{% endblocktranslate %}

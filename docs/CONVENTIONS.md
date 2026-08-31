@@ -116,6 +116,13 @@ the query count.
 Indexes are added together with the query that needs them, and the pull request
 says which one, with the `EXPLAIN` output that shows the index being used.
 
+A page's queries are all of them, the count a paginator runs included. An index that
+only improves the count still earns its place: the page issues that count every time
+it is opened.
+
+An index that leaves the plan unchanged is not added. Measuring one and dropping it
+is work done rather than work wasted, and the pull request is where to say so.
+
 ## 10. Tests
 
 `pytest`, function style. Data comes from `factory-boy`, not from fixture dumps.
@@ -128,6 +135,11 @@ guarantees are tested with real concurrency, not by trusting the code.
 
 Coverage is a signal, not a goal. Three tests on the stock invariant are worth more
 than eighty percent coverage of getters.
+
+A test that asserts text a customer would read pins the language it expects. Without
+that it passes only while the catalogue is empty, because `gettext` hands back the
+English source, and it starts failing the day somebody translates the string — which
+makes finishing a translation look like breaking a feature.
 
 ## 11. Things not to build
 

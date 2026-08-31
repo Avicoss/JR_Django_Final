@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{# The intermediate page both stock actions ask their question on. The selection made on
+   the change list is carried back in the hidden fields below, which is what lets the
+   second POST run the same action with a quantity attached to it. #}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+    &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+    &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<form method="post">{% csrf_token %}
+    <p>{{ prompt }}</p>
+    <ul>
+        {% for variant in variants %}
+        <li>{{ variant }}</li>
+        {% endfor %}
+    </ul>
+    {{ form.as_p }}
+    {% for variant in variants %}
+    <input type="hidden" name="_selected_action" value="{{ variant.pk }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="submit" name="{{ apply_field }}" value="{% translate 'Apply' %}" class="default">
+    <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

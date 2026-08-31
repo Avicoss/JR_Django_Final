@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% blocktranslate %}Search: {{ query }}{% endblocktranslate %} · {{ shop_name }}{% endblock %}
+
+{% block head %}
+  {# An endless space of thin, near-duplicate pages -- one per query string -- is #}
+  {# exactly what a crawler should not spend its budget walking. #}
+  <meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <div class="page-intro">
+      <span class="page-intro__eyebrow">{% translate "Search" %}</span>
+      {% if query %}
+        <h1>{% blocktranslate %}Results for “{{ query }}”{% endblocktranslate %}</h1>
+      {% else %}
+        <h1>{% translate "Search the catalogue" %}</h1>
+      {% endif %}
+      {% if is_fallback and products %}
+        {# The trigram pass ran because the exact search found nothing. A customer who #}
+        {# typed "stradik" has to be told these are near matches, not the real thing. #}
+        <p class="search-hint" role="status">
+          {% blocktranslate %}No exact matches for “{{ query }}”. Showing results that look similar — maybe you meant one of these.{% endblocktranslate %}
+        </p>
+      {% endif %}
+    </div>
+
+    {# See catalog/product_list.html for the same note: a DOM snapshot cannot carry the #}
+    {# state of the sort select or the search box, so history restores are refused. #}
+    <div class="catalog-layout" hx-history="false">
+      <aside class="catalog-sidebar" x-data="disclosure" x-on:keydown.escape.window="close">
+        <button class="icon-button filters-toggle" type="button" aria-controls="catalog-panel"
+                x-bind:aria-expanded="isOpen" x-on:click="toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <path d="M4 6h16M7 12h10M10 18h4"></path>
+          </svg>
+          {% translate "Filters" %}
+        </button>
+
+        <div class="catalog-panel" id="catalog-panel" x-show="isOpen" x-cloak>
+          {% include "catalog/partials/filter_form.html" %}
+        </div>
+      </aside>
+
+      {% include "catalog/partials/product_results.html" %}
+    </div>
+  </div>
+{% endblock %}

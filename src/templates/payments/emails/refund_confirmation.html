@@ -1,0 +1,9 @@
+{% extends "emails/base.html" %}
+{% load i18n %}
+
+{% block subject %}{% blocktranslate with number=order.number %}Refund sent for order {{ number }}{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+  <h1>{% blocktranslate with number=order.number %}Refund sent for order {{ number }}{% endblocktranslate %}</h1>
+  <p>{% blocktranslate with amount=refund.amount|floatformat:"0g" %}We have sent back {{ amount }} ₴ for this cancelled order. How long it takes to appear is up to your bank.{% endblocktranslate %}</p>
+{% endblock %}

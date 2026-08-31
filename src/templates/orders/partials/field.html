@@ -1,0 +1,11 @@
+{# One form row: label, control, its errors and its hint. Django 5 puts aria-invalid on #}
+{# a control with errors and aria-describedby on one with a hint or an error, so the #}
+{# association between them is not written out here by hand. #}
+<p class="field{% if field.errors %} field--invalid{% endif %}">
+  <label for="{{ field.id_for_label }}">
+    {{ field.label }}{% if field.field.required %}<span class="field__required" aria-hidden="true">*</span>{% endif %}
+  </label>
+  {{ field }}
+  {{ field.errors }}
+  {% if field.help_text %}<span class="field__hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+</p>

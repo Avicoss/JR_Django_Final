@@ -1,0 +1,1 @@
+{% load i18n %}{% translate "You left something in your cart" %}

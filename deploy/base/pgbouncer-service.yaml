@@ -1,0 +1,19 @@
+# The one address the application knows the database by. DATABASE_URL in secret.yaml
+# names this Service, so a change of PostgreSQL instance is a change to
+# pgbouncer-configmap.yaml alone and no application pod is restarted for it.
+#
+# The port is 6432, PgBouncer's own, rather than 5432 renamed: a connection to this
+# Service is a connection to a transaction pooler and not to PostgreSQL, and the two
+# do not promise the same things. Anybody reading a DATABASE_URL should be able to
+# see which one they have.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer
+spec:
+  selector:
+    app.kubernetes.io/name: pgbouncer
+  ports:
+    - name: postgres
+      port: 6432
+      targetPort: postgres

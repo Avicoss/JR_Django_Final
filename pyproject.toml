@@ -16,7 +16,10 @@ dependencies = [
     "django-celery-beat>=2.8",
     "django-environ>=0.12",
     "django-treebeard>=4.7",
-    "django-modeltranslation>=0.19",
+    # Upper bound on purpose: catalog.models overrides MultilingualQuerySet._rewrite_f,
+    # a private method, to keep treebeard's tree repair working. A minor upgrade may
+    # move it. test_repairing_the_tree_still_works_on_a_translated_model is the alarm.
+    "django-modeltranslation>=0.19,<0.21",
     "django-fsm-2>=4.0",
     "django-storages[s3]>=1.14",
     "easy-thumbnails>=2.10",
@@ -25,7 +28,6 @@ dependencies = [
     "sentry-sdk>=2.20",
     "django-axes>=7.0",
     "django-csp>=4.0",
-    "django-ratelimit>=4.1",
     "gunicorn>=23.0",
     "whitenoise>=6.9",
     "Pillow>=11.1",
@@ -69,11 +71,39 @@ strict = true
 mypy_path = "src"
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["/migrations/"]
+# factory-boy ships py.typed but leaves its declarations unannotated, so every
+# Sequence() or SubFactory() in a factory reads as a call into untyped code. The same
+# holds for django-treebeard's tree API and django-filter's FilterSet, both inherited
+# rather than imported: mypy attributes those calls to the subclass, so the subclasses
+# have to be named too.
+untyped_calls_exclude = [
+    "factory",
+    "treebeard",
+    "django_filters",
+    "catalog.models.Category",
+    "catalog.models.CategoryManager",
+    "orders.filters.OrderHistoryFilter",
+]
 
 # None of these ship type information.
 [[tool.mypy.overrides]]
 module = ["celery.*", "environ.*", "axes.*", "django_celery_beat.*"]
 ignore_missing_imports = true
+
+# Category inherits from MP_Node and CategoryAdmin from TreeAdmin, ProductFilter from
+# django-filter's FilterSet, and strict mode refuses to subclass Any. Following the
+# untyped source gives real classes instead. Neither package ships type information.
+[[tool.mypy.overrides]]
+module = ["treebeard.*", "django_filters", "django_filters.*"]
+follow_untyped_imports = true
+
+# django-modeltranslation replaces the manager class of every registered model with one
+# it builds at import time, and the django-stubs plugin has no importable name to map
+# that back to. Only this cross-check fails; the manager and related manager types
+# themselves still resolve, so Product.objects.active() is still checked.
+[[tool.mypy.overrides]]
+module = ["catalog.models"]
+disable_error_code = ["django-manager-missing"]
 
 [tool.django-stubs]
 django_settings_module = "config.settings.test"
@@ -83,8 +113,23 @@ DJANGO_SETTINGS_MODULE = "config.settings.test"
 pythonpath = ["src"]
 testpaths = ["tests", "src"]
 python_files = ["test_*.py"]
-addopts = "--strict-markers --cov=src --cov-report=term-missing"
+# --reuse-db stops Django dropping the test database at the end of a run, which it
+# cannot do through PgBouncer. src/conftest.py's pytest_sessionstart does the drop
+# instead, at the start and with FORCE, so nothing is actually reused: every run
+# still builds the database from migrations. Both halves are explained there.
+addopts = "--strict-markers --reuse-db --cov=src --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["src"]
-omit = ["*/migrations/*", "*/settings/*", "*/wsgi.py", "*/asgi.py"]
+# Coverage of the test suite by itself is not a number that means anything: it only
+# dilutes the figure that does. Only production code is measured.
+omit = ["*/migrations/*", "*/settings/*", "*/wsgi.py", "*/asgi.py", "*/tests/*"]
+
+[tool.coverage.report]
+# The assignment asks for eighty. This gate is set near where the suite actually sits,
+# because a floor nineteen points below the real figure is not a floor: coverage could
+# rot from ninety-nine to eighty-one over a dozen changes and nothing would say a word.
+# What this catches is a change that stops testing something, not a change that adds a
+# line nobody covered.
+fail_under = 95
+show_missing = true

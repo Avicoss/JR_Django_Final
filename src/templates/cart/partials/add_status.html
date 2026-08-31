@@ -1,0 +1,9 @@
+{% load i18n %}
+{# Swapped into the live region beside the button, never over it: a region announced by #}
+{# a screen reader has to be on the page before the text arrives in it. #}
+<p class="add-to-cart__message{% if status_error %} add-to-cart__message--error{% endif %}">
+  {% if status_error %}{{ status_error }}{% else %}{{ status_message }}
+    <a class="add-to-cart__link" href="{% url 'cart:detail' %}">{% translate "Go to the cart" %}</a>
+  {% endif %}
+</p>
+{% include "cart/partials/cart_count.html" %}

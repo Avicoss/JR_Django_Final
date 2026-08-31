@@ -1,0 +1,28 @@
+/*
+ * Loaded from a <noscript> element, so it applies only when Alpine will never run.
+ *
+ * Everything Alpine would have revealed on a click has to start out revealed instead,
+ * or a customer without JavaScript loses the category navigation and the ability to
+ * change language. A CSP-safe override needs its own file: an inline <style> block is
+ * refused by style-src 'self'.
+ */
+
+.site-nav[x-cloak],
+.language-menu__panel[x-cloak] {
+    display: block !important;
+}
+
+.catalog-panel[x-cloak] {
+    display: grid !important;
+}
+
+.language-menu__panel[x-cloak] {
+    position: static;
+    box-shadow: none;
+}
+
+.nav-toggle,
+.language-menu__button,
+.filters-toggle {
+    display: none;
+}

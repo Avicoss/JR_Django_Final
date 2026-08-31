@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load i18n reviews_tags %}
+
+{% block title %}{{ product.name }} · {{ shop_name }}{% endblock %}
+
+{% block head %}
+  {# A data block, not a script: the browser parses it as JSON and never executes it, #}
+  {# so script-src 'self' has nothing to refuse (ADR 0011). #}
+  <script type="application/ld+json">{{ product_json_ld }}</script>
+  <script type="application/ld+json">{{ breadcrumb_json_ld }}</script>
+{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="{% translate "Breadcrumb" %}">
+      {# The same list catalog.seo marks up as a BreadcrumbList, so the two cannot #}
+      {# disagree. The last step is the page itself and carries no link. #}
+      <ol class="breadcrumbs__list">
+        {% for crumb in breadcrumbs %}
+          {% if forloop.last %}
+            <li aria-current="page">{{ crumb.name }}</li>
+          {% else %}
+            <li><a href="{{ crumb.url }}">{{ crumb.name }}</a></li>
+          {% endif %}
+        {% endfor %}
+      </ol>
+    </nav>
+
+    <div class="product-detail">
+      {% if product.images.all %}
+        {# A named radio group, checked state driving which frame shows: the gallery #}
+        {# needs no script at all, and arrow keys already move focus through a radio #}
+        {# group in every browser. #}
+        <div class="product-gallery">
+          <div class="product-gallery__viewer">
+            {% for image in product.images.all %}
+              <input type="radio" name="gallery" class="product-gallery__radio visually-hidden"
+                     id="gallery-frame-{{ forloop.counter }}" aria-label="{{ image.alt_text }}"
+                     {% if forloop.first %}checked{% endif %}>
+              <figure class="product-gallery__frame">
+                <img class="product-gallery__image" src="{{ image.image.url }}" alt="{{ image.alt_text }}"
+                     width="800" height="800" decoding="async"
+                     {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+              </figure>
+            {% endfor %}
+          </div>
+          {% if product.images.all|length > 1 %}
+            <div class="product-gallery__thumbs">
+              {% for image in product.images.all %}
+                <label class="product-gallery__thumb" for="gallery-frame-{{ forloop.counter }}">
+                  <img src="{{ image.image.url }}" alt="" width="120" height="120" loading="lazy" decoding="async">
+                </label>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="product-detail__body">
+        {% if product.brand %}<p class="product-detail__brand" translate="no">{{ product.brand.name }}</p>{% endif %}
+        <h1 class="product-detail__name">{{ product.name }}</h1>
+        <p class="product-detail__category">{{ product.category.name }}</p>
+
+        {% if selected_variant %}
+          {# The Alpine component: every variant is already on the page, so a switch #}
+          {# needs no request. The links underneath are real navigation and answer the #}
+          {# same question on their own when JavaScript never runs. #}
+          <section class="product-variants" x-data="variantPicker" aria-labelledby="variant-heading">
+            <p class="filter-label" id="variant-heading">{% translate "Variant" %}</p>
+            <ul class="variant-options__list">
+              {% for variant in variants %}
+                <li>
+                  <a class="variant-options__link{% if variant.sku == selected_variant.sku %} variant-options__link--current{% endif %}"
+                     href="{% querystring variant=variant.sku %}" data-sku="{{ variant.sku }}"
+                     {% if variant.sku == selected_variant.sku %}aria-current="true"{% endif %}
+                     x-on:click="select">{{ variant.name }}</a>
+                </li>
+              {% endfor %}
+            </ul>
+
+            {# Announced on a switch, the same way product_results.html announces a #}
+            {# changed result count: the numbers change silently otherwise, JS-driven. #}
+            <div class="product-price-block" aria-live="polite">
+              <p class="product-price" x-text="priceLabel">{{ selected_variant.price|floatformat:"0g" }}&nbsp;&#8372;</p>
+              <p class="product-sku">
+                {% translate "SKU" %}: <span translate="no" x-text="skuLabel">{{ selected_variant.sku }}</span>
+              </p>
+              <p class="stock-badge" x-bind:class="stockClass" x-text="stockLabel">
+                {% if selected_variant.quantity_available > 0 %}
+                  {% translate "In stock" %}
+                {% else %}
+                  {% translate "Out of stock" %}
+                {% endif %}
+              </p>
+            </div>
+
+            {# The button task 2.3 deliberately left out. It posts a SKU and a #}
+            {# quantity and nothing else: which cart receives them is decided from the #}
+            {# session, server-side, and no field here can point at another one. #}
+            <form class="add-to-cart" method="post" action="{% url 'cart:add' %}"
+                  hx-post="{% url 'cart:add' %}" hx-target="#add-to-cart-status" hx-swap="innerHTML">
+              {% csrf_token %}
+              {# Server-rendered for the variant ?variant= selected, and re-bound by #}
+              {# Alpine when a switch happens without a reload. #}
+              <input type="hidden" name="sku" value="{{ selected_variant.sku }}" x-bind:value="selectedSku">
+              <div class="add-to-cart__quantity">
+                <label for="add-to-cart-quantity">{% translate "Quantity" %}</label>
+                <input id="add-to-cart-quantity" type="number" name="quantity" value="1"
+                       min="1" step="1" inputmode="numeric" autocomplete="off">
+              </div>
+              <button class="button button--primary add-to-cart__submit" type="submit"
+                      x-bind:disabled="isSoldOut"
+                      {% if selected_variant.quantity_available <= 0 %}disabled{% endif %}>
+                {% translate "Add to cart" %}
+              </button>
+            </form>
+            {# A live region that outlives the swap: a screen reader announces text #}
+            {# arriving inside a region already on the page, not a region that arrives #}
+            {# with its text. #}
+            <div class="add-to-cart__status" id="add-to-cart-status" role="status" aria-live="polite"></div>
+
+            {{ variant_data|json_script:"variant-data" }}
+          </section>
+        {% endif %}
+
+        {% if product.description %}
+          <div class="product-detail__description">
+            <h2>{% translate "Description" %}</h2>
+            <p>{{ product.description|linebreaksbr }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% product_reviews product request %}
+  </div>
+{% endblock %}

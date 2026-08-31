@@ -24,6 +24,19 @@ delivery means a message can arrive twice. The identifier always wins over the p
 so a payload that carries a key of the same name is refused when it is enqueued rather
 than silently overwriting it.
 
+A consumer marks its work done **after** doing it, never before. Marking first and then
+failing to send leaves a row that reads "delivered" with nothing delivered, and nobody
+ever finds out; sending first and then failing to mark delivers twice, which the customer
+notices and forgives. This project ranks a lost message above a duplicated one, so the
+order is not negotiable, and a consumer that cannot be replayed safely is a consumer that
+is not finished.
+
+A message carries the language its text should be written in. The worker has no request
+and no active locale, so a consumer that asks Django which language is current gets the
+site default and quietly writes to a Ukrainian customer in the wrong one. Mail to a
+customer uses the language stored with the thing it is about; mail to the shop's own staff
+uses the shop's, whoever placed the order.
+
 Retries are bounded. A message that has failed a configured number of times is marked
 dead and stops being selected. This is not tidiness: the dispatcher takes the oldest
 unpublished rows first, so a message that can never be published stays permanently at
@@ -44,6 +57,15 @@ synchronous does not.
 A dead message is a message nobody received. The ceiling converts a silent stall into a
 visible row, which is an improvement, but it still needs someone to look. Dead messages
 accumulating is an operational signal, not a resolved state.
+
+There is one gap this table does not close, and it is a deployment gap rather than a
+design one. The dispatcher marks a row published once the broker has accepted it. A
+worker that does not know the task then answers the delivery with an unregistered-task
+error, and the row already reads as delivered — the message is gone, and the outbox says
+it arrived. Workers therefore learn a new consumer **before** the code that enqueues it
+starts running, and a worker already up is restarted when a consumer is added. This was
+found the honest way: an order was cancelled, the refund never left, and the outbox
+showed success.
 
 Publishing happens while the batch holds its row locks, so the broker connection is
 given an explicit timeout. A broker that hangs instead of failing would otherwise keep
