@@ -226,3 +226,128 @@ jobs:
 
       - if: always()
         run: docker logs pgbouncer
+
+  # Everything above proves the image is correct; nothing above ships it anywhere.
+  # Only `main` publishes, matching docs/CONVENTIONS.md section 12: `develop` is
+  # where work in progress lands, and `main` is the branch that stays deployable, so
+  # it is the only one a customer's browser should ever end up running.
+  publish:
+    name: Publish image
+    needs: [quality, image]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # packages: write is what lets GITHUB_TOKEN push to GHCR; nothing here uses a
+    # secret invented for this job. contents: read is all the checkout below needs.
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - run: docker build --target runtime -t "ghcr.io/klev-shop/web:${{ github.sha }}" .
+
+      # The commit SHA, not `latest`: a rollout has to be able to say exactly which
+      # build is running and step back to the one before it, and a floating tag can
+      # do neither. Two pulls of `latest` a minute apart can return two different
+      # images, and "roll back to latest" means "roll back to whatever was pushed
+      # most recently", not to a chosen build. The SHA is already the name a
+      # rollback or an incident report would reach for.
+      - run: docker push "ghcr.io/klev-shop/web:${{ github.sha }}"
+
+  # Encodes the sequence deploy/base/migrate-job.yaml's own comment and the README's
+  # Deploying section describe: the migration Job first, waited on to completion,
+  # and only then the rest of the manifests.
+  deploy:
+    name: Roll out to production
+    needs: publish
+    # A skipped job does not satisfy the success() that needs: publish already
+    # requires implicitly, so publish being skipped already skips this job. Kept
+    # explicit anyway so the condition is legible here rather than only inferred
+    # from another job's gate.
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # There is no cluster credential yet -- see the README's Deploying section --
+      # and that is a fact about this repository's current operational state, not a
+      # broken workflow. Failing here would page somebody for a secret nobody has
+      # chosen to create yet; succeeding silently would look identical in the run
+      # list to a rollout that actually happened. Neither is acceptable, so this
+      # step gates every step below it and states, in the run's own log, exactly
+      # why nothing happened. Adding the secret is the only change needed to turn
+      # the rollout on -- no other `if:` in this job names it.
+      - name: Check for cluster credentials
+        id: guard
+        env:
+          KUBE_CONFIG_PRODUCTION: ${{ secrets.KUBE_CONFIG_PRODUCTION }}
+        run: |
+          if [ -z "$KUBE_CONFIG_PRODUCTION" ]; then
+            echo "::notice title=Rollout skipped::secrets.KUBE_CONFIG_PRODUCTION is not set, so there is no production cluster this workflow can reach. The image was published; nothing was rolled out. Add a repository or environment secret named KUBE_CONFIG_PRODUCTION -- a base64-encoded kubeconfig with access to the klev-production namespace -- to turn this job on."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write kubeconfig
+        if: steps.guard.outputs.ready == 'true'
+        env:
+          KUBE_CONFIG_PRODUCTION: ${{ secrets.KUBE_CONFIG_PRODUCTION }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/kubeconfig"
+          echo "$KUBE_CONFIG_PRODUCTION" | base64 -d > "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+
+      # Pinned to the kustomize release kubectl's own built-in `kubectl kustomize`
+      # currently vendors, so a manifest that renders one way locally renders the
+      # same way here. The standalone binary is what this needs: kubectl can render
+      # and apply a kustomization but has no `edit` subcommand, so `kustomize edit
+      # set image` below has no kubectl equivalent to fall back to.
+      - name: Install kustomize
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s v5.7.1
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      # Never hand-edit the manifests in a pipeline step. This writes the same
+      # `images:` transformer deploy/overlays/production/kustomization.yaml already
+      # declares, through the tool that owns that file, instead of a pattern that
+      # would have to be kept in sync with it by hand.
+      - name: Set the image tag
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          cd deploy/overlays/production
+          kustomize edit set image "ghcr.io/klev-shop/web:${{ needs.publish.outputs.tag }}"
+
+      # The Job is immutable once created (migrate-job.yaml), so a repeat rollout
+      # has to clear the one a previous rollout left before applying again -- the
+      # same command the README's Deploying section names.
+      - name: Delete the previous migration Job
+        if: steps.guard.outputs.ready == 'true'
+        run: kubectl delete job migrate --ignore-not-found -n klev-production
+
+      # migrate-job.yaml's own comment is the reason this is two applies and a wait
+      # rather than one: plain kustomize has no equivalent of a pre-upgrade hook to
+      # sequence a Job ahead of a rollout on its own, so this does it by hand --
+      # apply only the migrate Job, wait for it to finish, and only then apply the
+      # rest of the manifests.
+      - name: Apply and wait for the migration
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          kubectl apply -k deploy/overlays/production -l app.kubernetes.io/name=migrate
+          kubectl wait --for=condition=complete job/migrate --timeout=300s -n klev-production
+
+      - name: Apply the rest of the manifests
+        if: steps.guard.outputs.ready == 'true'
+        run: kubectl apply -k deploy/overlays/production
+
+      - name: Remove kubeconfig
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kubeconfig"

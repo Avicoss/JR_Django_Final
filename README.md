@@ -329,6 +329,12 @@ kubectl wait --for=condition=complete job/migrate --timeout=300s -n klev-product
 kubectl apply -k deploy/overlays/production
 ```
 
+The `deploy` job in `.github/workflows/ci.yml` runs that same sequence after a push
+to `main`. It reads the cluster's kubeconfig from a repository secret named
+`KUBE_CONFIG_PRODUCTION`, base64-encoded; with the secret absent the job says in its
+log why it did nothing and succeeds, so a fork or a clone without a cluster is not a
+red pipeline. Adding that secret is the only step needed to turn the rollout on.
+
 A Job is immutable once created, so a second rollout needs
 `kubectl delete job migrate --ignore-not-found -n klev-production` before the first line.
 
