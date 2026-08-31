@@ -1,4 +1,4 @@
-.PHONY: up down migrate test lint typecheck shell
+.PHONY: up down migrate test lint typecheck shell restore-drill
 
 up:
 	docker compose up -d --build
@@ -20,3 +20,6 @@ typecheck:
 
 shell:
 	docker compose exec web python manage.py shell
+
+restore-drill:
+	bash scripts/restore-drill.sh

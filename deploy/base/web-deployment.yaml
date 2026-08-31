@@ -1,5 +1,19 @@
 # gunicorn, behind web-service.yaml and ingress.yaml. Replica count is a starting
 # point only -- web-hpa.yaml owns it after the first rollout.
+#
+# The rollout strategy below is what makes ADR 0017 binding rather than advisory, and
+# the connection is worth stating here because nothing about `strategy: RollingUpdate`
+# looks like a constraint on migrations. maxUnavailable 0 with maxSurge 1 means the old
+# pods keep serving until the new ones are ready, so for the length of every deploy two
+# versions of this application answer customer requests -- against one schema, the new
+# one, because the migration Job has already run and finished by then.
+#
+# So a migration that removes a column, renames one, or narrows a constraint does not
+# break the next release. It breaks the release that is running, during the rollout, for
+# real customers, and it does it to the pods that were working a second earlier. Every
+# schema change is therefore split into an expand step the old code survives and a
+# contract step in a later release; ADR 0017 is the rule and
+# tests/test_migration_safety.py is what refuses the migrations it can recognise.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

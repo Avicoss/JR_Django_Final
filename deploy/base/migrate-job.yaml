@@ -29,6 +29,14 @@ metadata:
 spec:
   # A failed migration must stop and be looked at, never be retried automatically
   # against a schema that is now somewhere between the old state and the new one.
+  #
+  # What that leaves behind is knowable, and the README's "When a migration fails"
+  # section is the procedure: every migration this run applied before the failure is
+  # committed, the one that failed rolled back whole (Django wraps each in a transaction
+  # on PostgreSQL, and no migration in this repository sets atomic = False), and no new
+  # code has started -- the rollout applies this Job first and waits for it, so a failure
+  # here stops the deployment with the old pods still serving the old schema, which they
+  # can, because ADR 0017 requires every migration to be one the old code can survive.
   backoffLimit: 0
   # Keeps a completed Job's pod around long enough to read its logs after the fact,
   # then lets the cluster reclaim it instead of it sitting there forever.
@@ -51,6 +59,50 @@ spec:
                 name: shop-config
             - secretRef:
                 name: shop-secrets
+          # This is the one workload in the whole deployment that does not go through
+          # PgBouncer, and the two entries below are both about that.
+          #
+          # An explicit `env` entry outranks the same name arriving through `envFrom`,
+          # so this replaces the pooled DATABASE_URL the Secret above supplies to every
+          # other pod. Django reads the name it always reads; only the address changes.
+          #
+          # Migrations are the one thing a transaction pooler is worst at. They run long
+          # transactions and take ACCESS EXCLUSIVE locks, and -- the part that decides it
+          # -- anything set on a session outside a transaction is state transaction mode
+          # does not carry (ADR 0015). PGOPTIONS below is exactly that kind of state:
+          # PgBouncer refuses it at connection time as an unsupported startup parameter,
+          # so through the pooler this Job would either not connect at all or, with the
+          # parameter added to ignore_startup_parameters, run every migration with no
+          # lock timeout while believing it had one. Neither is acceptable for the
+          # process that holds the schema.
+          #
+          # This is also why the Job may exceed the connection budget in configmap.yaml
+          # without disturbing it: its one connection is counted against PostgreSQL
+          # directly, not against a pooler pool.
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: shop-secrets
+                  key: DATABASE_URL_DIRECT
+            # A migration that waits on a lock is also holding every lock it has already
+            # taken, and everything behind it in the queue waits too -- so a single ALTER
+            # TABLE queued behind one long-running SELECT stops writes to that table for
+            # the whole shop, for as long as the SELECT runs. Failing after five seconds
+            # turns that outage into a failed Job somebody re-runs at a quieter moment.
+            #
+            # lock_timeout bounds waiting for a lock, not holding one: a migration whose
+            # own statement takes ten minutes holds its lock for ten minutes and this
+            # does nothing about it. That half is a rule about how migrations are written
+            # rather than a setting -- ADR 0017.
+            #
+            # statement_timeout is deliberately not set with it. A migration's own work
+            # is legitimately slow (a GIN index over the catalogue), so a statement
+            # timeout short enough to be useful would fail correct migrations, and one
+            # long enough to be safe would never fire. The danger here is the queue
+            # behind a lock, and lock_timeout is the setting that addresses it.
+            - name: PGOPTIONS
+              value: "-c lock_timeout=5s"
           securityContext:
             allowPrivilegeEscalation: false
           resources:
