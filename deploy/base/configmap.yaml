@@ -1,0 +1,135 @@
+# Every non-secret value from .env.example, minus three that do not belong here and
+# two that would be misleading:
+#
+# POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD configure the `db` service
+# docker-compose.yml itself starts -- they are read by the postgres image's own
+# entrypoint, never by Django. This deployment does not start PostgreSQL (it is a
+# managed service or existing cluster infrastructure), so there is no container here
+# for them to configure. DATABASE_URL below is the only way this application learns
+# where the database is.
+#
+# DJANGO_DB_CONN_MAX_AGE is absent for the opposite reason: production.py forces
+# DATABASES["default"]["CONN_MAX_AGE"] = 0 unconditionally, so a value here would be
+# read into settings and then silently overridden. Setting it would suggest it does
+# something it does not.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+data:
+  DJANGO_DEBUG: "False"
+  # Placeholder: overlays/production patches this to the real public hostname. Left
+  # obviously fake here so that applying the base directly (which nobody should do)
+  # fails DisallowedHost rather than accepting traffic for a host nobody chose.
+  DJANGO_ALLOWED_HOSTS: shop.example.invalid
+  DJANGO_CSRF_TRUSTED_ORIGINS: https://shop.example.invalid
+  DJANGO_LOG_LEVEL: INFO
+
+  # --- Connection budget (ADR 0007) ---
+  #
+  # ADR 0007's Consequences paragraph warns that pods times gunicorn workers will
+  # exhaust PostgreSQL's connection limit, and production.py opens a per-process
+  # psycopg3 pool (DATABASES["default"]["OPTIONS"]["pool"]) on top of that pressure.
+  # CONN_MAX_AGE is forced to 0 in production regardless of what is set anywhere
+  # else, so every connection a process can hold comes from that pool alone -- its
+  # max_size is the whole per-process ceiling, and DJANGO_DB_POOL_MAX below is this
+  # deployment's lever on it.
+  #
+  # gunicorn's worker count is fixed at 3 in the Dockerfile CMD and is not
+  # overridable from a manifest without editing the image, so it enters the
+  # arithmetic as a constant.
+  #
+  #   web:     web-hpa.yaml maxReplicas (4) x 3 gunicorn workers x pool max (3) = 36
+  #   worker:  worker-hpa.yaml maxReplicas (4) x --concurrency (2, worker-deployment.yaml)
+  #            x pool max (3)                                                  = 24
+  #   beat:    1 fixed replica x 1 process x pool max (3)                      =  3
+  #   ---------------------------------------------------------------------------
+  #   steady state                                                             = 63
+  #
+  # The migrate Job (migrate-job.yaml) adds one more process, transiently, while it
+  # runs. It is meant to complete before the web and worker Deployments are rolled
+  # out -- see that file's own comment and the README's deploy section for the
+  # two-step `kubectl apply` this requires with plain kustomize -- so it is counted
+  # as an addition on top of steady state rather than folded into it:
+  #
+  #   migrate: 1 pod x 1 process x pool max (3), transient                     = +3
+  #   worst case, mid-rollout                                                  = 66
+  #
+  # Assuming a managed PostgreSQL instance provisioned at the common default of
+  # max_connections=100: Postgres reserves 3 of those for a superuser
+  # (superuser_reserved_connections), and this budget sets aside a further 7 for a
+  # human on psql, a monitoring exporter, or similar ad-hoc access. That leaves 90
+  # for the application against a worst case of 66 -- comfortable, not tight.
+  #
+  # If the real instance's max_connections differs, or PgBouncer (task 8.3) changes
+  # what "a connection" costs, this arithmetic is what has to be redone, not only
+  # the two numbers below it.
+  DJANGO_DB_POOL_MIN: "1"
+  DJANGO_DB_POOL_MAX: "3"
+
+  # --- TRUSTED_PROXY_COUNT (ADR 0014) ---
+  #
+  # ingress.yaml is the only reverse proxy this deployment puts in front of the
+  # application: one ingress controller terminating TLS and forwarding to the web
+  # Service, nothing else appending to X-Forwarded-For ahead of it. That is one hop,
+  # so this is 1, not the Docker Compose default of 0.
+  #
+  # Getting this wrong is silent in both directions (ADR 0014): too low and every
+  # customer behind the real proxy is merged into one caller sharing one allowance
+  # and one lockout; too high and a caller names their own address by sending their
+  # own X-Forwarded-For, and every limit resets on every request.
+  #
+  # If a CDN, an external cloud load balancer, or a second proxy layer is ever placed
+  # in front of this Ingress and it also appends to X-Forwarded-For, this has to
+  # become 2 -- and production.py's SECURE_PROXY_SSL_HEADER, which already trusts
+  # X-Forwarded-Proto unconditionally, only makes sense with at least one trusted
+  # proxy in front of it, which is the gap ADR 0014 names in its own Consequences.
+  DJANGO_TRUSTED_PROXY_COUNT: "1"
+
+  CELERY_WORKER_CONCURRENCY: "2"
+  OUTBOX_MAX_ATTEMPTS: "10"
+  ANONYMOUS_CART_RETENTION_DAYS: "30"
+  PENDING_ORDER_TIMEOUT_MINUTES: "30"
+
+  SHIPPING_PROVIDER: shipping.services.MockShippingProvider
+  SHIPPING_FREE_THRESHOLD_UAH: "1500"
+  SHIPPING_COURIER_CITY: Kyiv
+  SHIPPING_COURIER_FEE_UAH: "90"
+  SHIPPING_CARRIER_BASE_FEE_UAH: "70"
+  SHIPPING_CARRIER_PER_ITEM_FEE_UAH: "5"
+
+  PAYMENT_PROVIDER: payments.providers.MockPaymentProvider
+  PAYMENT_WEBHOOK_TOLERANCE_SECONDS: "300"
+
+  AWS_STORAGE_BUCKET_NAME: media
+  AWS_S3_ENDPOINT_URL: ""
+  AWS_S3_REGION_NAME: us-east-1
+  # The address the browser fetches product photographs from -- a CDN or bucket
+  # host in a real deployment. Placeholder here for the same reason as
+  # DJANGO_ALLOWED_HOSTS above.
+  AWS_S3_CUSTOM_DOMAIN: media.shop.example.invalid
+  DJANGO_MEDIA_ORIGIN: https://media.shop.example.invalid
+
+  EMAIL_HOST: smtp.shop.example.invalid
+  EMAIL_PORT: "587"
+  EMAIL_USE_TLS: "True"
+  DEFAULT_FROM_EMAIL: "KLEV <shop@example.com>"
+  SHOP_ADMIN_EMAIL: admin@example.com
+
+  AXES_FAILURE_LIMIT: "5"
+  AXES_COOLOFF_HOURS: "1"
+
+  THROTTLE_LOGIN_RATE: 20/min
+  THROTTLE_REGISTRATION_RATE: 10/hour
+  THROTTLE_PASSWORD_RESET_RATE: 5/hour
+  THROTTLE_SEARCH_SUGGESTIONS_RATE: 30/min
+
+  JWT_ACCESS_TOKEN_MINUTES: "5"
+  JWT_REFRESH_TOKEN_DAYS: "7"
+
+  # Empty disables Sentry outright (production.py only calls sentry_sdk.init when
+  # this is non-empty). Not treated as a Secret: a DSN accepts events but reads
+  # nothing back, so a leaked one is a nuisance rather than a breach -- still, an
+  # operator who prefers to keep it out of a ConfigMap can move it to secret.yaml
+  # without anything else here needing to change.
+  SENTRY_DSN: ""

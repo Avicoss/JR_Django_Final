@@ -1,0 +1,12 @@
+# With minReplicas 2 (web-hpa.yaml), maxUnavailable: 1 still leaves one pod serving
+# during a voluntary disruption -- a node drain or upgrade -- so an operator taking
+# a node out of service cannot take the whole storefront out with it.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  maxUnavailable: 1

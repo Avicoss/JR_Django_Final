@@ -254,3 +254,65 @@ scaling actually costs is not the manifests but every assumption about process-l
 state baked into the code, so the application is written stateless from the first commit
 — sessions in Redis, media in object storage, no process-local state — leaving the
 manifests as the only remaining work. `docs/adr/0007-stateless-application.md`.
+
+## Deploying
+
+`deploy/` holds the Kubernetes manifests for the three application processes --
+gunicorn (`web`), the Celery worker (`worker`) and the Celery beat scheduler
+(`beat`) -- plus a migration Job, config, secrets, an HPA and a PodDisruptionBudget
+for `web` and `worker`. PostgreSQL, Redis and object storage are not deployed by
+anything here: they are managed services or existing cluster infrastructure, reached
+through `DATABASE_URL`, `REDIS_URL` and the `AWS_S3_*` variables in
+`deploy/base/configmap.yaml` and `deploy/base/secret.yaml`.
+
+It is organised as a kustomize base plus one overlay:
+
+```
+deploy/
+    base/                the full set of resources, with placeholder image,
+                          hostname and secret values
+    overlays/
+        production/       patches the image reference, the namespace and the
+                          public hostname onto the base
+```
+
+Render either one with the kustomize built into `kubectl`:
+
+```
+kubectl kustomize deploy/base
+kubectl kustomize deploy/overlays/production
+```
+
+Applying it is three steps, not one, and the order is the point. The migration has
+to finish before any pod serves against the schema it produces, and plain kustomize
+has no way to sequence a Job ahead of a rollout on its own:
+
+```
+kubectl apply -k deploy/overlays/production -l app.kubernetes.io/name=migrate
+kubectl wait --for=condition=complete job/migrate --timeout=300s -n klev-production
+kubectl apply -k deploy/overlays/production
+```
+
+A Job is immutable once created, so a second rollout needs
+`kubectl delete job migrate --ignore-not-found -n klev-production` before the first line.
+
+`deploy/base/configmap.yaml` carries the connection-budget arithmetic behind the
+replica counts and HPA limits, and the reasoning behind `DJANGO_TRUSTED_PROXY_COUNT`.
+`deploy/base/migrate-job.yaml` and `deploy/base/beat-deployment.yaml` carry the
+reasoning for the migration Job's place in a rollout and for beat's single replica.
+Read those comments before changing the numbers next to them.
+
+**These manifests have not been applied to a cluster.** There is no Kubernetes
+cluster in this project's development or CI environment, only `kubectl` itself, so
+what has actually been checked is that both variants render (`kubectl kustomize`)
+and are structurally well-formed Kubernetes objects with consistent
+cross-references -- container `envFrom` naming a ConfigMap and Secret that exist,
+Service and PodDisruptionBudget selectors matching an actual pod template, the HPAs
+targeting a Deployment that exists, the Ingress backends naming a Service that
+exists. `kubectl apply --dry-run=client` itself could not be run here: it performs
+API discovery against a live server even in client-dry-run mode, and no server,
+real or stand-in, is reachable in this environment -- confirmed by the same failure
+against a single trivial ConfigMap. None of this establishes that a label selector
+actually matches what the cluster's controllers expect, that a probe path answers
+anything but 404, that the migrate Job completes, or that a node exists with room
+for what the resource requests ask for. A cluster is where those get answered.

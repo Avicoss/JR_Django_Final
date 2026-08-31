@@ -1,0 +1,71 @@
+# The Celery worker. Consumes the outbox dispatcher's and the checkout's tasks
+# (ADR 0004); nothing about this process is unique the way beat is, so it scales
+# out normally behind worker-hpa.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app.kubernetes.io/name: worker
+    app.kubernetes.io/part-of: klev
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: worker
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      # CELERY_TASK_TIME_LIMIT (base.py) hard-kills a task at 300 seconds. A pod
+      # asked to stop needs at least that long to let an in-flight task hit that
+      # limit on its own terms rather than being cut off by the pod disappearing
+      # first; the extra 30 seconds is room for the worker process itself to exit.
+      terminationGracePeriodSeconds: 330
+      containers:
+        - name: worker
+          image: ghcr.io/klev-shop/web:base-placeholder
+          # Overrides the image's default CMD (gunicorn), the same way
+          # docker-compose.yml's `command:` does for this service. The concurrency
+          # figure is a literal, not $(CELERY_WORKER_CONCURRENCY): Kubernetes does
+          # not guarantee that $(VAR) expansion in command/args sees values brought
+          # in through envFrom, and a silent mismatch here is exactly the kind of
+          # thing the connection budget in configmap.yaml depends on being right.
+          # If this number changes, the worker figure in that budget has to change
+          # with it.
+          command: ["celery"]
+          args: ["-A", "config", "worker", "--loglevel", "INFO", "--concurrency", "2"]
+          envFrom:
+            - configMapRef:
+                name: shop-config
+            - secretRef:
+                name: shop-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+          # Mirrors docker-compose.yml's own healthcheck for this service: `celery
+          # inspect ping` round-trips over the broker's control bus and answers from
+          # the worker process itself, never touching PostgreSQL, so a slow database
+          # cannot look like a dead worker.
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "celery -A config inspect ping -d celery@$HOSTNAME -t 10"]
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 15
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

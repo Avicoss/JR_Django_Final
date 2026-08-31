@@ -1,0 +1,51 @@
+# What varies between the base and a real deployment: the concrete image reference,
+# the namespace it runs in, and the public hostname. Everything that data
+# correctness depends on -- replica counts, probes, the connection budget,
+# TRUSTED_PROXY_COUNT -- is the same regardless of environment, so it lives in the
+# base rather than being patched here. A future staging overlay would sit next to
+# this one and vary the same three things differently, not duplicate the rest.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: klev-production
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+# Pins the image the base only names as a placeholder. A real pipeline points
+# newTag at a built, pushed tag (or replaces it with a digest) -- this value is
+# itself still a placeholder, demonstrating the mechanism rather than naming a real
+# build.
+images:
+  - name: ghcr.io/klev-shop/web
+    newTag: replace-with-a-real-build-tag-or-digest
+
+patches:
+  # Ingress host and the certificate's hosts entry: JSON6902, not a strategic merge,
+  # because `rules` and `tls` are plain lists with no merge key Kubernetes knows
+  # about -- a strategic merge patch would replace the whole list rather than one
+  # field inside it, silently dropping the path rules the base already declares.
+  - target:
+      kind: Ingress
+      name: web
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: shop.klev.example
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: shop.klev.example
+  # ConfigMap `data` is a plain map, so a strategic merge here only touches the two
+  # keys named -- everything else the base sets stays as it is.
+  - target:
+      kind: ConfigMap
+      name: shop-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: shop-config
+      data:
+        DJANGO_ALLOWED_HOSTS: shop.klev.example
+        DJANGO_CSRF_TRUSTED_ORIGINS: https://shop.klev.example
