@@ -1,7 +1,7 @@
 import pytest
 from django.core.cache import cache
 from django.test import Client
-from pytest_django.fixtures import Settings
+from pytest_django.fixtures import DjangoAssertNumQueries, Settings
 
 from catalog.tests.factories import ProductFactory
 from catalog.views import SEARCH_SUGGESTIONS_LIMIT
@@ -53,6 +53,20 @@ def test_the_result_is_capped(client: Client) -> None:
 def test_an_unusual_query_does_not_break_the_endpoint(client: Client) -> None:
     for term in ("   ", "a" * 5000, "%%%'; DROP TABLE catalog_product; --", "😀🎣" * 50):
         assert client.get(SUGGESTIONS, {"q": term}).status_code == 200
+
+
+def test_the_query_count_does_not_grow_with_the_number_of_matches(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    for i in range(3):
+        ProductFactory.create(name_en=f"Shimano Stradic reel {i}")
+    with django_assert_num_queries(2):
+        client.get(SUGGESTIONS, {"q": "stradic"})
+
+    for i in range(20):
+        ProductFactory.create(name_en=f"Shimano Stradic reel extra {i}")
+    with django_assert_num_queries(2):
+        client.get(SUGGESTIONS, {"q": "stradic"})
 
 
 def test_the_endpoint_is_rate_limited(client: Client, settings: Settings) -> None:

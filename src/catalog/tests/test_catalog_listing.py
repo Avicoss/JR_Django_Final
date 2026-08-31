@@ -321,6 +321,72 @@ def test_a_category_page_keeps_its_query_count_flat_as_the_catalogue_grows(
         client.get("/en/category/reels/")
 
 
+# Every key in CATALOG_SORTS: the annotations _with_catalog_annotations builds are the
+# same queryset whichever key picks its ORDER BY, so a sort that grew the query count
+# would be a sort reaching for something the others do not, not a coincidence of which
+# one a test happened to cover.
+@pytest.mark.parametrize("sort", [key for key in SORT_CHOICES if key[0] != "newest"])
+def test_the_listing_keeps_its_query_count_flat_under_every_other_sort(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries, sort: tuple[str, str]
+) -> None:
+    sort_key = sort[0]
+    for _ in range(3):
+        _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING, {"sort": sort_key})
+
+    for _ in range(20):
+        _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING, {"sort": sort_key})
+
+
+def test_the_listing_keeps_its_query_count_flat_under_a_brand_filter(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    # One more than the plain listing's six: ModelMultipleChoiceFilter validates a
+    # submitted slug against list_filter_brands()'s own queryset, which an unfiltered
+    # request never has to ask.
+    shimano = BrandFactory.create(name="Shimano", slug="shimano")
+    for _ in range(3):
+        _stocked_product(brand=shimano)
+    with django_assert_num_queries(7):
+        client.get(LISTING, {"brand": "shimano"})
+
+    for _ in range(20):
+        _stocked_product(brand=shimano)
+    with django_assert_num_queries(7):
+        client.get(LISTING, {"brand": "shimano"})
+
+
+def test_the_listing_keeps_its_query_count_flat_under_a_price_filter(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    for _ in range(3):
+        _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING, {"price_min": "1", "price_max": "999999"})
+
+    for _ in range(20):
+        _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING, {"price_min": "1", "price_max": "999999"})
+
+
+def test_the_listing_keeps_its_query_count_flat_under_the_in_stock_filter(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    for _ in range(3):
+        _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING, {"in_stock": "on"})
+
+    for _ in range(20):
+        _stocked_product()
+    with django_assert_num_queries(6):
+        client.get(LISTING, {"in_stock": "on"})
+
+
 def test_an_htmx_request_answers_with_the_grid_alone(client: Client) -> None:
     _stocked_product()
 

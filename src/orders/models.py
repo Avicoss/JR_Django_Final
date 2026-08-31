@@ -308,6 +308,28 @@ class OrderItem(models.Model):
         # The delivery note and the confirmation email both print the lines in this
         # order, and a customer comparing the two must not find them shuffled.
         ordering = ["id"]
+        indexes = [
+            # For catalog.selectors._with_catalog_annotations's ordered_quantity, read
+            # on every catalogue and search listing regardless of sort -- "popular" sorts
+            # on it directly, every other sort still computes it for the row. quantity
+            # is included rather than made a second key column because nothing filters
+            # or orders on it; it only has to come back without a trip to the heap.
+            # Measured on 200 000 orders and 500 388 items behind 20 202 products (task
+            # 7.2): the plain FK index on variant_id alone answered ordered_quantity with
+            # a bitmap heap scan, and a catalogue page paginated deep enough to need most
+            # of the table -- offset 19 800 under the default sort -- spent 1172 ms
+            # mostly fetching those heap rows. Adding quantity to the index turned that
+            # scan index-only and the same page fell to 750 ms; "most popular" first page,
+            # which sorts on the annotation itself and therefore evaluates it for close
+            # to the whole active catalogue before the first LIMIT, fell from 738 ms to
+            # 213 ms. A shallow first page under the default sort, which only evaluates
+            # the annotation for the 24 rows it returns, was unaffected either way (about
+            # 25 ms), which is expected: this index buys nothing where the correlated
+            # subquery already runs a handful of times.
+            models.Index(
+                fields=["variant"], include=["quantity"], name="orderitem_variant_quantity_idx"
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(quantity__gt=0), name="order_item_quantity_positive"

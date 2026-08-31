@@ -1101,6 +1101,46 @@ def _translated(field_name: str, texts: Text) -> dict[str, str]:
     return {f"{field_name}_{language}": text for language, text in texts.items()}
 
 
+def ensure_categories() -> dict[str, Category]:
+    """The fixed category tree, created once and reused on every later call.
+
+    Module-level rather than a method, so that seed_benchmark can lay its own
+    products under the same real tree instead of inventing a second one to keep in
+    step with this one.
+    """
+    nodes: dict[str, Category] = {}
+
+    def walk(spec: CategorySpec, parent: Category | None) -> None:
+        node = Category.objects.filter(slug=spec.slug).first()
+        if node is None:
+            fields = {
+                "slug": spec.slug,
+                "name": spec.names["uk"],
+                **_translated("name", spec.names),
+            }
+            if parent is None:
+                node = Category.objects.add_root(create_kwargs=fields)
+            else:
+                node = Category.objects.add_child(parent, create_kwargs=fields)
+        nodes[spec.slug] = node
+        for child in spec.children:
+            walk(child, node)
+
+    for root in CATEGORY_TREE:
+        walk(root, None)
+    return nodes
+
+
+def ensure_brands() -> dict[str, Brand]:
+    """Every brand named in LEAVES, created once. See ensure_categories for why this
+    is a module function and not a method: seed_benchmark reuses the same brands."""
+    names = sorted({brand for leaf in LEAVES.values() for brand, _ in leaf.lines})
+    return {
+        name: Brand.objects.get_or_create(slug=slugify(name), defaults={"name": name})[0]
+        for name in names
+    }
+
+
 def _placeholder_png(
     brand: str, series: str, position: int, background: tuple[int, int, int]
 ) -> bytes:
@@ -1168,8 +1208,8 @@ class Command(BaseCommand):
         if count < 1 or count > len(lines):
             raise CommandError(f"--count must be between 1 and {len(lines)}, got {count}")
 
-        categories = self._ensure_categories()
-        brands = self._ensure_brands()
+        categories = ensure_categories()
+        brands = ensure_brands()
         created_products = 0
         created_variants = 0
         created_images = 0
@@ -1199,36 +1239,6 @@ class Command(BaseCommand):
             f"stock movements {StockMovement.objects.count()}, "
             f"variants left out of stock +{out_of_stock}"
         )
-
-    def _ensure_categories(self) -> dict[str, Category]:
-        nodes: dict[str, Category] = {}
-
-        def walk(spec: CategorySpec, parent: Category | None) -> None:
-            node = Category.objects.filter(slug=spec.slug).first()
-            if node is None:
-                fields = {
-                    "slug": spec.slug,
-                    "name": spec.names["uk"],
-                    **_translated("name", spec.names),
-                }
-                if parent is None:
-                    node = Category.objects.add_root(create_kwargs=fields)
-                else:
-                    node = Category.objects.add_child(parent, create_kwargs=fields)
-            nodes[spec.slug] = node
-            for child in spec.children:
-                walk(child, node)
-
-        for root in CATEGORY_TREE:
-            walk(root, None)
-        return nodes
-
-    def _ensure_brands(self) -> dict[str, Brand]:
-        names = sorted({brand for leaf in LEAVES.values() for brand, _ in leaf.lines})
-        return {
-            name: Brand.objects.get_or_create(slug=slugify(name), defaults={"name": name})[0]
-            for name in names
-        }
 
     def _create_product(
         self,

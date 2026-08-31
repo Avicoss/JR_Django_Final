@@ -2,12 +2,24 @@ from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.contrib.sitemaps import views as sitemap_views
 from django.urls import include, path
+from django.views.decorators.cache import cache_page
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from catalog.sitemaps import STOREFRONT_SITEMAPS
 from catalog.views import HomeView
 from payments.views import payment_webhook
+
+# Deferred as "unmeasurable on 200 products, revisit above 5 000 or in 7.2" (task 3's
+# note); measured in 7.2 at 20 202 products, where it stopped being unmeasurable:
+# /sitemap-products.xml took 6.8 seconds to answer, almost none of it the database --
+# the query behind ProductSitemap.items() runs in well under a second on its own. The
+# cost is django.contrib.sitemaps building the document itself, once per product per
+# language alternate, and a crawler is the only visitor a sitemap has, asking for a
+# document that cannot have changed since the last time it asked. An hour is short
+# enough that a newly published product is still found the same business day, and long
+# enough that the seconds above are paid once an hour rather than on every crawl.
+SITEMAP_CACHE_SECONDS = 60 * 60
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -20,13 +32,18 @@ urlpatterns = [
     # it names the three versions of an address as alternates of each other -- and
     # robots.txt has one home a crawler looks for, at the root and nowhere else.
     path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),
-    path("sitemap.xml", sitemap_views.index, {"sitemaps": STOREFRONT_SITEMAPS}, name="sitemap"),
+    path(
+        "sitemap.xml",
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.index),
+        {"sitemaps": STOREFRONT_SITEMAPS},
+        name="sitemap",
+    ),
     # The name is the one django.contrib.sitemaps.views.index reverses to build the
     # links inside the index, including the ?p=N pages of a section too large for one
     # file. It is not ours to choose.
     path(
         "sitemap-<section>.xml",
-        sitemap_views.sitemap,
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.sitemap),
         {"sitemaps": STOREFRONT_SITEMAPS},
         name="django.contrib.sitemaps.views.sitemap",
     ),
