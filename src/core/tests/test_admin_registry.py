@@ -38,6 +38,8 @@ from orders.models import Order
 from orders.tests.factories import OrderFactory
 from payments.models import Payment, Refund, UnmatchedNotification
 from payments.tests.factories import PaymentFactory
+from promotions.models import DiscountCode, DiscountRedemption
+from promotions.tests.factories import DiscountCodeFactory, DiscountRedemptionFactory
 from reviews.models import Review
 from reviews.tests.factories import ReviewFactory
 from users.models import Address, User
@@ -111,6 +113,8 @@ ADD_ROWS: dict[type[models.Model], Callable[[int], object]] = {
     StockItem: _add_stock,
     StockMovement: _add_stock,
     Cart: _add_carts,
+    DiscountCode: lambda count: DiscountCodeFactory.create_batch(count),
+    DiscountRedemption: lambda count: DiscountRedemptionFactory.create_batch(count),
 }
 
 

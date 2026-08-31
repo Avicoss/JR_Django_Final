@@ -10,10 +10,12 @@ Idempotency-Key header is what protects a retried POST, that nothing internal le
 into a response, and that one customer never reaches another's order by number.
 """
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.contrib.sessions.backends.db import SessionStore
+from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -25,6 +27,8 @@ from inventory.models import MovementKind, StockItem
 from inventory.services import record_movement
 from orders.models import Order, OrderStatus
 from orders.tests.factories import OrderFactory
+from promotions.models import DiscountRedemption
+from promotions.tests.factories import DiscountCodeFactory, DiscountRedemptionFactory
 from shipping.services import SELF_PICKUP
 from users.models import User
 from users.tests.factories import UserFactory
@@ -370,3 +374,170 @@ def test_price_precision_survives_the_json_round_trip() -> None:
     response = APIClient().post(ORDERS_URL, DELIVERY_BODY, headers=_headers(customer))
 
     assert Decimal(response.data["items"][0]["unit_price"]) == Decimal("1010.10")
+
+
+def test_an_order_placed_with_a_discount_code_reports_what_came_off() -> None:
+    customer = UserFactory.create()
+    variant = _priced_variant("1000.00")
+    _cart_with_item(customer, variant, quantity=1)
+    DiscountCodeFactory.create(code="SPRING10", percent_off=Decimal("10.00"))
+
+    response = APIClient().post(
+        ORDERS_URL, {**DELIVERY_BODY, "discount_code": "SPRING10"}, headers=_headers(customer)
+    )
+
+    assert response.status_code == 201
+    assert response.data["items_subtotal"] == "1000.00"
+    assert response.data["discount_amount"] == "100.00"
+    assert response.data["total_price"] == "900.00"
+    redemption = DiscountRedemption.objects.get(order__number=response.data["number"])
+    assert redemption.customer == customer
+
+
+def test_an_order_without_a_discount_code_needs_no_such_field() -> None:
+    """The field is optional, so a client written before this task existed still works."""
+    customer = UserFactory.create()
+    _cart_with_item(customer, _stocked_variant(), quantity=1)
+
+    response = APIClient().post(ORDERS_URL, DELIVERY_BODY, headers=_headers(customer))
+
+    assert response.status_code == 201
+    assert response.data["discount_amount"] == "0.00"
+    assert not DiscountRedemption.objects.exists()
+
+
+def test_a_retried_post_with_a_discount_code_spends_it_once() -> None:
+    """The header is what makes the POST safe to repeat, and the redemption inherits it:
+    one key places one order, and one order holds at most one redemption.
+    """
+    customer = UserFactory.create()
+    _cart_with_item(customer, _priced_variant("1000.00"), quantity=1)
+    DiscountCodeFactory.create(code="ONLYONE", usage_limit=1)
+    body = {**DELIVERY_BODY, "discount_code": "ONLYONE"}
+
+    first = APIClient().post(ORDERS_URL, body, headers=_headers(customer))
+    second = APIClient().post(ORDERS_URL, body, headers=_headers(customer))
+
+    assert first.status_code == 201
+    assert second.data["number"] == first.data["number"]
+    assert DiscountRedemption.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    ("campaign", "expected_status", "expected_code"),
+    [
+        (None, 400, "unknown_discount_code"),
+        ({"valid_from": "later"}, 400, "discount_not_yet_valid"),
+        ({"valid_until": "earlier"}, 400, "discount_expired"),
+        ({"usage_limit": 1, "spent": True}, 409, "discount_exhausted"),
+        ({"minimum_order_value": Decimal("5000.00")}, 400, "order_below_discount_minimum"),
+        ({"percent_off": None, "amount_off": Decimal("5000.00")}, 400, "discount_exceeds_order"),
+    ],
+)
+def test_every_way_a_discount_can_be_refused_has_its_own_code(
+    campaign: dict[str, object] | None, expected_status: int, expected_code: str
+) -> None:
+    """What a client actually switches on. Each reason is its own code, because an API
+    consumer that had to tell them apart by reading an English sentence would have no
+    contract at all.
+    """
+    customer = UserFactory.create()
+    _cart_with_item(customer, _priced_variant("1000.00"), quantity=1)
+    typed = _a_campaign(campaign)
+
+    response = APIClient().post(
+        ORDERS_URL, {**DELIVERY_BODY, "discount_code": typed}, headers=_headers(customer)
+    )
+
+    assert response.status_code == expected_status
+    assert response.data["code"] == expected_code
+    assert not Order.objects.filter(customer=customer).exists()
+
+
+def test_the_refusal_for_a_cart_below_the_threshold_carries_the_threshold() -> None:
+    """A string, not a float: DRF's JSON encoder turns a Decimal into a float, and this
+    project does not let a float near an amount of money -- in a response any more than
+    in a column.
+    """
+    customer = UserFactory.create()
+    _cart_with_item(customer, _priced_variant("1000.00"), quantity=1)
+    DiscountCodeFactory.create(code="BIGORDER", minimum_order_value=Decimal("5000.00"))
+
+    response = APIClient().post(
+        ORDERS_URL, {**DELIVERY_BODY, "discount_code": "BIGORDER"}, headers=_headers(customer)
+    )
+
+    assert response.data["minimum_order_value"] == "5000.00"
+
+
+def test_the_refusal_for_a_code_this_customer_has_used_carries_the_allowance() -> None:
+    customer = UserFactory.create()
+    _cart_with_item(customer, _priced_variant("1000.00"), quantity=1)
+    code = DiscountCodeFactory.create(code="ONEEACH", per_customer_limit=1)
+    DiscountRedemptionFactory.create(
+        discount_code=code, customer=customer, order=OrderFactory.create(customer=customer)
+    )
+
+    response = APIClient().post(
+        ORDERS_URL, {**DELIVERY_BODY, "discount_code": "ONEEACH"}, headers=_headers(customer)
+    )
+
+    assert response.status_code == 409
+    assert response.data["code"] == "discount_already_used"
+    assert response.data["per_customer_limit"] == 1
+
+
+def test_the_refusal_for_an_unknown_code_echoes_what_was_typed() -> None:
+    customer = UserFactory.create()
+    _cart_with_item(customer, _stocked_variant(), quantity=1)
+
+    response = APIClient().post(
+        ORDERS_URL, {**DELIVERY_BODY, "discount_code": "NOTACODE"}, headers=_headers(customer)
+    )
+
+    assert response.data["discount_code"] == "NOTACODE"
+
+
+def test_cancelling_an_order_through_the_api_gives_its_discount_code_back() -> None:
+    customer = UserFactory.create()
+    _cart_with_item(customer, _priced_variant("1000.00"), quantity=1)
+    DiscountCodeFactory.create(code="COMEBACK", usage_limit=1)
+    client = APIClient()
+    placed = client.post(
+        ORDERS_URL, {**DELIVERY_BODY, "discount_code": "COMEBACK"}, headers=_headers(customer)
+    )
+
+    client.delete(f"{ORDERS_URL}{placed.data['number']}/", headers=_auth(customer))
+
+    assert DiscountRedemption.objects.get().released_at is not None
+
+
+def _priced_variant(price: str, on_hand: int = 5) -> ProductVariant:
+    variant = _stocked_variant(on_hand=on_hand)
+    variant.price = Decimal(price)
+    variant.save(update_fields=["price"])
+    return variant
+
+
+def _a_campaign(campaign: dict[str, object] | None) -> str:
+    """One of the parametrised campaigns above, created, and the code to type for it.
+
+    None means the shop has never issued the code at all. "later" and "earlier" put the
+    validity window where the campaign is not open now, and "spent" takes the one use it
+    was given.
+    """
+    if campaign is None:
+        return "NOTACODE"
+    attributes = dict(campaign)
+    spend_it = bool(attributes.pop("spent", False))
+    now = timezone.now()
+    if attributes.get("valid_from") == "later":
+        attributes["valid_from"] = now + timedelta(days=1)
+        attributes["valid_until"] = now + timedelta(days=2)
+    if attributes.get("valid_until") == "earlier":
+        attributes["valid_from"] = now - timedelta(days=2)
+        attributes["valid_until"] = now - timedelta(days=1)
+    code = DiscountCodeFactory.create(**attributes)
+    if spend_it:
+        DiscountRedemptionFactory.create(discount_code=code)
+    return str(code.code)

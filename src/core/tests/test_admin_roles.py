@@ -36,6 +36,7 @@ from inventory.services import record_movement
 from orders.models import Order, OrderItem, OrderStatus
 from orders.tests.factories import OrderFactory
 from payments.models import Payment, Refund, UnmatchedNotification
+from promotions.models import DiscountCode, DiscountRedemption
 from reviews.models import Review
 from users.models import Address, User
 from users.tests.factories import UserFactory
@@ -65,7 +66,17 @@ STOCK_ACTIONS = {
 READABLE: dict[str, set[type[models.Model]]] = {
     CATALOGUE: {Brand, Category, Product, ProductVariant},
     WAREHOUSE: {Order, Product, ProductVariant, StockItem, StockMovement},
-    SUPPORT: {Address, Cart, Order, Payment, Refund, Review, User},
+    SUPPORT: {
+        Address,
+        Cart,
+        DiscountCode,
+        DiscountRedemption,
+        Order,
+        Payment,
+        Refund,
+        Review,
+        User,
+    },
 }
 
 # Registered in the admin and given to no role, on purpose. The outbox is the delivery
@@ -80,6 +91,7 @@ SUPERUSER_ONLY: set[type[models.Model]] = {OutboxMessage, UnmatchedNotification}
 # is append-only by ADR 0003. A delete right on any of them is a defect whatever the
 # role, so this is swept rather than argued about one model at a time.
 ACCOUNTING: set[type[models.Model]] = {
+    DiscountRedemption,
     Order,
     OrderItem,
     Payment,
@@ -214,7 +226,7 @@ def test_the_roles_have_their_permissions_after_a_migration_from_zero() -> None:
     ContentType.objects.clear_cache()
 
     executor.loader.build_graph()
-    executor.migrate([("core", "0004_warehouse_receives_stock")])
+    executor.migrate([("core", "0005_support_reads_discount_codes")])
     ContentType.objects.clear_cache()
 
     after = _permissions_by_group()
@@ -236,7 +248,7 @@ def test_running_the_roles_again_takes_back_a_right_somebody_added_by_hand() -> 
     )
     support.permissions.add(delete_order)
 
-    roles = import_module("core.migrations.0004_warehouse_receives_stock")
+    roles = import_module("core.migrations.0005_support_reads_discount_codes")
     with connection.schema_editor() as schema_editor:
         roles.create_roles(global_apps, schema_editor)
 

@@ -1884,9 +1884,20 @@ a {
     color: var(--out-of-stock);
 }
 
+/* Money coming back to the customer, in the colour this palette already uses for a
+   figure in their favour. */
+.checkout-summary__line--discount {
+    color: var(--in-stock);
+}
+
 .checkout-shipping {
     display: grid;
     gap: var(--space-2);
+}
+
+.checkout-discount .field {
+    margin: 0;
+    max-width: 20rem;
 }
 
 .checkout-shipping__option {
@@ -2022,6 +2033,10 @@ a {
     gap: var(--space-3);
     margin: 0;
     font-variant-numeric: tabular-nums;
+}
+
+.order-totals__line--discount {
+    color: var(--in-stock);
 }
 
 .order-totals__line--total {

@@ -18,12 +18,14 @@ import threading
 from decimal import Decimal
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.utils import translation
+from django.utils import timezone, translation
 
 from core.models import OutboxMessage
+from core.money import Money
 from inventory.models import MovementKind, StockItem, StockMovement
 from inventory.tests.test_ledger import replay_from_zero
 from inventory.tests.test_reservation import counters_of
@@ -33,9 +35,14 @@ from orders.services import (
     REFUND_CANCELLED_ORDER_TASK,
     cancel_order,
     cancel_unpaid_order,
+    release_expired_reservations,
 )
 from orders.tasks import send_order_cancellation
 from orders.tests.test_expiry import an_order_holding_stock, releases_of
+from promotions.models import DiscountRedemption
+from promotions.services import preview_discount
+from promotions.tests.factories import DiscountCodeFactory, DiscountRedemptionFactory
+from users.tests.factories import UserFactory
 
 LOCKED_VARIANT_ID = re.compile(r'"variant_id" = (\d+)')
 
@@ -361,3 +368,66 @@ def test_the_ledger_still_explains_the_counters_after_a_paid_order_is_cancelled(
         (MovementKind.RESERVATION, 3),
         (MovementKind.RELEASE, 3),
     ]
+
+
+def test_cancelling_an_order_gives_its_discount_code_back() -> None:
+    """The customer never received the goods, so the code was not spent. A campaign good
+    for one order is good for one order again the moment that order stops existing.
+    """
+    order = an_order()
+    code = DiscountCodeFactory.create(code="COMEBACK", usage_limit=1)
+    DiscountRedemptionFactory.create(discount_code=code, order=order, customer=order.customer)
+
+    assert cancel_unpaid_order(order.pk) is True
+
+    redemption = DiscountRedemption.objects.get(order=order)
+    assert redemption.released_at is not None
+    assert preview_discount(
+        code="COMEBACK",
+        customer=UserFactory.create(),
+        items_subtotal=Money(Decimal("1000.00"), settings.SHOP_CURRENCY),
+    ) == Money(Decimal("100.00"), settings.SHOP_CURRENCY)
+
+
+def test_the_shop_cancelling_a_paid_order_gives_the_discount_back_as_well() -> None:
+    """Whatever the reason for the cancellation. A paid order that is called off sends
+    the money back (ADR 0012) and the code with it -- neither is a thing the customer
+    consumed.
+    """
+    order = an_order(status=OrderStatus.PAID)
+    DiscountRedemptionFactory.create(order=order, customer=order.customer)
+
+    assert cancel_order(order.pk) is True
+
+    assert DiscountRedemption.objects.get(order=order).released_at is not None
+
+
+def test_the_timeout_gives_back_the_discount_along_with_the_stock() -> None:
+    order = an_order_holding_stock()
+    DiscountRedemptionFactory.create(order=order, customer=order.customer)
+
+    assert release_expired_reservations(timezone.now()) == 1
+
+    assert DiscountRedemption.objects.get(order=order).released_at is not None
+
+
+def test_a_cancellation_that_lost_the_race_gives_no_discount_back() -> None:
+    """The loser of the optimistic lock on the status has changed nothing, and that has
+    to include the code: a second release would hand the campaign a use it never spent.
+    """
+    order = an_order()
+    DiscountRedemptionFactory.create(order=order, customer=order.customer)
+
+    assert cancel_unpaid_order(order.pk) is True
+    released_at = DiscountRedemption.objects.get(order=order).released_at
+
+    assert cancel_unpaid_order(order.pk) is False
+
+    assert DiscountRedemption.objects.get(order=order).released_at == released_at
+
+
+def test_an_order_with_no_discount_cancels_exactly_as_it_did_before() -> None:
+    order = an_order()
+
+    assert cancel_unpaid_order(order.pk) is True
+    assert not DiscountRedemption.objects.exists()

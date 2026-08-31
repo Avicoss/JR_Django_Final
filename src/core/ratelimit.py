@@ -140,6 +140,29 @@ class SearchSuggestionsRateThrottle(IdentityRateThrottle):
     scope = "search-suggestions"
 
 
+class CheckoutTotalsRateThrottle(IdentityRateThrottle):
+    """The checkout summary, which prices a discount code every time one is typed.
+
+    The other read-guarding limit here, alongside the autocomplete, and it stands in
+    front of something the autocomplete does not have: an answer that says whether a
+    code exists. A caller who can post this endpoint a code and read back a discount
+    can walk a code space until something sticks.
+
+    What this buys is a bound, not a closed door, and the difference matters enough to
+    write down. The discount is the signal: a response that told an attacker nothing
+    about the code they typed would tell a customer nothing about the code they were
+    given, and the whole point of the endpoint is to say. So the oracle cannot be
+    removed, only made slow -- sixty a minute is far above a customer changing a
+    delivery method and trying a code a few times, and far below anything useful for
+    walking a code space. A campaign that must stay private is protected by a code
+    nobody can guess, which is the shop's decision at the moment it creates one and not
+    something this class can enforce; promotions.admin says so where that decision is
+    made.
+    """
+
+    scope = "checkout-totals"
+
+
 def is_rate_limited(request: HttpRequest, throttle: type[IdentityRateThrottle]) -> bool:
     """Count one storefront request against the same bucket the API endpoint uses.
 

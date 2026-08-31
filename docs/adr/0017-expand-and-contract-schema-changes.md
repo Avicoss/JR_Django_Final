@@ -78,6 +78,21 @@ legitimately slow -- a GIN index over the catalogue -- so a statement timeout sh
 to be useful would fail correct migrations and one long enough to be safe would never
 fire.
 
+**The rule covers a URL that an already-loaded page will call, not only the schema.** The
+reasoning is the one above with the word "column" replaced: a rollout serves two releases
+at once, and a page rendered by the old one keeps running in somebody's browser long
+after the pod that sent it is gone. Every address that page will still request has to
+answer. Task 9.2 renamed `checkout/shipping-cost/` to `checkout/totals/`, correctly --
+the endpoint returns a discount and a total now, not a shipping cost -- and a checkout
+open across that deploy would have posted to the old path, got a 404, and had its summary
+stop updating while the page still looked right, with the customer finding out at the
+total. So the old path stays, aliased to the same view, and deleting it is the contract
+half: a later release, once no page that names it is still open, and not a tidy-up in the
+same commit. The same applies to a form field a live page will submit and to the shape of
+a response a live page will parse. `tests/test_migration_safety.py` cannot check any of
+this -- there is no equivalent of an `AddField` to look at -- so it is a review question,
+which is what this paragraph is for.
+
 ## Consequences
 
 Two releases are needed where one would have done, and there is a period between them in

@@ -60,6 +60,12 @@
         <span>{% translate "Items" %}</span>
         <span>{{ order.items_subtotal|floatformat:"0g" }}&nbsp;&#8372;</span>
       </p>
+      {% if order.discount_amount %}
+        <p class="order-totals__line order-totals__line--discount">
+          <span>{% translate "Discount" %}</span>
+          <span>&minus;{{ order.discount_amount|floatformat:"0g" }}&nbsp;&#8372;</span>
+        </p>
+      {% endif %}
       <p class="order-totals__line">
         <span>{% translate "Delivery" %}</span>
         <span>{{ order.shipping_cost|floatformat:"0g" }}&nbsp;&#8372;</span>
