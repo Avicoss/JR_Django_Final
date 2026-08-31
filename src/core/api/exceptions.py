@@ -1,7 +1,8 @@
 """The one place a domain exception becomes an API response.
 
 Every resource lets the exceptions orders.services, cart.services, inventory.services,
-reviews.services and shipping.ports already define propagate out of the view instead of
+reviews.services, promotions.services and shipping.ports already define propagate out of
+the view instead of
 building a Response by hand -- exactly the exceptions the storefront's own views catch,
 raised by the same services the API calls. DRF hands anything a view does not catch to
 whatever REST_FRAMEWORK["EXCEPTION_HANDLER"] names, which is this function; a new
@@ -39,6 +40,16 @@ from orders.services import (
     IdempotencyKeyRejected,
     VariantNoLongerSold,
 )
+from promotions.services import (
+    DiscountAlreadyUsed,
+    DiscountExceedsOrder,
+    DiscountExhausted,
+    DiscountExpired,
+    DiscountNotYetValid,
+    DiscountRefused,
+    OrderBelowDiscountMinimum,
+    UnknownDiscountCode,
+)
 from reviews.services import AlreadyReviewed, NotEligible
 from shipping.ports import AddressNotServiceable, UnknownShippingMethod
 
@@ -63,6 +74,22 @@ def _variant_no_longer_sold_fields(exc: VariantNoLongerSold) -> dict[str, Any]:
         "product_name": exc.product_name,
         "variant_name": exc.variant_name,
     }
+
+
+def _unknown_discount_code_fields(exc: UnknownDiscountCode) -> dict[str, Any]:
+    return {"discount_code": exc.discount_code}
+
+
+def _discount_already_used_fields(exc: DiscountAlreadyUsed) -> dict[str, Any]:
+    return {"per_customer_limit": exc.per_customer_limit}
+
+
+def _order_below_discount_minimum_fields(exc: OrderBelowDiscountMinimum) -> dict[str, Any]:
+    # str() rather than the Decimal itself: DRF's JSON encoder turns a Decimal into a
+    # float, and a float is the one thing this project never lets near an amount of
+    # money. The client parses a decimal string, the way it does for every price the
+    # API already returns.
+    return {"minimum_order_value": str(exc.minimum_order_value)}
 
 
 def _unknown_shipping_method_fields(exc: UnknownShippingMethod) -> dict[str, Any]:
@@ -108,6 +135,35 @@ _DOMAIN_ERRORS: tuple[tuple[type[Exception], int, str, _FieldsOf], ...] = (
         _address_not_serviceable_fields,
     ),
     (CheckoutRefused, status.HTTP_400_BAD_REQUEST, "checkout_refused", _no_fields),
+    # Seven named ways a discount code can be refused, and an eighth that catches whatever
+    # promotions.services grows next, so a new refusal is a wrong `code` rather than a
+    # 500. Two of them are 409 and the rest 400, on the same line the entries above
+    # draw: a request that named something wrong is a 400, while a code that ran out or
+    # has already been spent by this account is the request arriving too late, which is
+    # what insufficient_stock and already_reviewed are.
+    (
+        UnknownDiscountCode,
+        status.HTTP_400_BAD_REQUEST,
+        "unknown_discount_code",
+        _unknown_discount_code_fields,
+    ),
+    (DiscountNotYetValid, status.HTTP_400_BAD_REQUEST, "discount_not_yet_valid", _no_fields),
+    (DiscountExpired, status.HTTP_400_BAD_REQUEST, "discount_expired", _no_fields),
+    (DiscountExhausted, status.HTTP_409_CONFLICT, "discount_exhausted", _no_fields),
+    (
+        DiscountAlreadyUsed,
+        status.HTTP_409_CONFLICT,
+        "discount_already_used",
+        _discount_already_used_fields,
+    ),
+    (
+        OrderBelowDiscountMinimum,
+        status.HTTP_400_BAD_REQUEST,
+        "order_below_discount_minimum",
+        _order_below_discount_minimum_fields,
+    ),
+    (DiscountExceedsOrder, status.HTTP_400_BAD_REQUEST, "discount_exceeds_order", _no_fields),
+    (DiscountRefused, status.HTTP_400_BAD_REQUEST, "discount_refused", _no_fields),
     (NotEligible, status.HTTP_403_FORBIDDEN, "not_eligible_to_review", _no_fields),
     (AlreadyReviewed, status.HTTP_409_CONFLICT, "already_reviewed", _no_fields),
 )

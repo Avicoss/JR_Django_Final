@@ -20,7 +20,8 @@ list_customer_orders and get_customer_order give the storefront the same propert
 same way, and this is the same rule structural rather than checked.
 
 place_order's own refusals -- EmptyCart, VariantNoLongerSold, IdempotencyKeyRejected,
-InsufficientStock, AddressNotServiceable, UnknownShippingMethod -- are not caught here.
+InsufficientStock, AddressNotServiceable, UnknownShippingMethod, and the seven ways
+promotions.services can refuse a discount code -- are not caught here.
 They propagate to core.api.exceptions.domain_exception_handler, the one place any
 resource's domain refusal becomes a response with a stable `code` and the exception's
 own fields, rather than a sentence a client would have to parse.
@@ -89,16 +90,25 @@ _ORDER_CREATE_RESPONSES = {
             'The Idempotency-Key header is missing (code: "idempotency_key_required"), the '
             'cart is empty (code: "empty_cart"), a line holds a variant withdrawn from the '
             'catalogue (code: "variant_no_longer_sold"), the shipping method is not one the '
-            'shop offers (code: "unknown_shipping_method"), or the address is outside where '
-            'it delivers (code: "address_not_serviceable").'
+            'shop offers (code: "unknown_shipping_method"), the address is outside where '
+            'it delivers (code: "address_not_serviceable"), or the discount code cannot be '
+            'applied -- no such code (code: "unknown_discount_code"), the campaign has not '
+            'opened yet (code: "discount_not_yet_valid"), it has closed (code: '
+            '"discount_expired"), the cart is below the threshold of the campaign, which the '
+            'response carries as minimum_order_value (code: "order_below_discount_minimum"), '
+            "or the code is worth more than the items it applies to (code: "
+            '"discount_exceeds_order").'
         ),
     ),
     409: OpenApiResponse(
         response=ErrorResponseSerializer,
         description=(
-            'Not enough stock for a line (code: "insufficient_stock"), or this '
+            'Not enough stock for a line (code: "insufficient_stock"), this '
             "Idempotency-Key already placed a different order (code: "
-            '"idempotency_key_conflict").'
+            '"idempotency_key_conflict"), every use of the discount code has been taken '
+            '(code: "discount_exhausted"), or this account has already used it as often as '
+            "the campaign allows, which the response carries as per_customer_limit (code: "
+            '"discount_already_used").'
         ),
     ),
 }
@@ -117,6 +127,7 @@ _ORDER_CREATE_EXAMPLE = OpenApiExample(
         "apartment": "",
         "postal_code": "79000",
         "shipping_method": "self_pickup",
+        "discount_code": "SPRING25",
     },
     request_only=True,
 )
@@ -212,14 +223,16 @@ class OrderViewSet(ListModelMixin, RetrieveModelMixin, CreateModelMixin, Generic
         serializer.is_valid(raise_exception=True)
         customer = cast(User, request.user)
         # Anything place_order refuses over -- EmptyCart, VariantNoLongerSold,
-        # IdempotencyKeyRejected, InsufficientStock, a shipping refusal -- propagates
-        # to core.api.exceptions.domain_exception_handler rather than being caught here.
+        # IdempotencyKeyRejected, InsufficientStock, a shipping refusal, a discount
+        # refusal -- propagates to core.api.exceptions.domain_exception_handler rather
+        # than being caught here.
         order = place_order(
             cart=get_cart(customer, request.session),
             customer=customer,
             delivery=serializer.delivery_details(),
             idempotency_key=idempotency_key,
             shipping_method_code=serializer.validated_data["shipping_method"],
+            discount_code=serializer.validated_data["discount_code"],
         )
         return Response(OrderDetailSerializer(order).data, status=status.HTTP_201_CREATED)
 

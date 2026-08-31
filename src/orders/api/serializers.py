@@ -1,10 +1,10 @@
 """What POST /api/orders/ accepts, and what every other verb on it gives back.
 
 OrderCreateSerializer takes exactly what orders.services.place_order's DeliveryDetails
-needs, plus the delivery method code -- the same fields orders.forms.CheckoutForm
-collects from a browser. DELIVERY_FIELDS is imported rather than restated, so the two
-lists cannot drift apart, and building it as a ModelSerializer over Order gives every
-field the length and the type the column it is copied into already has.
+needs, plus the delivery method code and the optional discount code -- the same fields
+orders.forms.CheckoutForm collects from a browser. DELIVERY_FIELDS is imported rather
+than restated, so the two lists cannot drift apart, and building it as a ModelSerializer
+over Order gives every field the length and the type the column it is copied into has.
 
 OrderListSerializer and OrderDetailSerializer are the customer's own read of an order,
 named field by field rather than `fields = "__all__"`: idempotency_key, country and the
@@ -27,10 +27,17 @@ class OrderCreateSerializer(serializers.ModelSerializer[Order]):
     # list here would be a second place for "which methods exist" to go stale against
     # ADR 0006's Nova Poshta driver when it lands.
     shipping_method = serializers.CharField()
+    # Optional, and validated by nobody here for the reason the form gives at greater
+    # length: whether a code exists, is open, has uses left and covers this cart is one
+    # question with seven answers, and the only place that can answer it is inside the
+    # transaction that places the order, under the code's row lock.
+    discount_code = serializers.CharField(
+        required=False, allow_blank=True, max_length=32, default=""
+    )
 
     class Meta:
         model = Order
-        fields = [*DELIVERY_FIELDS, "shipping_method"]
+        fields = [*DELIVERY_FIELDS, "shipping_method", "discount_code"]
 
     def delivery_details(self) -> DeliveryDetails:
         """The validated answers as the value object orders.services.place_order takes."""

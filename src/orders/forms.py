@@ -4,7 +4,9 @@ What it may not say is who is buying, what is in the cart or what any of it cost
 customer comes from the session, the lines come from their cart and the prices come from
 the catalogue, and no field here can influence any of the three. The delivery method is
 named by its code, the same as any other choice on this form; the price behind that code
-is never carried here; orders.services.place_order looks it up itself.
+is never carried here; orders.services.place_order looks it up itself. A discount code is
+the same shape again: what arrives is the string the customer typed, and what it is worth
+is decided by promotions.services under the code's row lock, never by this form.
 """
 
 from dataclasses import fields
@@ -56,6 +58,18 @@ class CheckoutForm(_OrderModelForm):
     # with a different set entirely -- changes what this field accepts without a line of
     # this form's own code moving.
     shipping_method = forms.ChoiceField(label=_("Delivery method"), widget=forms.RadioSelect)
+    # Optional, and validated nowhere near here. Whether a code exists, is open, has
+    # uses left and covers this cart is one question with seven different answers, and
+    # the only place that can answer it correctly is inside the transaction that places the
+    # order -- so this field checks the length of the column and nothing else. A form
+    # that tried would be a second copy of the rules, out of date the first time a
+    # campaign was edited between rendering the page and submitting it.
+    discount_code = forms.CharField(
+        label=_("Discount code"),
+        max_length=32,
+        required=False,
+        help_text=_("Leave empty if you do not have one."),
+    )
 
     class Meta:
         model = Order

@@ -25,6 +25,9 @@ from orders.services import (
     new_idempotency_key,
     place_order,
 )
+from promotions.models import DiscountCode, DiscountRedemption
+from promotions.services import DiscountExceedsOrder, DiscountExhausted
+from promotions.tests.factories import DiscountCodeFactory, DiscountRedemptionFactory
 from shipping.ports import AddressNotServiceable, UnknownShippingMethod
 from shipping.services import CARRIER_BRANCH, COURIER, SELF_PICKUP
 from users.models import User
@@ -639,3 +642,173 @@ def test_the_shipping_snapshot_survives_a_later_change_to_the_tariff_settings(
     order.refresh_from_db()
     assert order.shipping_cost == charged
     assert order.shipping_method_name == charged_name
+
+
+def test_a_discount_code_comes_off_the_items_and_leaves_the_delivery_alone() -> None:
+    """The one arithmetic the whole feature is about. A percentage code applies to what
+    was bought and not to what it costs to send: making delivery free is a second policy
+    and nobody has decided it.
+    """
+    customer = UserFactory.create()
+    DiscountCodeFactory.create(code="SPRING10", percent_off=Decimal("10.00"))
+
+    order = place_order(
+        cart=_priced(customer, "1000.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=CARRIER_BRANCH,
+        discount_code="SPRING10",
+    )
+
+    assert order.items_subtotal == Decimal("1000.00")
+    assert order.discount_amount == Decimal("100.00")
+    assert order.shipping_cost == Decimal("75.00")
+    assert order.total_price == Decimal("975.00")
+
+
+def test_a_code_typed_in_lower_case_is_the_same_code() -> None:
+    customer = UserFactory.create()
+    DiscountCodeFactory.create(code="SPRING10", percent_off=Decimal("10.00"))
+
+    order = place_order(
+        cart=_priced(customer, "1000.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
+        discount_code="  spring10 ",
+    )
+
+    assert order.discount_amount == Decimal("100.00")
+
+
+def test_placing_an_order_with_a_code_writes_exactly_one_redemption() -> None:
+    customer = UserFactory.create()
+    code = DiscountCodeFactory.create(code="SPRING10")
+
+    order = place_order(
+        cart=_priced(customer, "1000.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
+        discount_code="SPRING10",
+    )
+
+    redemption = DiscountRedemption.objects.get(order=order)
+    assert redemption.discount_code == code
+    assert redemption.customer == customer
+    assert redemption.released_at is None
+
+
+def test_an_order_without_a_code_records_no_redemption_and_no_discount() -> None:
+    customer = UserFactory.create()
+
+    order = place_order(
+        cart=_priced(customer, "1000.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=SHIPPING_METHOD,
+    )
+
+    assert order.discount_amount == Decimal("0.00")
+    assert not DiscountRedemption.objects.exists()
+
+
+def test_the_same_checkout_retried_spends_the_code_once() -> None:
+    """place_order is idempotent by key, and the redemption inherits that: one key
+    places one order, and orders_order's unique constraint on the key is what says so.
+    The second call returns the first order without reaching claim_discount at all.
+    """
+    customer = UserFactory.create()
+    DiscountCodeFactory.create(code="ONLYONE", usage_limit=1)
+    cart = _priced(customer, "1000.00")
+    key = new_idempotency_key()
+
+    first = place_order(
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=key,
+        shipping_method_code=SHIPPING_METHOD,
+        discount_code="ONLYONE",
+    )
+    second = place_order(
+        cart=cart,
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=key,
+        shipping_method_code=SHIPPING_METHOD,
+        discount_code="ONLYONE",
+    )
+
+    assert second.pk == first.pk
+    assert DiscountRedemption.objects.count() == 1
+    assert Order.objects.count() == 1
+
+
+def test_a_code_that_cannot_be_used_stops_the_checkout_before_anything_is_reserved() -> None:
+    customer = UserFactory.create()
+    DiscountCodeFactory.create(code="SPENTOUT", usage_limit=1)
+    DiscountRedemptionFactory.create(discount_code=DiscountCode.objects.get(code="SPENTOUT"))
+    variant = a_variant(on_hand=5)
+    cart = a_cart_of(customer, (variant, 2))
+
+    with pytest.raises(DiscountExhausted):
+        place_order(
+            cart=cart,
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
+            discount_code="SPENTOUT",
+        )
+
+    # The redemption that used the code up came with an order of its own, so this asks
+    # about the customer who was refused rather than about the table.
+    assert not Order.objects.filter(customer=customer).exists()
+    assert reserved_of(variant) == 0
+    assert CartItem.objects.filter(cart=cart).exists()
+
+
+def test_a_code_worth_more_than_the_cart_is_refused_rather_than_reaching_the_constraint() -> None:
+    """order_total_price_not_negative would refuse the row, and an IntegrityError is not
+    something a customer at a checkout may be shown.
+    """
+    customer = UserFactory.create()
+    DiscountCodeFactory.create(code="TOOBIG", percent_off=None, amount_off=Decimal("5000.00"))
+
+    with pytest.raises(DiscountExceedsOrder):
+        place_order(
+            cart=_priced(customer, "1000.00"),
+            customer=customer,
+            delivery=DELIVERY,
+            idempotency_key=new_idempotency_key(),
+            shipping_method_code=SHIPPING_METHOD,
+            discount_code="TOOBIG",
+        )
+
+    assert not Order.objects.exists()
+
+
+def test_a_discount_of_the_whole_cart_still_leaves_the_delivery_to_pay() -> None:
+    """The edge order_total_price_not_negative sits closest to: nothing for the goods,
+    and the carrier still charged. If the discount reached shipping this would be zero.
+    """
+    customer = UserFactory.create()
+    DiscountCodeFactory.create(code="ONTHEHOUSE", percent_off=Decimal("100.00"))
+
+    order = place_order(
+        cart=_priced(customer, "1000.00"),
+        customer=customer,
+        delivery=DELIVERY,
+        idempotency_key=new_idempotency_key(),
+        shipping_method_code=CARRIER_BRANCH,
+        discount_code="ONTHEHOUSE",
+    )
+
+    assert order.discount_amount == Decimal("1000.00")
+    assert order.items_subtotal == Decimal("1000.00")
+    assert order.total_price == Decimal("75.00")

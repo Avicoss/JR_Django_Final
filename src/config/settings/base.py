@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "cart",
     "payments",
     "reviews",
+    "promotions",
 ]
 
 MIDDLEWARE = [
@@ -403,7 +404,8 @@ REST_FRAMEWORK: dict[str, Any] = {
     # above for what each direction of getting this wrong costs.
     "NUM_PROXIES": TRUSTED_PROXY_COUNT,
     # Per caller: the three doors that create accounts or hand out credentials, and the
-    # one unauthenticated endpoint a keystroke fires. Deliberately loose. Ukrainian
+    # two read endpoints that answer a question worth asking repeatedly. Deliberately
+    # loose. Ukrainian
     # mobile carriers put a great many real customers behind one address, and a limit
     # that shuts a shared NAT out of registering is a worse failure than one a slow bot
     # gets through. What these stop is the flood -- thousands of accounts, a thousand
@@ -422,6 +424,12 @@ REST_FRAMEWORK: dict[str, Any] = {
         # of endpoint: it reads names out of the catalogue and fires on every keystroke,
         # so debounced typing through one search term must never trip it.
         "search-suggestions": env("THROTTLE_SEARCH_SUGGESTIONS_RATE", default="30/min"),
+        # The checkout summary, which prices a discount code every time one is typed and
+        # therefore answers whether a code exists. Bounds that answer rather than
+        # removing it -- see core.ratelimit.CheckoutTotalsRateThrottle for why it cannot
+        # be removed and what actually protects a private campaign. Sixty a minute is
+        # well above a customer changing a delivery method and trying a code a few times.
+        "checkout-totals": env("THROTTLE_CHECKOUT_TOTALS_RATE", default="60/min"),
     },
 }
 

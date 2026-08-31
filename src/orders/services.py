@@ -10,6 +10,20 @@ from a stock movement to an order.
 
 The cart is read the same way round: checkout takes a cart and empties it, and nothing
 in `cart` knows that orders exist.
+
+`promotions` is the one module that does not follow that shape, and it is worth saying
+why rather than leaving a reader to find out. A redemption row carries the order it was
+spent on, so `promotions.models` points at `orders.models`; and a discount has to be
+priced inside the transaction that places the order, so this module calls
+`promotions.services` rather than announcing anything to it. That could not be an outbox
+message the way the refund of ADR 0012 is: a message cannot hand back a number the order
+needs before it exists. There is no import cycle -- `orders.models` imports nothing from
+`promotions` and never will -- and the two halves meet in different layers on purpose.
+
+Every lock this module takes, in the order it takes them: the cart row (checkout) or the
+order row (cancellation), then the discount code row, then the stock rows by ascending
+variant id. Nothing here takes any two of them the other way round, and nothing new
+should.
 """
 
 import secrets
@@ -32,6 +46,12 @@ from core.money import Money
 from core.services import enqueue_message
 from inventory.services import release_reservation, reserve_stock
 from orders.models import Order, OrderItem, OrderStatus, generate_order_number
+from promotions.services import (
+    DiscountClaim,
+    claim_discount,
+    record_redemption,
+    release_redemption,
+)
 from shipping.ports import ShippingAddress, ShippingLine, ShippingMethod
 from shipping.services import get_shipping_provider
 from users.models import User
@@ -142,6 +162,7 @@ def place_order(
     delivery: DeliveryDetails,
     idempotency_key: str,
     shipping_method_code: str,
+    discount_code: str = "",
 ) -> Order:
     """Turn a cart into an order, or change nothing whatsoever.
 
@@ -157,16 +178,19 @@ def place_order(
     shipping_method_code names one of shipping.services.get_shipping_provider()'s
     methods; its cost is computed here, from the cart and the delivery address this
     call was given, and never taken from a caller's own figure -- a checkout page shows
-    a preview of the same computation, not a number the order later has to trust.
+    a preview of the same computation, not a number the order later has to trust. The
+    discount is the same story: discount_code is what the customer typed, an empty
+    string is no code at all, and what it is worth is decided here rather than carried.
 
     Raises EmptyCart, VariantNoLongerSold, IdempotencyKeyRejected, InsufficientStock
-    from the warehouse naming the line it could not meet, and shipping.ports'
-    UnknownShippingMethod or AddressNotServiceable for a method this address cannot use.
+    from the warehouse naming the line it could not meet, shipping.ports'
+    UnknownShippingMethod or AddressNotServiceable for a method this address cannot use,
+    and promotions.services' DiscountRefused subclasses for a code that cannot be spent.
     """
     try:
         with transaction.atomic():
             return _place_order_once(
-                cart, customer, delivery, idempotency_key, shipping_method_code
+                cart, customer, delivery, idempotency_key, shipping_method_code, discount_code
             )
     except IntegrityError as refusal:
         if _refused_by(refusal) != IDEMPOTENCY_CONSTRAINT:
@@ -176,6 +200,9 @@ def place_order(
         # two different carts. The loser's insert waits on the unique index, is refused
         # the moment the winner commits, and everything it had done -- its reservation
         # included -- goes down with the transaction unwinding around this line.
+        #
+        # The redemption the loser wrote goes down with it, so a retry that reaches
+        # this line has spent the code once between the two attempts rather than twice.
         #
         # get() rather than first(): the constraint refuses a duplicate only of a row
         # that has committed, so the row is there. Its absence would be a defect worth
@@ -237,14 +264,15 @@ def _place_order_once(
     delivery: DeliveryDetails,
     idempotency_key: str,
     shipping_method_code: str,
+    discount_code: str,
 ) -> Order:
     if cart is None:
         raise EmptyCart("A customer who has never opened a cart has nothing to order.")
     # Taken first and held until this transaction ends. Every write to a cart queues
     # behind this row, so one customer checking out twice at once is serialised here
     # instead of both attempts reading the same lines and buying them twice. It is also
-    # the outermost lock of the checkout -- cart row, then stock rows -- and nothing
-    # else in the project takes those two in the other order.
+    # the outermost lock of the checkout -- cart row, then discount code, then stock
+    # rows -- and nothing else in the project takes any two of them the other way round.
     lock_cart(cart)
     # Inside the lock, so the answer cannot change under it. This is what a repeated
     # submission actually meets: the first one has committed, its order is here, and the
@@ -271,7 +299,15 @@ def _place_order_once(
     # Computed before the stock is touched: an address a shipping method cannot reach
     # is a reason to stop, not a reason to reserve goods first and unwind after.
     shipping_method, shipping_cost = _quote_shipping(shipping_method_code, lines, delivery)
-    total_price = items_subtotal + shipping_cost
+    # Also before the stock, and for a second reason on top of that one. claim_discount
+    # takes the code's row lock, and this shop takes its locks in one order -- the cart
+    # row this checkout already holds, then the discount code, then the stock rows by
+    # ascending variant id. A cancellation running at the same moment takes the same
+    # three kinds in the same order, starting from the order row instead of the cart,
+    # so no two transactions can ever hold a pair of them the other way round.
+    claim = _claim_discount(discount_code, customer, items_subtotal)
+    discount = claim.amount if claim is not None else Money(Decimal("0"), items_subtotal.currency)
+    total_price = items_subtotal + shipping_cost - discount
     # Drawn here rather than left to the column default, because the stock movements are
     # written before the row exists and have to name the order they belong to. A
     # movement holds no foreign key to an order (ADR 0003), so this note is the only
@@ -285,7 +321,7 @@ def _place_order_once(
         items_subtotal=items_subtotal.amount,
         shipping_cost=shipping_cost.amount,
         shipping_method_name=shipping_method.name,
-        discount_amount=Decimal("0.00"),
+        discount_amount=discount.amount,
         total_price=total_price.amount,
         contact_email=delivery.contact_email,
         contact_phone=delivery.contact_phone,
@@ -321,6 +357,10 @@ def _place_order_once(
             for line in lines
         ]
     )
+    if claim is not None:
+        # After the order, because the redemption names it, and still inside the lock
+        # claim_discount took: nothing else can have counted this code in between.
+        record_redemption(claim, order)
     clear_cart(cart)
     # Written in the same transaction as the order (ADR 0004): if anything above this
     # line rolls back, so does the message, and neither email is ever queued for an
@@ -329,6 +369,20 @@ def _place_order_once(
     enqueue_message(ORDER_CONFIRMATION_TASK, {"order_id": order.pk})
     enqueue_message(ADMIN_ORDER_NOTIFICATION_TASK, {"order_id": order.pk})
     return order
+
+
+def _claim_discount(
+    discount_code: str, customer: User, items_subtotal: Money
+) -> DiscountClaim | None:
+    """The code held under its row lock and priced, or None when no code was typed.
+
+    The discount comes off the items subtotal and never off the delivery: making
+    shipping free is a second policy, and nobody has decided it (promotions.services
+    carries the same rule from the other side, in DiscountExceedsOrder).
+    """
+    if not discount_code.strip():
+        return None
+    return claim_discount(code=discount_code, customer=customer, items_subtotal=items_subtotal)
 
 
 def _subtotal_of(lines: Sequence[CartItem]) -> Money:
@@ -417,6 +471,14 @@ def _cancel_and_release(order_id: int, *, cancellable_from: frozenset[str], reas
             # keeps a cancelling customer and this task off each other's deadlock.
             order.cancel()
             order.save(update_fields=["status", "updated_at"])
+            # Between the transition and the stock, which is where the lock order this
+            # project keeps puts it: the order row is already held, and every stock row
+            # is still to come. A cancelling customer and a checkout spending the same
+            # code therefore queue on that code rather than deadlock across it.
+            #
+            # Whatever ended the order, the customer did not receive the goods, so the
+            # code was not spent and the use goes back on the shelf with them.
+            release_redemption(order.pk)
             release_reservation(
                 [(item.variant, item.quantity) for item in order.items.select_related("variant")],
                 note=f"{reason}, order {order.number}",

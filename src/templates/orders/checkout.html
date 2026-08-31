@@ -68,9 +68,9 @@
           {# reload; hx-include carries the address fields along, since the courier #}
           {# method's price depends on the city typed above. #}
           <fieldset class="checkout-fieldset checkout-shipping"
-                     hx-post="{% url 'orders:checkout-shipping-cost' %}"
+                     hx-post="{% url 'orders:checkout-totals' %}"
                      hx-trigger="change" hx-include="closest form"
-                     hx-target="#checkout-shipping-summary" hx-swap="innerHTML">
+                     hx-target="#checkout-totals" hx-swap="innerHTML">
             <legend>{% translate "How it gets to you" %}</legend>
             {% for radio in form.shipping_method %}
               <label class="checkout-shipping__option">
@@ -79,6 +79,18 @@
               </label>
             {% endfor %}
             {{ form.shipping_method.errors }}
+          </fieldset>
+
+          {# The same enhancement as the delivery fieldset above and for the same #}
+          {# reason: "change" fires when the field loses focus, so the summary catches #}
+          {# up without a reload. Without htmx the code still travels with the form and #}
+          {# is decided at submission, which is the only moment that ever decided it. #}
+          <fieldset class="checkout-fieldset checkout-discount"
+                     hx-post="{% url 'orders:checkout-totals' %}"
+                     hx-trigger="change" hx-include="closest form"
+                     hx-target="#checkout-totals" hx-swap="innerHTML">
+            <legend>{% translate "Discount code" %}</legend>
+            {% include "orders/partials/field.html" with field=form.discount_code %}
           </fieldset>
 
           <button class="button button--primary checkout-form__submit" type="submit">
@@ -122,8 +134,8 @@
           </p>
           {# Rendered once here for a page that has never touched htmx, and replaced #}
           {# whole by the same partial whenever the delivery method changes. #}
-          <div id="checkout-shipping-summary" aria-live="polite" aria-atomic="true">
-            {% include "orders/partials/shipping_cost.html" %}
+          <div id="checkout-totals" aria-live="polite" aria-atomic="true">
+            {% include "orders/partials/checkout_totals.html" %}
           </div>
           <a class="checkout-summary__back" href="{% url 'cart:detail' %}">{% translate "Change the cart" %}</a>
         </aside>
