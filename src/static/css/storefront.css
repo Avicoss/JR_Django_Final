@@ -625,6 +625,35 @@ a {
     border: 1px solid var(--line);
     border-radius: var(--radius);
     overflow: hidden;
+    /* The anchor inside the heading is stretched over this box, so the whole card is
+       the click target while the page still has exactly one link per product. */
+    position: relative;
+}
+
+.product-card:focus-within {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.product-card__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* The link's own outline is suppressed because :focus-within above draws one around
+   the whole card instead; a keyboard user sees the same target the pointer gets. */
+.product-card__link:focus-visible {
+    outline: none;
+}
+
+.product-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.product-card__link:hover {
+    text-decoration: underline;
 }
 
 .product-card__figure {
