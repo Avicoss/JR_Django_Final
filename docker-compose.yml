@@ -6,6 +6,20 @@ x-app: &app
   build:
     context: .
     target: dev
+  # The dev stage is built on runtime, which now bakes DJANGO_SETTINGS_MODULE=
+  # config.settings.production into the image (Dockerfile), so that a container
+  # started with nothing else configured refuses rather than serves with every
+  # protection off. The bare key below strips that back out of this container's
+  # environment -- Compose looks it up in the shell running `docker compose` itself,
+  # finds nothing, and omits it entirely -- which hands each process back to the
+  # config.settings.local default manage.py, celery.py, wsgi.py and asgi.py already
+  # fall back to. Setting it explicitly here instead, to config.settings.local,
+  # would "fix" the running server but break `docker compose exec web pytest`: that
+  # value would then outrank the config.settings.test named in pyproject.toml, since
+  # pytest-django prefers an environment variable over its own ini setting, and the
+  # suite would silently run against the real development database instead of its own.
+  environment:
+    - DJANGO_SETTINGS_MODULE
   env_file:
     - path: .env.example
       required: false

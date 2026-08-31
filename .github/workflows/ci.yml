@@ -68,3 +68,110 @@ jobs:
       - run: uv run python manage.py spectacular --fail-on-warn --file /dev/null
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
+
+  # Every check above runs against the source tree and never builds or starts the image
+  # the project actually ships. Two defects lived in exactly that gap: a production
+  # image with no compiled catalogue and no collected static manifest, both invisible to
+  # a suite that only ever imports Python. This builds the production stage and exercises
+  # it the way a deployment would: real HTTP, in Ukrainian, for a static file by the
+  # hashed name only a completed collectstatic run produces.
+  image:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: shop
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shop -d shop"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build --target runtime -t shop-image-check .
+
+      # The runtime image now defaults to config.settings.production (Dockerfile), so a
+      # container started with nothing configured has to refuse rather than serve with
+      # DEBUG on and every throttle and lockout off. This is the same class of defect as
+      # the two the rest of this job checks -- a misconfiguration that only shows up once
+      # something starts the image for real -- so it gets the same treatment here.
+      - run: |
+          if docker run --rm shop-image-check; then
+            echo "the image started with no environment configured; it should have refused" >&2
+            exit 1
+          fi
+
+      # None of these values are real. Production settings evaluate SECRET_KEY, the S3
+      # options and the webhook secret on import regardless of what a request needs, so
+      # a placeholder has to stand in for each -- migrate and the pages requested below
+      # never read any of them for real. --network host puts the container on the
+      # runner's own loopback, where the services above already listen.
+      - run: >
+          docker run --rm --network host
+          -e DJANGO_SETTINGS_MODULE=config.settings.production
+          -e DJANGO_SECRET_KEY=image-check-placeholder-not-a-real-secret
+          -e DATABASE_URL=postgres://shop:shop@localhost:5432/shop
+          -e REDIS_URL=redis://localhost:6379
+          -e AWS_STORAGE_BUCKET_NAME=image-check
+          -e AWS_ACCESS_KEY_ID=image-check
+          -e AWS_SECRET_ACCESS_KEY=image-check
+          -e EMAIL_HOST=localhost
+          -e PAYMENT_WEBHOOK_SECRET=image-check-placeholder
+          shop-image-check python manage.py migrate --noinput
+
+      - run: >
+          docker run -d --name shop-image-check --network host
+          -e DJANGO_SETTINGS_MODULE=config.settings.production
+          -e DJANGO_SECRET_KEY=image-check-placeholder-not-a-real-secret
+          -e DJANGO_ALLOWED_HOSTS=localhost
+          -e DATABASE_URL=postgres://shop:shop@localhost:5432/shop
+          -e REDIS_URL=redis://localhost:6379
+          -e AWS_STORAGE_BUCKET_NAME=image-check
+          -e AWS_ACCESS_KEY_ID=image-check
+          -e AWS_SECRET_ACCESS_KEY=image-check
+          -e EMAIL_HOST=localhost
+          -e PAYMENT_WEBHOOK_SECRET=image-check-placeholder
+          shop-image-check
+
+      # SECURE_SSL_REDIRECT sends a plain HTTP request to a 301 in production, so every
+      # request here carries the header the load balancer would add in production for
+      # SECURE_PROXY_SSL_HEADER to trust it as HTTPS already.
+      - run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS -H "X-Forwarded-Proto: https" http://localhost:8000/uk/ -o home.html; then
+              break
+            fi
+            sleep 1
+          done
+          test -s home.html
+
+      - run: grep -q 'Каталог' home.html
+
+      - run: |
+          asset=$(grep -oE '/static/css/storefront\.[0-9a-f]+\.css' home.html | head -1)
+          test -n "$asset"
+          curl -fsS -H "X-Forwarded-Proto: https" "http://localhost:8000$asset" -o /dev/null
+
+      - if: always()
+        run: docker logs shop-image-check
+
+      - if: always()
+        run: docker rm -f shop-image-check
