@@ -35,11 +35,36 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgres://shop:shop@localhost:5432/shop
+      # 6432, not 5432: every process in this project reaches PostgreSQL through the
+      # transaction pooler, and CI is not the place that quietly does not.
+      DATABASE_URL: postgres://shop:shop@localhost:6432/shop
       REDIS_URL: redis://localhost:6379
 
     steps:
       - uses: actions/checkout@v4
+
+      # The suite has to run through PgBouncer, or it is not testing the configuration
+      # the application ships with: transaction pooling changes what a connection
+      # promises between transactions, and src/config/settings/base.py is written
+      # against the changed promise. This is the same docker/pgbouncer/pgbouncer.ini
+      # the Compose stack mounts, not a second configuration that happens to agree
+      # with it today -- `db` is pointed at the runner's loopback, where the postgres
+      # service above listens, so the file itself needs nothing environment-specific.
+      - name: Start PgBouncer
+        run: |
+          docker run -d --name pgbouncer --network host --add-host db:127.0.0.1 \
+            -v "$PWD/docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+            -v "$PWD/docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro" \
+            --entrypoint pgbouncer edoburu/pgbouncer:v1.25.2-p0 \
+            /etc/pgbouncer/pgbouncer.ini
+          for attempt in $(seq 1 30); do
+            if PGPASSWORD=shop psql -h 127.0.0.1 -p 6432 -U shop -d pgbouncer -tAc 'SHOW VERSION'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs pgbouncer
+          exit 1
 
       - uses: astral-sh/setup-uv@v5
         with:
@@ -106,6 +131,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The suite has to run through PgBouncer, or it is not testing the configuration
+      # the application ships with: transaction pooling changes what a connection
+      # promises between transactions, and src/config/settings/base.py is written
+      # against the changed promise. This is the same docker/pgbouncer/pgbouncer.ini
+      # the Compose stack mounts, not a second configuration that happens to agree
+      # with it today -- `db` is pointed at the runner's loopback, where the postgres
+      # service above listens, so the file itself needs nothing environment-specific.
+      - name: Start PgBouncer
+        run: |
+          docker run -d --name pgbouncer --network host --add-host db:127.0.0.1 \
+            -v "$PWD/docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+            -v "$PWD/docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro" \
+            --entrypoint pgbouncer edoburu/pgbouncer:v1.25.2-p0 \
+            /etc/pgbouncer/pgbouncer.ini
+          for attempt in $(seq 1 30); do
+            if PGPASSWORD=shop psql -h 127.0.0.1 -p 6432 -U shop -d pgbouncer -tAc 'SHOW VERSION'; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs pgbouncer
+          exit 1
+
       - run: docker build --target runtime -t shop-image-check .
 
       # The runtime image now defaults to config.settings.production (Dockerfile), so a
@@ -128,7 +176,7 @@ jobs:
           docker run --rm --network host
           -e DJANGO_SETTINGS_MODULE=config.settings.production
           -e DJANGO_SECRET_KEY=image-check-placeholder-not-a-real-secret
-          -e DATABASE_URL=postgres://shop:shop@localhost:5432/shop
+          -e DATABASE_URL=postgres://shop:shop@localhost:6432/shop
           -e REDIS_URL=redis://localhost:6379
           -e AWS_STORAGE_BUCKET_NAME=image-check
           -e AWS_ACCESS_KEY_ID=image-check
@@ -142,7 +190,7 @@ jobs:
           -e DJANGO_SETTINGS_MODULE=config.settings.production
           -e DJANGO_SECRET_KEY=image-check-placeholder-not-a-real-secret
           -e DJANGO_ALLOWED_HOSTS=localhost
-          -e DATABASE_URL=postgres://shop:shop@localhost:5432/shop
+          -e DATABASE_URL=postgres://shop:shop@localhost:6432/shop
           -e REDIS_URL=redis://localhost:6379
           -e AWS_STORAGE_BUCKET_NAME=image-check
           -e AWS_ACCESS_KEY_ID=image-check
@@ -175,3 +223,6 @@ jobs:
 
       - if: always()
         run: docker rm -f shop-image-check
+
+      - if: always()
+        run: docker logs pgbouncer

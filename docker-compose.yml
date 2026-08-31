@@ -46,6 +46,53 @@ services:
     ports:
       - "55432:5432"
 
+  # The transaction-mode pooler every process reaches PostgreSQL through
+  # (DATABASE_URL in .env.example points here, not at `db`). Compose runs it for the
+  # same reason it runs Redis and MinIO: transaction pooling changes what a database
+  # connection guarantees, and a change of that kind has to be exercised where the
+  # tests run rather than discovered in production.
+  #
+  # `db` stays published on 55432 and reachable inside this network. That is not an
+  # oversight: CREATE DATABASE cannot run inside a transaction, so the one step that
+  # has to bypass the pooler -- creating the suite's test database, see the Makefile
+  # -- has a way to. Everything the application itself does goes through 6432.
+  #
+  # Pinned rather than floating, unlike the other images here, because
+  # max_prepared_statements changed its default between PgBouncer releases and this
+  # project's correctness argument depends on that value being what
+  # docker/pgbouncer/pgbouncer.ini says it is.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.25.2-p0
+    # The image's entrypoint writes a pgbouncer.ini out of environment variables when
+    # it does not find one. Ours is mounted, so pgbouncer is started directly: a
+    # configuration assembled half from a file and half from the environment is one
+    # no reader can check in a single place.
+    entrypoint: ["pgbouncer", "/etc/pgbouncer/pgbouncer.ini"]
+    volumes:
+      - ./docker/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./docker/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    # Also what makes the admin console a one-liner, which is how the pooler is
+    # inspected: docker compose exec pgbouncer psql -c 'SHOW POOLS'
+    environment:
+      PGHOST: 127.0.0.1
+      PGPORT: "6432"
+      PGUSER: ${POSTGRES_USER:-shop}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-shop}
+      PGDATABASE: pgbouncer
+    depends_on:
+      db:
+        condition: service_healthy
+    # The admin console rather than a TCP probe, because a socket accepting
+    # connections says nothing about whether PgBouncer parsed its configuration or
+    # can authenticate anybody. This answers only when both are true.
+    healthcheck:
+      test: ["CMD-SHELL", "psql -tAc 'SHOW VERSION' > /dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "56432:6432"
+
   redis:
     image: redis:7-alpine
     healthcheck:
@@ -100,7 +147,7 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      db:
+      pgbouncer:
         condition: service_healthy
       redis:
         condition: service_healthy

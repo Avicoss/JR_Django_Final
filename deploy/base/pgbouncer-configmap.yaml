@@ -1,0 +1,106 @@
+# PgBouncer's own configuration, mounted as a file by pgbouncer-deployment.yaml.
+# Separate from shop-config because nothing here is read by Django: these are the
+# pooler's settings, and the two drift apart for different reasons.
+#
+# The local file docker/pgbouncer/pgbouncer.ini is the same configuration for the
+# Compose stack. The two differ in exactly three places, each noted below -- the
+# upstream host, the database list, and how clients are authenticated. Everything
+# that decides what a pooled connection guarantees is identical, which is the point:
+# the suite runs against the semantics production runs on.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgbouncer-config
+data:
+  pgbouncer.ini: |
+    [databases]
+    ; Named, not the wildcard the Compose stack uses. A wildcard entry routes any
+    ; database name a client asks for, so anyone holding these credentials could
+    ; reach every database on the instance through the pooler. The wildcard exists
+    ; locally only because pytest-django invents the name of its test database;
+    ; nothing in a cluster does that.
+    ;
+    ; Placeholder host, for the same reason as DJANGO_ALLOWED_HOSTS in
+    ; configmap.yaml: applying this base unpatched should fail to resolve rather
+    ; than connect to something nobody chose. The real instance is patched in by
+    ; the overlay, and it is the same instance DATABASE_URL in secret.yaml names.
+    shop = host=postgres.replace-me.invalid port=5432 dbname=shop
+
+    [pgbouncer]
+    listen_addr = 0.0.0.0
+    listen_port = 6432
+
+    ; Empty disables the Unix socket, which PgBouncer would otherwise create in /tmp.
+    ; pgbouncer-deployment.yaml runs the container with readOnlyRootFilesystem, so
+    ; that create would fail and take the process down at startup. Nothing needs the
+    ; socket: every client here arrives over TCP, and so does anyone reading the
+    ; console from inside the pod.
+    unix_socket_dir =
+
+    pool_mode = transaction
+
+    ; auth_query rather than the plaintext auth_file the Compose stack can afford.
+    ; PgBouncer cannot log in to a SCRAM server using a SCRAM verifier read out of a
+    ; userlist, so the choice is between holding every application password in
+    ; plaintext and holding one -- this one. pgbouncer-secret.yaml carries that
+    ; single credential; every other user is looked up through the query below.
+    ;
+    ; The role named here gets EXECUTE on one SECURITY DEFINER function and nothing
+    ; else -- not superuser, not direct select on pg_shadow, either of which would
+    ; hand the pooler every password in the cluster. Creating it is a cluster
+    ; operations step this repository does not perform, for the same reason
+    ; secret.yaml does not choose where credentials come from, but it is exactly:
+    ;
+    ;   CREATE ROLE pgbouncer_auth LOGIN PASSWORD '...';
+    ;   CREATE FUNCTION public.pgbouncer_lookup(username text)
+    ;     RETURNS TABLE(usename name, passwd text)
+    ;     LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS
+    ;     $$ SELECT usename, passwd FROM pg_shadow WHERE usename = $1 $$;
+    ;   REVOKE EXECUTE ON FUNCTION public.pgbouncer_lookup(text) FROM PUBLIC;
+    ;   GRANT EXECUTE ON FUNCTION public.pgbouncer_lookup(text) TO pgbouncer_auth;
+    auth_type = scram-sha-256
+    auth_file = /etc/pgbouncer/userlist.txt
+    auth_user = pgbouncer_auth
+    auth_query = SELECT usename, passwd FROM public.pgbouncer_lookup($1)
+
+    ; No admin_users. SHOW STATS and SHOW POOLS are read by exec-ing into the pod,
+    ; over the loopback listener, by somebody who already has that access; a named
+    ; admin role would be a second way in that nothing here needs.
+    stats_users = pgbouncer_auth
+
+    ; The connection budget in configmap.yaml is arithmetic on these two numbers and
+    ; on the replica count in pgbouncer-deployment.yaml. Changing any of the three
+    ; without redoing that arithmetic is how a pooler stops being a budget and starts
+    ; being a multiplier.
+    ;
+    ; max_db_connections repeats the figure deliberately: default_pool_size is per
+    ; (database, user) pair, so a second application role would open a second pool of
+    ; that size, and this is the ceiling that holds regardless.
+    default_pool_size = 15
+    max_db_connections = 15
+    max_client_conn = 100
+
+    ; Off, and the application is written not to need it -- the same decision, for
+    ; the same reason, as docker/pgbouncer/pgbouncer.ini. Correctness that depends on
+    ; a pooler's optional feature is not correctness, and this one is off by default
+    ; in every PgBouncer before 1.24 and in several managed poolers that offer no
+    ; equivalent at all.
+    max_prepared_statements = 0
+
+    ignore_startup_parameters = extra_float_digits
+
+    ; Recycle a server connection after an hour so that a failover, a role change or
+    ; a certificate rotation on the PostgreSQL side is picked up without restarting
+    ; the pooler. Well above any request this application serves, so no query is ever
+    ; interrupted by it: PgBouncer retires a connection between transactions, never
+    ; during one.
+    server_lifetime = 3600
+
+    ; TLS to PostgreSQL. `require` and not `verify-full` only because the CA is a
+    ; cluster decision this repository does not make (secret.yaml says the same about
+    ; where credentials come from); a real deployment sets server_tls_ca_file and
+    ; raises this.
+    server_tls_sslmode = require
+
+    log_connections = 0
+    log_disconnections = 0

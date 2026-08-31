@@ -8,10 +8,12 @@
 # for them to configure. DATABASE_URL below is the only way this application learns
 # where the database is.
 #
-# DJANGO_DB_CONN_MAX_AGE is absent for the opposite reason: production.py forces
-# DATABASES["default"]["CONN_MAX_AGE"] = 0 unconditionally, so a value here would be
-# read into settings and then silently overridden. Setting it would suggest it does
-# something it does not.
+# DJANGO_DB_POOL_MIN and DJANGO_DB_POOL_MAX are gone with the psycopg pool they
+# configured. production.py opened one per process until PgBouncer landed; a
+# per-process pool behind a pooler multiplies server connections rather than
+# reducing them, which is the opposite of what the pooler is in front for. Nothing
+# reads those two names any more, and a ConfigMap key nothing reads is a lie about
+# what this deployment can be tuned by.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -28,44 +30,75 @@ data:
   # --- Connection budget (ADR 0007) ---
   #
   # ADR 0007's Consequences paragraph warns that pods times gunicorn workers will
-  # exhaust PostgreSQL's connection limit, and production.py opens a per-process
-  # psycopg3 pool (DATABASES["default"]["OPTIONS"]["pool"]) on top of that pressure.
-  # CONN_MAX_AGE is forced to 0 in production regardless of what is set anywhere
-  # else, so every connection a process can hold comes from that pool alone -- its
-  # max_size is the whole per-process ceiling, and DJANGO_DB_POOL_MAX below is this
-  # deployment's lever on it.
+  # exhaust PostgreSQL's connection limit, and names PgBouncer in transaction mode as
+  # the answer. It is now in front of PostgreSQL (pgbouncer-deployment.yaml), and it
+  # splits this budget in two: the connections the application opens are no longer
+  # the connections PostgreSQL sees, and only the second half counts against
+  # max_connections.
   #
   # gunicorn's worker count is fixed at 3 in the Dockerfile CMD and is not
   # overridable from a manifest without editing the image, so it enters the
-  # arithmetic as a constant.
+  # arithmetic as a constant. Its default worker class is sync -- one thread per
+  # process -- and Django holds one connection per thread, so a process is one
+  # connection and never more.
   #
-  #   web:     web-hpa.yaml maxReplicas (4) x 3 gunicorn workers x pool max (3) = 36
-  #   worker:  worker-hpa.yaml maxReplicas (4) x --concurrency (2, worker-deployment.yaml)
-  #            x pool max (3)                                                  = 24
-  #   beat:    1 fixed replica x 1 process x pool max (3)                      =  3
-  #   ---------------------------------------------------------------------------
-  #   steady state                                                             = 63
+  # Client side: connections into PgBouncer. Cheap, and not what runs out.
   #
-  # The migrate Job (migrate-job.yaml) adds one more process, transiently, while it
-  # runs. It is meant to complete before the web and worker Deployments are rolled
-  # out -- see that file's own comment and the README's deploy section for the
-  # two-step `kubectl apply` this requires with plain kustomize -- so it is counted
-  # as an addition on top of steady state rather than folded into it:
+  #   web:     web-hpa.yaml maxReplicas (4) x 3 gunicorn workers          = 12
+  #   worker:  worker-hpa.yaml maxReplicas (4) x --concurrency (2,
+  #            worker-deployment.yaml)                                    =  8
+  #   beat:    1 fixed replica x 1 process                                =  1
+  #   -----------------------------------------------------------------------
+  #   steady state                                                        = 21
+  #   migrate Job (migrate-job.yaml), transient, ahead of the rollout      = +1
+  #   worst case, mid-rollout                                             = 22
   #
-  #   migrate: 1 pod x 1 process x pool max (3), transient                     = +3
-  #   worst case, mid-rollout                                                  = 66
+  #   Spread over the 2 pgbouncer replicas behind one Service, that is about 11 each
+  #   against max_client_conn = 100 per replica (pgbouncer-configmap.yaml). Not a
+  #   constraint at this size, and being no constraint is the point: this is the
+  #   number that is allowed to grow now.
+  #
+  # Server side: connections PgBouncer opens to PostgreSQL. This is the only figure
+  # max_connections ever sees, and it does not move when the numbers above do.
+  #
+  #   default_pool_size (15) x 1 database x 1 role x 2 pgbouncer replicas  = 30
+  #
+  #   Two replicas rather than one because each keeps a pool of its own and knows
+  #   nothing of the other's, so the replica count multiplies this directly.
+  #   max_db_connections (15) holds each replica to the same figure even if a second
+  #   database or a second role appears, so 30 is a ceiling and not a typical value.
+  #
+  #   worst case                                                           = 30
   #
   # Assuming a managed PostgreSQL instance provisioned at the common default of
   # max_connections=100: Postgres reserves 3 of those for a superuser
   # (superuser_reserved_connections), and this budget sets aside a further 7 for a
   # human on psql, a monitoring exporter, or similar ad-hoc access. That leaves 90
-  # for the application against a worst case of 66 -- comfortable, not tight.
+  # for the application against a worst case of 30.
   #
-  # If the real instance's max_connections differs, or PgBouncer (task 8.3) changes
-  # what "a connection" costs, this arithmetic is what has to be redone, not only
-  # the two numbers below it.
-  DJANGO_DB_POOL_MIN: "1"
-  DJANGO_DB_POOL_MAX: "3"
+  # The figure before the pooler was 66 of those 90, and it grew with every pod
+  # added. What changed is not the headroom but its shape: web maxReplicas could go
+  # from 4 to 12 and worker from 4 to 12 -- 61 client connections, about 31 per
+  # pgbouncer replica -- and the server side would still be 30. PostgreSQL would not
+  # need to hear about it.
+  #
+  # What is traded for that is queueing. 30 server connections serve at most 30
+  # transactions at once, so a burst wider than that waits at the pooler rather than
+  # being refused by PostgreSQL, up to PgBouncer's query_wait_timeout (120s by
+  # default). Waiting is the better failure, but it is a failure mode this deployment
+  # did not have before, and SHOW POOLS' maxwait column is where it shows.
+  #
+  # If the real instance's max_connections differs, or the replica count or pool
+  # sizes change, this arithmetic is what has to be redone -- not only the numbers
+  # next to it.
+
+  # Held open against PgBouncer, not against PostgreSQL: what a process keeps between
+  # requests is a client connection to the pooler, which costs the pooler a socket
+  # and PostgreSQL nothing. Reusing it saves a TCP handshake and an authentication
+  # round trip per request. production.py used to force this to 0 because a psycopg
+  # pool per process made persistent connections fight each other; there is no such
+  # pool any more, and this is read straight through from base.py.
+  DJANGO_DB_CONN_MAX_AGE: "60"
 
   # --- TRUSTED_PROXY_COUNT (ADR 0014) ---
   #

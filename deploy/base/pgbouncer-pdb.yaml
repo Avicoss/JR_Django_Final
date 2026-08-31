@@ -1,0 +1,13 @@
+# Every application process reaches PostgreSQL through the pooler, so a voluntary
+# disruption that took both replicas at once -- a node drain, a cluster upgrade --
+# would be a total outage rather than a degraded one. With replicas 2
+# (pgbouncer-deployment.yaml), this leaves one pod serving throughout.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pgbouncer
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pgbouncer
+  maxUnavailable: 1

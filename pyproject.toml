@@ -113,7 +113,11 @@ DJANGO_SETTINGS_MODULE = "config.settings.test"
 pythonpath = ["src"]
 testpaths = ["tests", "src"]
 python_files = ["test_*.py"]
-addopts = "--strict-markers --cov=src --cov-report=term-missing"
+# --reuse-db stops Django dropping the test database at the end of a run, which it
+# cannot do through PgBouncer. src/conftest.py's pytest_sessionstart does the drop
+# instead, at the start and with FORCE, so nothing is actually reused: every run
+# still builds the database from migrations. Both halves are explained there.
+addopts = "--strict-markers --reuse-db --cov=src --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["src"]
