@@ -5,6 +5,45 @@ server-rendered storefront for customers, a REST API for external clients, and a
 PostgreSQL-backed domain layer shared by both. The storefront speaks Ukrainian, Russian
 and English; prices are in hryvnia.
 
+## What it does
+
+**Catalogue.** A category tree, products with several sellable variants each, full-text
+search in three languages with a trigram fallback for misspellings, filtering by price,
+brand and availability, four sort orders, and pagination. Sitemaps, canonical addresses,
+`hreflang` alternates and Product/Offer markup.
+
+**Buying.** A cart that survives signing in, stock checked at every step, a checkout that
+places one order however many times it is submitted, delivery methods priced through a
+provider port, payment through a provider port with signed webhooks, and cancellation
+that returns both the money and the goods to the shelf.
+
+**Stock.** An append-only ledger: the level is what the movements add up to, reservations
+are taken under a row lock, and the database refuses to promise more than the shelf holds.
+
+**Accounts.** Registration, sign-in, password reset, order history, profile, an address
+book, and reviews that only a customer who received the product can write.
+
+**Discounts.** Percentage or fixed-amount codes with a validity window, a total and a
+per-customer limit, and a minimum order value; a use is released when an order is
+cancelled.
+
+**Recovery.** Mail to a customer who left a full cart, in the language they were browsing
+in, with one-click opt-out.
+
+**API.** JSON Web Tokens with rotation and a blacklist, products, cart, orders and
+reviews, permissions scoped to the caller's own data, rate limits, and an OpenAPI
+document with a Swagger page.
+
+**Admin.** Catalogue and order management, a sales report computed by aggregation,
+receiving goods and stocktaking through the ledger, review moderation, and three staff
+roles created by a migration.
+
+**Operations.** A production image that refuses to start misconfigured, Kubernetes
+manifests, a delivery pipeline, PgBouncer, and a nightly backup with a restore drill that
+proves the dump is a database.
+
+1148 tests, 99 percent coverage of production code, with the build failing below 95.
+
 ## Stack
 
 Python 3.13 · Django 5.2 LTS · Django REST Framework · PostgreSQL 17 with psycopg 3 ·
