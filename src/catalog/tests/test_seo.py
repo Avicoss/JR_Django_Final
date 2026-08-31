@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 from pytest_django.fixtures import DjangoAssertNumQueries
@@ -92,7 +93,14 @@ def _canonical(body: str) -> str | None:
 
 
 def _lastmod_of(client: Client, slug: str) -> str:
-    """The <lastmod> of the first sitemap entry for one product."""
+    """The <lastmod> of the first sitemap entry for one product.
+
+    Busts the page cache first: task 7.2 put /sitemap-products.xml behind
+    cache_page, and every caller of this helper that asks twice in one test is
+    standing in for a crawler visiting again after that cache has expired, not for
+    the page somehow answering a write it has not been asked about again yet.
+    """
+    cache.clear()
     response = client.get("/sitemap-products.xml")
     root = ElementTree.fromstring(response.content)
     for entry in root.findall("sitemap:url", SITEMAP_NS):
@@ -270,6 +278,9 @@ def test_the_sitemap_costs_the_same_number_of_queries_whatever_the_catalogue_hol
             ProductVariantFactory.create(product=product, sku=f"COUNTED-{number}{suffix}")
             ProductImageFactory.create(product=product)
 
+    # Both pages are cached (task 7.2), so the second round has to ask for the page
+    # again rather than read back the smaller catalogue's answer.
+    cache.clear()
     with django_assert_num_queries(1):
         client.get("/sitemap-products.xml")
     with django_assert_num_queries(4):

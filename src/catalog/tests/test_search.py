@@ -133,6 +133,9 @@ def test_search_results_carry_the_same_annotations_as_the_catalogue_listing() ->
 
     Without min_price and has_stock on the queryset, catalog.filters.SearchProductFilter
     would fail the moment a customer touched the price range or the in-stock tick.
+    ordered_quantity is deliberately not asserted here any more (task 7.2): it is no
+    longer part of these annotations, only of sort_catalog_products's own "popular"
+    branch, because nothing else -- not a template, not a filter -- ever read it.
     """
     ProductFactory.create(name_uk="Котушка Shimano Stradic")
 
@@ -144,5 +147,4 @@ def test_search_results_carry_the_same_annotations_as_the_catalogue_listing() ->
     # fields mypy can see on the model itself.
     assert product.min_price is None or product.min_price >= 0  # type: ignore[attr-defined]
     assert product.has_stock in (True, False)  # type: ignore[attr-defined]
-    assert product.ordered_quantity == 0  # type: ignore[attr-defined]
     assert result.is_fallback is False

@@ -15,6 +15,7 @@ import threading
 import pytest
 from django.db import connection
 from django.test import Client
+from pytest_django.fixtures import DjangoAssertNumQueries
 
 from orders.tests.factories import OrderFactory
 from users.models import Address
@@ -270,6 +271,20 @@ def test_deleting_the_default_address_with_another_left_prefills_checkout_from_i
     assert other.is_default is False
     assert Address.objects.filter(user=customer, is_default=True).count() == 0
     assert client.get(BOOK_URL).status_code == 200
+
+
+def test_the_address_book_keeps_its_query_count_flat_as_addresses_grow(
+    client: Client, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    customer = UserFactory.create()
+    client.force_login(customer)
+    AddressFactory.create_batch(3, user=customer)
+    with django_assert_num_queries(5):
+        client.get(BOOK_URL)
+
+    AddressFactory.create_batch(20, user=customer)
+    with django_assert_num_queries(5):
+        client.get(BOOK_URL)
 
 
 def test_an_anonymous_visitor_is_sent_to_the_login_page(client: Client) -> None:

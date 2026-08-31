@@ -179,11 +179,12 @@ def filter_by_category_subtree(
 
 
 def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
-    """Price range, availability and demand, as correlated subqueries over `products`.
+    """Price range and availability, as correlated subqueries over `products`.
 
     Shared between the catalogue listing and search results, so that the filters, the
     sort keys and the paginator behave identically over either: both need `min_price`
-    and `has_stock` to filter on and `ordered_quantity` to offer "most popular".
+    to filter and sort on and `has_stock` to filter on. Demand (`ordered_quantity`) is
+    deliberately not here -- see _with_popularity below.
 
     Every derived value is a correlated subquery and not a join with GROUP BY. A join
     over the variants multiplies the product row, which the paginator would then count
@@ -199,16 +200,6 @@ def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
         )
 
     sellable = active_variants.filter(stock__quantity_on_hand__gt=F("stock__quantity_reserved"))
-    # Demand is read back through the reverse accessor of orders.OrderItem. The
-    # catalogue does not import the orders module: orders already depends on the
-    # catalogue, and importing it back would close the cycle between the two.
-    ordered_quantity = Subquery(
-        ProductVariant.objects.filter(product=OuterRef("pk"))
-        .order_by()
-        .values("product")
-        .annotate(ordered=Sum("order_items__quantity"))
-        .values("ordered")
-    )
 
     return (
         products.select_related("brand", "category")
@@ -217,15 +208,41 @@ def _with_catalog_annotations(products: QuerySet[Product]) -> QuerySet[Product]:
             min_price=over_active_variants(Min("price")),
             max_price=over_active_variants(Max("price")),
             has_stock=Exists(sellable),
-            # Coalesce, so that a product nobody has ordered sorts as zero rather than
-            # as NULL and the popularity ordering stays total.
-            ordered_quantity=Coalesce(ordered_quantity, 0),
         )
     )
 
 
+def _with_popularity(products: QuerySet[Product]) -> QuerySet[Product]:
+    """How many units of a product have ever been ordered, as a correlated subquery.
+
+    Split out of _with_catalog_annotations on purpose (task 7.2): CATALOG_SORTS is the
+    only reader ordered_quantity has anywhere in this codebase -- no template renders
+    it, no filter narrows on it -- so sort_catalog_products is the only caller of this
+    function, and only when a customer actually asked for "most popular". Every other
+    sort, four of the five, used to pay for this correlated aggregate over every order
+    line ever placed against a product's variants and never look at the answer; at
+    20 000 products and 200 000 orders that was the largest single cost on a deep page
+    of the plain listing and on the popular listing's own first page (see the numbers
+    below and in the pull request).
+
+    Demand is read back through the reverse accessor of orders.OrderItem. The catalogue
+    does not import the orders module: orders already depends on the catalogue, and
+    importing it back would close the cycle between the two.
+    """
+    ordered_quantity = Subquery(
+        ProductVariant.objects.filter(product=OuterRef("pk"))
+        .order_by()
+        .values("product")
+        .annotate(ordered=Sum("order_items__quantity"))
+        .values("ordered")
+    )
+    # Coalesce, so that a product nobody has ordered sorts as zero rather than as NULL
+    # and the popularity ordering stays total.
+    return products.annotate(ordered_quantity=Coalesce(ordered_quantity, 0))
+
+
 def list_catalog_products(category: Category | None = None) -> QuerySet[Product]:
-    """Active products with the price, availability and demand the listing works from."""
+    """Active products with the price and availability the listing works from."""
     products: QuerySet[Product] = _with_catalog_annotations(
         # The search vectors are an index payload; the listing renders none of them and
         # three tsvectors of a full description per row would dominate the result set.
@@ -239,18 +256,31 @@ def list_catalog_products(category: Category | None = None) -> QuerySet[Product]
 def list_search_results(term: str) -> SearchResult:
     """Search results carrying the same annotations as the catalogue listing.
 
-    search_products alone has none of them: price, availability and demand are what the
-    shared filters and the non-relevance sort keys act on, and without them a search
-    page reusing catalog.filters.ProductFilter would fail the moment a customer touched
-    the price range or the "in stock" tick.
+    search_products alone has none of them: price and availability are what the shared
+    filters and the non-relevance sort keys act on, and without them a search page
+    reusing catalog.filters.ProductFilter would fail the moment a customer touched the
+    price range or the "in stock" tick.
     """
     matches, is_fallback = search_products(term)
     return SearchResult(_with_catalog_annotations(matches), is_fallback)
 
 
 def sort_catalog_products(products: QuerySet[Product], sort: str) -> QuerySet[Product]:
-    """Order the listing by one of the keys in CATALOG_SORTS, unknown keys falling back."""
-    return products.order_by(*CATALOG_SORTS.get(sort, CATALOG_SORTS[DEFAULT_SORT]))
+    """Order the listing by one of the keys in CATALOG_SORTS, unknown keys falling back.
+
+    The one place that decides whether a customer asked for "most popular": adding
+    _with_popularity here, rather than in every caller regardless of the sort in force,
+    means the same `sort` value that picks the ordering is the value that decides
+    whether ordered_quantity is computed at all -- catalog.filters.ProductFilter.
+    apply_sort calls this with the sort field's own cleaned value, already resolved
+    against SORT_CHOICES and already defaulted when the query string carried none
+    (ProductFilter.__init__), so there is no second, independent reading of the
+    request that could disagree with it.
+    """
+    resolved_sort = sort if sort in CATALOG_SORTS else DEFAULT_SORT
+    if resolved_sort == "popular":
+        products = _with_popularity(products)
+    return products.order_by(*CATALOG_SORTS[resolved_sort])
 
 
 def list_filter_brands() -> QuerySet[Brand]:

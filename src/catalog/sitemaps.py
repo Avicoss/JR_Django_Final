@@ -71,6 +71,24 @@ class ProductSitemap(_ProductSitemap):
 
     i18n = alternates = x_default = True
 
+    # Sitemap.limit defaults to 50 000, which is also the protocol's own ceiling on a
+    # single file, so 20 202 products was still one document -- exactly the case the
+    # sitemap index exists to avoid, since django.contrib.sitemaps builds that document
+    # by calling location() per item per language alternate, in Python, and none of it
+    # is the database. limit counts <url> entries, not products -- i18n=True turns one
+    # product into three -- so this cuts each file to about 333 products. Measured at
+    # 20 202 products (task 7.2): one file cost 6.8 s to answer, cold. At limit 1 000 the
+    # index lists 61 files at about 0.4 s each; 2 000 and 5 000 were also measured, at
+    # about 0.5 s and 0.9 s a file. What this buys and what it costs, both measured:
+    # the slowest single request falls from 6.8 s to 0.46 s, and a full cold crawl of
+    # the section rises from 6.8 s to 25.2 s, because each file pays its own paginator
+    # count and offset. That trade is deliberate and it is the one worth making here --
+    # a single 6.8 s response holds a worker for 6.8 s and is what a timeout kills,
+    # while 61 requests of under half a second each are paced by the crawler and are
+    # cached separately for an hour afterwards (cache_page, config.urls). The cache
+    # makes a cold render rare; this makes a cold render small.
+    limit = 1000
+
     def items(self) -> QuerySet[Product]:
         # Ordered on purpose: the paginator cuts this queryset into sitemap pages with
         # LIMIT and OFFSET, and an unordered one may come back in a different sequence
