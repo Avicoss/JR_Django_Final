@@ -2,7 +2,7 @@
 
 Both views are for signed-in customers only. Order.customer is a required PROTECT
 relation, so an order without an account behind it cannot exist; guest checkout would be
-a different design, not a missing decorator (see the note in .workspace/STATE.md).
+a different design, not a missing decorator.
 
 Nothing here decides anything about the purchase. The view validates what was typed,
 hands it to orders.services.place_order and turns whatever comes back -- an order or a

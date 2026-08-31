@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}{% if is_new %}{% translate "Add address" %}{% else %}{% translate "Edit address" %}{% endif %} · {% translate "Fishing tackle shop" %}{% endblock %}
+{% block title %}{% if is_new %}{% translate "Add address" %}{% else %}{% translate "Edit address" %}{% endif %} · {{ shop_name }}{% endblock %}
 
 {% block content %}
   <div class="container checkout-page address-form-page">

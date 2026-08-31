@@ -3,7 +3,7 @@
 <footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__about">
-      <h2 translate="no">KLEV</h2>
+      <h2 translate="no">{{ shop_name }}</h2>
       <p>{% translate "Tackle for spinning, feeder and float fishing, shipped across Ukraine." %}</p>
     </div>
 
@@ -27,7 +27,7 @@
   </div>
 
   <div class="container site-footer__note">
-    <span>&copy; {% now "Y" %} <span translate="no">KLEV</span></span>
+    <span>&copy; {% now "Y" %} <span translate="no">{{ shop_name }}</span></span>
     <span>{% translate "Fishing tackle shop" %}</span>
   </div>
 </footer>

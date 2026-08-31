@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 02:42+0300\n"
+"POT-Creation-Date: 2026-08-31 06:42+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
@@ -211,7 +211,9 @@ msgstr "Запис інвентаризації"
 msgid ""
 "How many of each selected variant were counted on the shelf. What is "
 "recorded is the difference against the ledger, never the count itself."
-msgstr "Скільки одиниць кожного обраного варіанта нараховано на полиці. Записується різниця з журналом руху, а не сама нарахована кількість."
+msgstr ""
+"Скільки одиниць кожного обраного варіанта нараховано на полиці. Записується "
+"різниця з журналом руху, а не сама нарахована кількість."
 
 #: src/inventory/admin.py:247
 #, python-format
@@ -219,9 +221,12 @@ msgid "%(count)d variant was already at that level, so nothing was recorded."
 msgid_plural ""
 "%(count)d variants were already at that level, so nothing was recorded."
 msgstr[0] "%(count)d варіант уже був на цьому рівні, тому нічого не записано."
-msgstr[1] "%(count)d варіанти вже були на цьому рівні, тому нічого не записано."
-msgstr[2] "%(count)d варіантів уже було на цьому рівні, тому нічого не записано."
-msgstr[3] "%(count)d варіанта вже було на цьому рівні, тому нічого не записано."
+msgstr[1] ""
+"%(count)d варіанти вже були на цьому рівні, тому нічого не записано."
+msgstr[2] ""
+"%(count)d варіантів уже було на цьому рівні, тому нічого не записано."
+msgstr[3] ""
+"%(count)d варіанта вже було на цьому рівні, тому нічого не записано."
 
 #: src/inventory/admin.py:319
 #, python-format
@@ -237,7 +242,9 @@ msgstr[3] "Запас оновлено для %(count)d варіанта."
 msgid ""
 "%(sku)s was left alone: %(counted)d counted, but %(reserved)d are already "
 "reserved for open orders. Release those reservations first."
-msgstr "%(sku)s залишено без змін: нараховано %(counted)d, але %(reserved)d уже зарезервовано під відкриті замовлення. Спершу зніміть ці резерви."
+msgstr ""
+"%(sku)s залишено без змін: нараховано %(counted)d, але %(reserved)d уже "
+"зарезервовано під відкриті замовлення. Спершу зніміть ці резерви."
 
 #: src/inventory/forms.py:15
 msgid "Quantity received"
@@ -586,26 +593,6 @@ msgstr "Відділення перевізника"
 msgid "Too many attempts"
 msgstr "Забагато спроб"
 
-#: src/templates/429.html:4 src/templates/base.html:14
-#: src/templates/cart/detail.html:4 src/templates/catalog/product_detail.html:4
-#: src/templates/catalog/product_list.html:4
-#: src/templates/catalog/search_results.html:4 src/templates/home.html:7
-#: src/templates/orders/checkout.html:4 src/templates/orders/detail.html:4
-#: src/templates/orders/history.html:4
-#: src/templates/partials/site_footer.html:31
-#: src/templates/users/account.html:4 src/templates/users/address_book.html:4
-#: src/templates/users/address_form.html:4 src/templates/users/login.html:4
-#: src/templates/users/password_change.html:4
-#: src/templates/users/password_change_done.html:4
-#: src/templates/users/password_reset.html:4
-#: src/templates/users/password_reset_complete.html:4
-#: src/templates/users/password_reset_confirm.html:4
-#: src/templates/users/password_reset_done.html:4
-#: src/templates/users/profile.html:4 src/templates/users/register.html:4
-#: src/templates/users/register_done.html:4
-msgid "Fishing tackle shop"
-msgstr "Магазин рибальських снастей"
-
 #: src/templates/429.html:14
 msgid ""
 "You have sent this too many times in a short while. Wait a few minutes and "
@@ -921,6 +908,10 @@ msgstr "Фільтри"
 #: src/templates/emails/base.html:29
 msgid "This is an automated message; please do not reply to it."
 msgstr "Це автоматичне повідомлення, не відповідайте на нього."
+
+#: src/templates/home.html:7 src/templates/partials/site_footer.html:31
+msgid "Fishing tackle shop"
+msgstr "Магазин рибальських снастей"
 
 #: src/templates/home.html:8
 msgid "Everything for the next cast"

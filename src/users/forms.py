@@ -124,10 +124,9 @@ class ProfileForm(_ProfileForm):
 
     Meta.fields deliberately does not name "email": ADR 0008 makes the address the
     account's identity, its login and where order mail goes, and moving it needs a
-    confirmation sent to the new address, which this task does not build (see
-    .workspace/STATE.md). A ModelForm reads only the fields it declares, so a POST body
-    carrying an "email" key besides -- typed by hand or a script -- changes nothing
-    users.services.update_profile ever sees.
+    confirmation sent to the new address, which the shop does not send yet. A ModelForm
+    reads only the fields it declares, so a POST body carrying an "email" key besides --
+    typed by hand or a script -- changes nothing users.services.update_profile ever sees.
     """
 
     class Meta:

@@ -103,7 +103,7 @@ def test_a_mismatched_confirmation_is_refused(client: Client) -> None:
 
 
 def test_registration_sends_no_email(client: Client) -> None:
-    """Confirmation mail is task 3.6's outbox, not yet built; see .workspace/STATE.md."""
+    """The address is not verified, so registering sends nothing and the account works."""
     client.post(REGISTER_URL, {"email": "new.angler@example.com", **VALID_PASSWORD})
 
     assert mail.outbox == []

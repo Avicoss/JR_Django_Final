@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}{% blocktranslate %}Search: {{ query }}{% endblocktranslate %} · {% translate "Fishing tackle shop" %}{% endblock %}
+{% block title %}{% blocktranslate %}Search: {{ query }}{% endblocktranslate %} · {{ shop_name }}{% endblock %}
 
 {% block head %}
   {# An endless space of thin, near-duplicate pages -- one per query string -- is #}

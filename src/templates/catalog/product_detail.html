@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n reviews_tags %}
 
-{% block title %}{{ product.name }} · {% translate "Fishing tackle shop" %}{% endblock %}
+{% block title %}{{ product.name }} · {{ shop_name }}{% endblock %}
 
 {% block head %}
   {# A data block, not a script: the browser parses it as JSON and never executes it, #}
