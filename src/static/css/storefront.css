@@ -752,6 +752,37 @@ a {
     color: var(--out-of-stock);
 }
 
+/* .product-card__link::after (above) stretches over the whole card, and an absolutely
+   positioned element with z-index:auto paints above ordinary flow content -- so a form
+   placed after it in the card body would sit under it and never receive a click. An
+   explicit z-index promotes the form and its status region to their own stacking layer,
+   above that overlay. .product-card__hint deliberately gets none of this: it carries no
+   control of its own, so a click on it is meant to fall through to the same link every
+   other quiet spot on the card already answers to. */
+.product-card__add,
+.product-card__add-status {
+    position: relative;
+    z-index: 1;
+}
+
+.product-card__add {
+    margin-top: var(--space-2);
+}
+
+.product-card__add-button {
+    width: 100%;
+}
+
+.product-card__add-status:empty {
+    display: none;
+}
+
+.product-card__hint {
+    margin-top: var(--space-2);
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+}
+
 /* Catalogue listing: filters beside the grid on a desktop, folded behind a button on
    a phone, where a screenful of controls would push the goods below the fold. */
 .catalog-layout {
@@ -867,6 +898,44 @@ a {
     font-weight: 600;
 }
 
+/* The row's link (category-tree__link, above in the markup) and this toggle are two
+   separate controls on purpose: an <a> nested inside <summary> reads as one row to a
+   screen reader and a click anywhere on it navigates instead of toggling, which a run
+   against the page caught. The toggle's own text -- "N subcategories" -- names what it
+   reveals, so it needs no separate accessible name. */
+.category-tree__branch {
+    margin-top: 2px;
+}
+
+.category-tree__branch-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.category-tree__branch-toggle:hover {
+    color: var(--signal);
+}
+
+.category-tree__branch-icon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    transition: transform 160ms ease;
+}
+
+.category-tree__branch[open] > .category-tree__branch-toggle .category-tree__branch-icon {
+    transform: rotate(90deg);
+}
+
+.category-tree__branch > ul {
+    margin-top: 2px;
+}
+
 @media (min-width: 62rem) {
     .filters-toggle {
         display: none;
@@ -916,6 +985,18 @@ a {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-muted);
+}
+
+/* Price, brand and availability are <details> now, so their label is a <summary> and
+   already carries the native disclosure marker and keyboard handling (ADR 0011: no
+   JavaScript needed for open and close). This only adds the pointer affordance the
+   sidebar's other interactive text already has. */
+.filter-group > summary.filter-label {
+    cursor: pointer;
+}
+
+.filter-group > summary.filter-label:hover {
+    color: var(--signal);
 }
 
 .catalog-filters select,

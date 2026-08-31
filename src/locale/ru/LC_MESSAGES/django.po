@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fishing-shop\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 22:51+0300\n"
+"POT-Creation-Date: 2026-09-01 00:55+0300\n"
 "PO-Revision-Date: 2026-08-29 11:05+0300\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
@@ -103,19 +103,20 @@ msgstr "По релевантности"
 msgid "Sort by"
 msgstr "Сортировка"
 
-#: src/catalog/filters.py:60 src/templates/catalog/partials/filter_form.html:22
+#: src/catalog/filters.py:60 src/templates/catalog/partials/filter_form.html:30
 msgid "Price from"
 msgstr "Цена от"
 
-#: src/catalog/filters.py:68 src/templates/catalog/partials/filter_form.html:25
+#: src/catalog/filters.py:68 src/templates/catalog/partials/filter_form.html:33
 msgid "Price to"
 msgstr "Цена до"
 
-#: src/catalog/filters.py:77 src/templates/catalog/partials/filter_form.html:35
+#: src/catalog/filters.py:77 src/templates/catalog/partials/filter_form.html:43
+#: src/templates/catalog/partials/filter_form.html:50
 msgid "Brand"
 msgstr "Бренд"
 
-#: src/catalog/filters.py:86 src/templates/catalog/partials/filter_form.html:45
+#: src/catalog/filters.py:86 src/templates/catalog/partials/filter_form.html:62
 msgid "In stock only"
 msgstr "Только в наличии"
 
@@ -151,13 +152,13 @@ msgid "Browse the catalogue"
 msgstr "Смотреть каталог"
 
 #: src/catalog/views.py:306 src/templates/catalog/product_detail.html:90
-#: src/templates/partials/product_card.html:28
+#: src/templates/partials/product_card.html:34
 msgid "In stock"
 msgstr "Есть в наличии"
 
 #: src/catalog/views.py:306 src/inventory/admin.py:81
 #: src/templates/catalog/product_detail.html:92
-#: src/templates/partials/product_card.html:30
+#: src/templates/partials/product_card.html:36
 msgid "Out of stock"
 msgstr "Нет в наличии"
 
@@ -718,7 +719,7 @@ msgid "Day"
 msgstr "День"
 
 #: src/templates/admin/inventory/stock_action.html:29
-#: src/templates/catalog/partials/filter_form.html:50
+#: src/templates/catalog/partials/filter_form.html:67
 #: src/templates/orders/partials/order_filters.html:29
 msgid "Apply"
 msgstr "Применить"
@@ -847,11 +848,15 @@ msgstr "Ваша корзина пуста"
 msgid "Everything you add to it stays here until you are ready to order."
 msgstr "Всё, что вы добавите, останется здесь, пока вы не оформите заказ."
 
-#: src/templates/catalog/partials/filter_form.html:20
+#: src/templates/catalog/partials/filter_form.html:28
 msgid "Price, ₴"
 msgstr "Цена, ₴"
 
-#: src/templates/catalog/partials/filter_form.html:51
+#: src/templates/catalog/partials/filter_form.html:60
+msgid "Availability"
+msgstr "Доступность"
+
+#: src/templates/catalog/partials/filter_form.html:68
 #: src/templates/orders/partials/order_filters.html:30
 msgid "Reset"
 msgstr "Сбросить"
@@ -924,6 +929,7 @@ msgid "Variant"
 msgstr "Вариант"
 
 #: src/templates/catalog/product_detail.html:114
+#: src/templates/partials/product_card.html:53
 msgid "Add to cart"
 msgstr "Добавить в корзину"
 
@@ -973,6 +979,15 @@ msgstr "Категории каталога"
 #: src/templates/catalog/product_list.html:49
 msgid "Category"
 msgstr "Категория"
+
+#: src/templates/catalog/product_list.html:82
+#, python-format
+msgid "%(counter)s subcategory"
+msgid_plural "%(counter)s subcategories"
+msgstr[0] "%(counter)s подкатегория"
+msgstr[1] "%(counter)s подкатегории"
+msgstr[2] "%(counter)s подкатегорий"
+msgstr[3] "%(counter)s подкатегории"
 
 #: src/templates/catalog/search_results.html:4
 #, python-format
@@ -1270,9 +1285,13 @@ msgstr "Здесь появятся все ваши покупки."
 msgid "Change language"
 msgstr "Сменить язык"
 
-#: src/templates/partials/product_card.html:23
+#: src/templates/partials/product_card.html:29
 msgid "from"
 msgstr "от"
+
+#: src/templates/partials/product_card.html:65
+msgid "Choose a variant on the product page"
+msgstr "Выберите вариант на странице товара"
 
 #: src/templates/partials/site_footer.html:7
 msgid "Tackle for spinning, feeder and float fishing, shipped across Ukraine."
@@ -1401,7 +1420,9 @@ msgstr "Прекратить присылать эти письма?"
 
 #: src/templates/users/abandoned_cart_opt_out.html:11
 msgid "You will no longer be reminded by email about items left in your cart."
-msgstr "Вы больше не будете получать письма-напоминания о товарах, оставленных в корзине."
+msgstr ""
+"Вы больше не будете получать письма-напоминания о товарах, оставленных в "
+"корзине."
 
 #: src/templates/users/abandoned_cart_opt_out.html:16
 msgid "Stop these emails"
@@ -1650,22 +1671,22 @@ msgstr "Имя"
 msgid "Last name"
 msgstr "Фамилия"
 
-#: src/users/views.py:188
+#: src/users/views.py:186
 msgid "Your profile has been updated."
 msgstr "Профиль обновлён."
 
-#: src/users/views.py:215
+#: src/users/views.py:213
 msgid "Address added."
 msgstr "Адрес добавлен."
 
-#: src/users/views.py:230
+#: src/users/views.py:228
 msgid "Address updated."
 msgstr "Адрес обновлён."
 
-#: src/users/views.py:248
+#: src/users/views.py:246
 msgid "Address removed."
 msgstr "Адрес удалён."
 
-#: src/users/views.py:257
+#: src/users/views.py:255
 msgid "Default address updated."
 msgstr "Основной адрес обновлён."

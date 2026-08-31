@@ -18,9 +18,9 @@ from catalog.models import Category, Product, ProductVariant
 from catalog.selectors import (
     count_active_products,
     get_storefront_products,
+    list_catalog_category_tree,
     list_catalog_products,
     list_child_categories,
-    list_filter_categories,
     list_newest_products,
     list_search_results,
     list_variants_with_stock,
@@ -120,7 +120,7 @@ class ProductListView(_ProductListView):
         # The whole tree, so that the sidebar can offer every branch at once. The header
         # navigation only carries the roots, and a customer standing on a leaf otherwise
         # has no way down to its neighbours.
-        context["filter_categories"] = list_filter_categories()
+        context["category_tree"] = list_catalog_category_tree(self.category)
         if self.category is not None:
             context["child_categories"] = list_child_categories(self.category)
         _add_page_range(context)
