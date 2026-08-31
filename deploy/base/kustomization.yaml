@@ -1,6 +1,7 @@
 # Base manifests for the three application processes (web, worker, beat), the
-# connection pooler they reach PostgreSQL through, the migration Job, and everything
-# they read configuration from. Nothing here deploys PostgreSQL, Redis or object
+# connection pooler they reach PostgreSQL through, the migration Job, the nightly backup
+# CronJob, and everything they read configuration from. Nothing here deploys PostgreSQL,
+# Redis or object
 # storage -- those are managed services or existing cluster infrastructure, reached
 # through DATABASE_URL, REDIS_URL and the AWS_S3_* variables in configmap.yaml /
 # secret.yaml, not through anything this directory creates.
@@ -33,4 +34,5 @@ resources:
   - worker-pdb.yaml
   - beat-deployment.yaml
   - migrate-job.yaml
+  - backup-cronjob.yaml
   - ingress.yaml

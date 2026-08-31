@@ -1,5 +1,9 @@
-# Every non-secret value from .env.example, minus three that do not belong here and
-# two that would be misleading:
+# Every non-secret value from .env.example, minus three that do not belong here and two
+# that would be misleading, plus two that .env.example has no counterpart for: the backup
+# bucket and its endpoint at the foot of this file are read by backup-cronjob.yaml, which
+# is a workload the Compose stack does not run.
+#
+# The five that differ from .env.example:
 #
 # POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD configure the `db` service
 # docker-compose.yml itself starts -- they are read by the postgres image's own
@@ -142,6 +146,17 @@ data:
   # DJANGO_ALLOWED_HOSTS above.
   AWS_S3_CUSTOM_DOMAIN: media.shop.example.invalid
   DJANGO_MEDIA_ORIGIN: https://media.shop.example.invalid
+
+  # Where backup-cronjob.yaml writes the nightly dump. A different bucket from the one
+  # above, on purpose and not for tidiness: the media bucket is read by browsers without
+  # a signature, so a database dump placed in it would be public. Nothing in the
+  # application reads either of these two keys -- only the backup Job does.
+  #
+  # The endpoint is named explicitly rather than left empty the way AWS_S3_ENDPOINT_URL
+  # is, because mc needs a URL to build an alias from and has no AWS-shaped default to
+  # fall back on. Placeholder here, for the same reason as DJANGO_ALLOWED_HOSTS above.
+  BACKUP_S3_ENDPOINT_URL: https://backups.shop.example.invalid
+  BACKUP_S3_BUCKET: klev-database-backups
 
   EMAIL_HOST: smtp.shop.example.invalid
   EMAIL_PORT: "587"

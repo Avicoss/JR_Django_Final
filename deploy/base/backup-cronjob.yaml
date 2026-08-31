@@ -1,0 +1,220 @@
+# A nightly logical dump of the database to object storage.
+#
+# PostgreSQL here is a managed service, so it almost certainly already takes block-level
+# snapshots on its own. This is not that, and it is not a substitute for it -- the two
+# fail in different directions, which is the only reason to have both:
+#
+#   - A provider snapshot restores an instance, not a database. It comes back on that
+#     provider, in that region, at that major version, and reaching it needs the
+#     provider's console and the provider being up. This dump is a file in a bucket that
+#     any PostgreSQL 17 will read, including one on a laptop.
+#   - A snapshot's retention is the provider's policy and its blast radius is the
+#     provider's account. An account closed, a project deleted or a credential
+#     compromised takes the instance and its snapshots together, because they are the
+#     same thing. This dump is written with a credential of its own, to a bucket that is
+#     not the media bucket, by a workload that cannot read what it has already written.
+#   - A snapshot restores the whole instance to a point in time. Recovering one table
+#     somebody truncated by hand means standing up an entire second instance first.
+#     pg_restore --table reads one table out of this file.
+#
+# What this is not is a complete recovery of the shop. Three things live outside this
+# file and are recovered separately, and a restore that forgets them looks successful
+# and is not: product photographs (object storage, ADR 0007 -- the rows here carry the
+# keys, not the images), sessions and cache (Redis; an anonymous cart is found through a
+# token held in the session, ADR 0002, so a database restored beside a lost Redis has
+# carts nobody can reach), and the PostgreSQL roles, which are cluster-level and are not
+# in a per-database dump. The README's "Backups and restoring" section is the procedure
+# that covers all three.
+#
+# manage.py dumpdata is not an alternative to this and never was. It serialises model
+# instances: no trigger, no check constraint, no functional index, no extension, no
+# generated column, no sequence position. Every guarantee ADR 0003 and ADR 0008 placed
+# in the database would come back as an empty promise.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  labels:
+    app.kubernetes.io/name: backup
+    app.kubernetes.io/part-of: klev
+spec:
+  # 02:20 local time: off-peak for a Ukrainian shop, and deliberately not the half hour
+  # beat runs purge-abandoned-carts on (base.py CELERY_BEAT_SCHEDULE, 03:30). A dump
+  # holds one snapshot open for its whole run, and holding one across a bulk delete only
+  # means the deleted rows cannot be vacuumed until it finishes.
+  schedule: "20 2 * * *"
+  # Without this the schedule is read in the cluster's timezone, which is UTC and not the
+  # shop's, and "off-peak" would drift by an hour twice a year.
+  timeZone: Europe/Kyiv
+  # A second dump starting while the first still runs doubles the load and the snapshot
+  # age for no second backup -- the two would write objects a minute apart.
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # Unlike migrate-job.yaml, a retry here is right. What fails a backup is almost
+      # always transient -- a connection reset, object storage refusing one PUT -- and a
+      # retried dump writes a new object rather than half-changing anything.
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            # Stated as a number, and that is not decoration: both images below declare
+            # their USER by name, which the kubelet cannot resolve to a uid before the
+            # container starts, so runAsNonRoot on its own would refuse to schedule them.
+            # Neither process needs an identity of its own -- pg_dump is a client, and mc
+            # is told below where to write its configuration.
+            runAsUser: 1000
+            runAsGroup: 1000
+            # What makes the emptyDir below writable by that uid.
+            fsGroup: 1000
+          # Two containers and a scratch volume rather than pg_dump piped into mc,
+          # because no image carries both binaries and containers in a pod cannot be
+          # piped together. The split buys something a pipe would have to work for
+          # anyway: the dump either completes or the pod fails before the upload
+          # container starts, so a truncated archive never lands on top of a good one.
+          initContainers:
+            - name: dump
+              # Tracks the server's major version. pg_dump refuses a server newer than
+              # itself, so an instance upgraded to PostgreSQL 18 needs this tag raised in
+              # the same change -- the backup would start failing, loudly, that night.
+              image: postgres:17-alpine
+              # --format=custom rather than plain SQL: it compresses, and it is the only
+              # format pg_restore can read selectively (one table, one index, --list).
+              # --create records the database's own encoding, collation and locale, which
+              # a restore into a hand-made database would otherwise silently replace with
+              # the target's. scripts/restore-drill.sh dumps with these same two flags, so
+              # what is rehearsed is what is written here.
+              #
+              # pg_restore --list afterwards is the cheapest check that the archive is
+              # readable at all. It catches a dump truncated by a full volume or a
+              # connection dropped mid-write, which is precisely the failure that stays
+              # invisible until the night somebody needs the file.
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  pg_dump --format=custom --create --file=/dump/shop.dump "$DATABASE_URL_DIRECT"
+                  pg_restore --list /dump/shop.dump > /dev/null
+                  ls -l /dump/shop.dump
+              env:
+                # Straight to PostgreSQL, past the pooler, for the reason
+                # migrate-job.yaml gives at greater length: pg_dump sets
+                # statement_timeout, lock_timeout and search_path on its session and then
+                # reads the whole database under one snapshot, and a transaction pooler
+                # promises nothing about a connection between transactions (ADR 0015).
+                # Against a single client it appears to work. That is the failure mode,
+                # not the reassurance.
+                - name: DATABASE_URL_DIRECT
+                  valueFrom:
+                    secretKeyRef:
+                      name: shop-secrets
+                      key: DATABASE_URL_DIRECT
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: dump
+                  mountPath: /dump
+              resources:
+                requests:
+                  cpu: 200m
+                  memory: 256Mi
+                limits:
+                  cpu: 1000m
+                  memory: 512Mi
+          containers:
+            - name: upload
+              # The client docker-compose.yml already uses against MinIO. It speaks plain
+              # S3, so the destination can be any S3-compatible store. The tag floats the
+              # way it does there; a deployment relying on this to run unattended every
+              # night should pin it to a release.
+              image: minio/mc:latest
+              # --config-dir because mc writes its alias file under $HOME and this
+              # container has no writable home. The object is named for the moment it was
+              # taken: the bucket decides how long a dump is kept (see the note at the
+              # foot of this file), and writing one fixed name would leave exactly one
+              # backup.
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  mc --config-dir /tmp/mc alias set backup \
+                     "$BACKUP_S3_ENDPOINT_URL" "$BACKUP_S3_ACCESS_KEY_ID" "$BACKUP_S3_SECRET_ACCESS_KEY"
+                  mc --config-dir /tmp/mc cp /dump/shop.dump \
+                     "backup/$BACKUP_S3_BUCKET/shop-$(date -u +%Y%m%dT%H%M%SZ).dump"
+              env:
+                - name: BACKUP_S3_ENDPOINT_URL
+                  valueFrom:
+                    configMapKeyRef:
+                      name: shop-config
+                      key: BACKUP_S3_ENDPOINT_URL
+                - name: BACKUP_S3_BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: shop-config
+                      key: BACKUP_S3_BUCKET
+                # Deliberately not the AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY the
+                # application uses. Those open the media bucket, which is served to
+                # browsers with no signature at all (base.py STORAGES sets
+                # querystring_auth False, and docker-compose.yml's minio-init opens it
+                # for anonymous download) -- writing database dumps there would publish
+                # the shop, its customers and its orders to anyone who guessed a
+                # filename. A separate bucket and a separate credential also mean a
+                # compromised web pod cannot read or delete the backups, which is most of
+                # what makes a backup worth having.
+                - name: BACKUP_S3_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: shop-secrets
+                      key: BACKUP_S3_ACCESS_KEY_ID
+                - name: BACKUP_S3_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: shop-secrets
+                      key: BACKUP_S3_SECRET_ACCESS_KEY
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: dump
+                  mountPath: /dump
+                  readOnly: true
+                - name: mc-config
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+          volumes:
+            # Node-local scratch, so the whole dump has to fit on the node's disk. The
+            # limit is a ceiling that stops a runaway dump filling that disk and taking
+            # every other pod on the node down with it, not a size estimate: this shop's
+            # entire database dumps to well under a megabyte today. If it ever approaches
+            # this figure the answer is not a larger number -- it is that a logical dump
+            # has stopped being the right tool and physical backups with WAL archiving
+            # have become it.
+            - name: dump
+              emptyDir:
+                sizeLimit: 5Gi
+            - name: mc-config
+              emptyDir:
+                sizeLimit: 16Mi
+# Retention belongs to the bucket, as an object lifecycle rule, and not to a delete loop
+# in this Job. A Job that deletes old dumps needs a credential that can delete dumps,
+# which is the one power an attacker reaching this pod would most want; a lifecycle rule
+# runs in the storage provider, where nothing in this cluster can reach it. Setting that
+# rule -- and object versioning or a retention lock on the bucket with it -- is a storage
+# operations step, of the same standing as choosing where secret.yaml's values come from.

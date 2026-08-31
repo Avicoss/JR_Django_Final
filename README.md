@@ -174,6 +174,10 @@ make test        run the test suite
 make lint        ruff check and format check
 make typecheck   mypy
 make shell       Django shell inside the container
+
+make restore-drill
+                 dump the development database, restore it into a scratch one,
+                 and prove the two are the same database
 ```
 
 The checks, spelled out:
@@ -233,6 +237,8 @@ docs/
     CONVENTIONS.md   the conventions every change follows
     CHECKLIST.md     the assignment's checklist, item by item
 tests/               cross-module smoke tests
+scripts/             operational scripts run against the Compose stack
+deploy/              Kubernetes manifests, as a kustomize base and one overlay
 ```
 
 Each domain module keeps the same shape: `models.py` holds structure and invariants,
@@ -242,11 +248,11 @@ of the same services — neither reimplements a rule the other already has.
 
 ## Design decisions
 
-`docs/adr/` holds fifteen architecture decision records. Each states the problem, the
+`docs/adr/` holds seventeen architecture decision records. Each states the problem, the
 decision and what it costs, so that a decision can be argued with on its reasons rather
 than rediscovered from the code. Read the record before changing what it settles.
 
-Four are worth knowing before reading the code:
+Five are worth knowing before reading the code:
 
 **The cart lives in the database, not in the session** (ADR 0002). The session holds
 only a token pointing at it.
@@ -266,6 +272,12 @@ locking is unaffected: a transaction is never split across server connections, s
 payment notifications are written to a table inside the same transaction as the business
 change, then published by a dispatcher. If the transaction rolls back no message is
 sent; if it commits the message is delivered even if the broker was briefly unavailable.
+
+**Schema changes are split into expand and contract** (ADR 0017). A rolling update serves
+the old code and the new code against one schema at the same time, so a migration that
+drops a column or requires a new one breaks the release that is currently running rather
+than the next one. `tests/test_migration_safety.py` refuses the migrations it can
+recognise.
 
 ## Where this departs from the assignment
 
@@ -338,6 +350,89 @@ red pipeline. Adding that secret is the only step needed to turn the rollout on.
 A Job is immutable once created, so a second rollout needs
 `kubectl delete job migrate --ignore-not-found -n klev-production` before the first line.
 
+The migration Job is the one workload that does not reach PostgreSQL through PgBouncer.
+It connects to the instance directly, with `PGOPTIONS=-c lock_timeout=5s`, because
+transaction pooling does not carry state a session sets outside a transaction (ADR 0015)
+and PgBouncer refuses `PGOPTIONS` at connection time outright. The nightly backup
+connects the same way, for the same reason. `deploy/base/migrate-job.yaml` and
+`deploy/base/secret.yaml` say so at the point of use.
+
+### When a migration fails
+
+`backoffLimit: 0`, so a failed migration Job stops and stays stopped. The rollout stops
+with it: the Job reaches `Failed` rather than `Complete`, `kubectl wait` spends its whole
+300-second timeout waiting for a condition that will not arrive and then exits non-zero,
+the second `kubectl apply` never runs, and no new pod starts. The shop keeps serving on
+the previous release. Those five wasted minutes are the price of `kubectl wait` having no
+way to wait on either of two conditions.
+
+What that leaves is knowable. Django wraps each migration in a transaction on PostgreSQL
+and no migration in this repository sets `atomic = False`, so the migration that failed
+rolled back whole and every migration ahead of it in the run is committed. The schema is
+part-way to the new one, and the old code can serve against it, because everything
+applied so far was an expand step (ADR 0017).
+
+```
+kubectl logs job/migrate -n klev-production
+kubectl exec deploy/web -n klev-production -- python manage.py showmigrations
+```
+
+The logs name the migration that failed and the error. `showmigrations` says where the
+schema actually stopped. Fix the migration, publish a new image, and run the rollout
+again -- after `kubectl delete job migrate`, because a Job is immutable. Do not roll the
+image back on its own: the applied half of the migration stays applied, and rolling back
+to a release that predates it is the case ADR 0017 exists to prevent.
+
+If the failure was a lock timeout the migration itself is fine; something else was
+holding the table. Find it before re-running, or the second attempt fails the same way:
+
+```
+kubectl exec deploy/web -n klev-production -- python manage.py dbshell -- \
+  -c "SELECT pid, state, wait_event_type, left(query, 80) FROM pg_stat_activity \
+      WHERE state <> 'idle' ORDER BY xact_start"
+```
+
+### Backups and restoring
+
+`deploy/base/backup-cronjob.yaml` writes a nightly `pg_dump --format=custom --create` to
+object storage -- its own bucket, with its own credential, never the media bucket, which
+browsers read without a signature. The manifest carries the reasoning; ADR 0016 carries
+the decision and what the dump does and does not contain.
+
+A restore is three things and not one, and a recovery that does only the first looks
+successful:
+
+1. **The database.** Create the application role if the instance is new -- `pg_dump` of
+   one database does not contain cluster-level roles, and every `ALTER ... OWNER` in the
+   archive fails without it. Then `pg_restore --dbname=... --exit-on-error`. Without
+   `--exit-on-error`, `pg_restore` reports errors and carries on, and a database missing
+   a constraint restores "successfully". Never `--disable-triggers`: it would load the
+   stock ledger with its append-only guard switched off.
+2. **Object storage.** Product photographs are not in the dump; the rows carry their
+   keys. A restored database beside an empty bucket is a catalogue of broken images.
+3. **Redis.** Sessions live there, and an anonymous cart is found through a token held in
+   one (ADR 0002). A database restored beside a lost Redis has carts nobody can reach.
+   Nothing needs to be recovered, but customers are signed out and anonymous carts are
+   gone, and that is worth knowing before the support mail arrives.
+
+The restore is rehearsed rather than assumed. Against the Compose stack:
+
+```
+make restore-drill
+```
+
+`scripts/restore-drill.sh` dumps the development database with the same flags the CronJob
+uses, restores it into a scratch database, and proves the two are the same database: the
+schema compared byte for byte, row counts per table, the full-text vectors compared by
+checksum, and the application answering over HTTP against the restored copy. It drops the
+scratch database afterwards; `KEEP_SCRATCH=1 make restore-drill` keeps it.
+
+The checksum is there because the search vectors are the one part of the data the dump
+does not contain. They are generated columns, so PostgreSQL recomputes them as the rows
+load -- which needs the `unaccent` extension, its rules file and `immutable_unaccent`
+present and identical on the target. A restore onto a host whose `unaccent.rules` differ
+passes every other check and quietly returns different search results.
+
 `deploy/base/configmap.yaml` carries the connection-budget arithmetic behind the
 replica counts and HPA limits, and the reasoning behind `DJANGO_TRUSTED_PROXY_COUNT`.
 That budget now has two halves: connections into PgBouncer, which grow with the pod
@@ -360,3 +455,11 @@ against a single trivial ConfigMap. None of this establishes that a label select
 actually matches what the cluster's controllers expect, that a probe path answers
 anything but 404, that the migrate Job completes, or that a node exists with room
 for what the resource requests ask for. A cluster is where those get answered.
+
+The backup CronJob has the same standing, and one part of it is worth naming separately:
+nothing here has run `mc` against a real bucket, so the credential and endpoint keys in
+`configmap.yaml` and `secret.yaml` are shaped by what `mc` documents rather than by a
+successful upload. What has been exercised for real is the half that decides whether a
+backup is worth anything -- the dump, the restore and the comparison -- because
+`scripts/restore-drill.sh` runs those against the Compose stack, with the flags the
+CronJob writes with, and it passes.
